@@ -88,33 +88,37 @@ fn allowed(pictures: &[PictureBlock], library: &dyn Library) -> Allowed {
         match kind {
             PictureKind::Map => {
                 if !named.is_empty() {
-                    a.places.extend(library.map_places(&list(&named), None).into_iter().map(|p| p.name.to_lowercase()));
+                    a.places.extend(library.places_named(&list(&named)).0.into_iter().map(|p| p.name.to_lowercase()));
                 }
                 a.places.extend(named);
                 if !at.is_empty() {
                     a.place_passages.insert(at.to_string());
-                    a.places.extend(reference.iter().flat_map(|r| library.map_places(&[], Some(r))).map(|p| p.name.to_lowercase()));
+                    a.places.extend(reference.iter().flat_map(|r| library.places_in(r)).map(|p| p.place.name.to_lowercase()));
                 }
             }
             PictureKind::Family => {
                 let root = value(text, "root").or((!has_keys(text)).then(|| text.trim()));
                 for want in [root, value(text, "focus")].into_iter().flatten().filter(|w| !w.is_empty()) {
                     // The person the tree is about and their relatives, one step out.
-                    if let Some(person) = library.family_tree(want) {
+                    if let Some(family) = library.family_of(want) {
                         a.people.insert(want.to_lowercase());
-                        a.people.insert(person.name.to_lowercase());
-                        a.people.extend(person.relatives.iter().map(|r| r.name.to_lowercase()));
+                        // By name and by the library's own name for them: a picture asks by either.
+                        let all = [&family.parents, &family.spouses, &family.children, &family.siblings];
+                        for person in core::iter::once(&family.person).chain(all.into_iter().flatten().map(|r| &r.person)) {
+                            a.people.insert(person.name.to_lowercase());
+                            a.people.insert(person.id.to_lowercase());
+                        }
                     }
                 }
             }
             PictureKind::Timeline => {
                 if !named.is_empty() {
-                    a.events.extend(library.timeline(&list(&named), &[], None, "").into_iter().map(|e| e.name.to_lowercase()));
+                    a.events.extend(library.events_named(&list(&named)).0.into_iter().flat_map(|e| [e.title.to_lowercase(), e.id.to_lowercase()]));
                 }
                 a.events.extend(named);
                 if !at.is_empty() {
                     a.event_passages.insert(at.to_string());
-                    a.events.extend(reference.iter().flat_map(|r| library.timeline(&[], &[], Some(r), "")).map(|e| e.name.to_lowercase()));
+                    a.events.extend(reference.iter().flat_map(|r| library.events_in(r, None)).flat_map(|e| [e.title.to_lowercase(), e.id.to_lowercase()]));
                 }
             }
         }
@@ -144,7 +148,8 @@ fn answer(answers: &[String], wanted: PictureData, library: &dyn Library) -> Res
                 return Err(REFUSED.to_string());
             }
             let reference = if passage.is_empty() { None } else { library.understand(passage) };
-            Ok(BrowseAnswer::Map(if names.is_empty() && reference.is_none() { Vec::new() } else { library.map_places(&names, reference.as_ref()) }))
+            let (places, missing) = shared::gather_places(library, &names, reference.as_ref());
+            Ok(BrowseAnswer::Map { places, missing })
         }
         PictureData::Events { names, periods, passage } => {
             let (names, periods, passage) = (tidy(names), tidy(periods), passage.trim());
@@ -152,13 +157,13 @@ fn answer(answers: &[String], wanted: PictureData, library: &dyn Library) -> Res
                 return Err(REFUSED.to_string());
             }
             let reference = if passage.is_empty() { None } else { library.understand(passage) };
-            Ok(BrowseAnswer::Timeline(if names.is_empty() && periods.is_empty() && reference.is_none() { Vec::new() } else { library.timeline(&names, &periods, reference.as_ref(), "") }))
+            Ok(BrowseAnswer::Timeline(shared::gather_timeline(library, &names, &periods, reference.as_ref(), "", None, None)))
         }
         PictureData::Family(who) => {
             if !ok.people.contains(&who.trim().to_lowercase()) {
                 return Err(REFUSED.to_string());
             }
-            library.family_tree(who.trim()).map(BrowseAnswer::Family).ok_or_else(|| REFUSED.to_string())
+            library.family_of(who.trim()).map(BrowseAnswer::Family).ok_or_else(|| REFUSED.to_string())
         }
     }
 }

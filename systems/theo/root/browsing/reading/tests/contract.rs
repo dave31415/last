@@ -57,24 +57,14 @@ impl Library for Shelf {
         // The last one is marked free by mistake, though its work is the owner's copy.
         vec![on("calvin", WrittenKind::Commentary, FREE), on("moo", WrittenKind::Commentary, OWNERS), on("spurgeon", WrittenKind::Sermon, FREE), on("ryle", WrittenKind::Introduction, FREE), on("bavinck", WrittenKind::Commentary, FREE)]
     }
-    fn person(&self, who: &str, _: &str) -> Option<NameRecord> {
-        let entry = |work: &str, marks| NameEntry { work: work.into(), text: format!("{work} says"), marks };
-        match who {
-            "Paul" => Some(NameRecord { name: "Paul".into(), kind: NameKind::Person, title: "Paul the apostle".into(), text: "Named in 200 verses.".into(), entries: vec![entry("Easton", FREE), entry("Anchor", OWNERS), entry("Smith", STAND_IN)], related: vec![] }),
-            "Rome" => Some(NameRecord { name: "Rome".into(), kind: NameKind::Place, title: "Rome".into(), text: "A city.".into(), entries: vec![], related: vec![] }),
-            _ => None,
-        }
-    }
-    fn map_places(&self, places: &[String], _: Option<&Reference>) -> Vec<MapPlace> {
-        // Only Rome is a place here; Paul is a person and Atlantis is nothing.
-        places.iter().filter(|p| *p == "Rome").map(|p| MapPlace { name: p.clone(), title: p.clone(), kind: "settlement".into(), at: Some(MapSite { site: "Rome".into(), latitude: 41_890_000, longitude: 12_490_000, confidence: 1000 }), others: vec![], verses: 9 }).collect()
-    }
-    fn family_tree(&self, who: &str) -> Option<FamilyTree> {
-        (who == "Isaac").then(|| FamilyTree { name: "Isaac".into(), title: "Isaac".into(), relatives: vec![Relative { name: "Abraham".into(), title: "Abraham".into(), relation: Relation::Parent, references: vec!["Genesis 21:3".into()], stated: true }] })
-    }
-    fn timeline(&self, events: &[String], periods: &[String], _: Option<&Reference>, words: &str) -> Vec<TimelineEvent> {
-        let known = events.iter().any(|e| e == "exodus") || periods.iter().any(|p| p == "judges") || words == "exodus";
-        if known { vec![TimelineEvent { name: "exodus".into(), title: "Exodus from Egypt".into(), kind: HistoryKind::Bible, year: Some(-1491), end_year: None, about: true, proposals: vec![], weight: 3, note: String::new() }] } else { vec![] }
+    fn cited_by(&self, _: &Reference, proofs: bool, prose: bool, per_work: u32) -> Vec<CitedWork> {
+        // Each work cites the passage in 3 places; the library shows as many as it is asked for.
+        let work = |work: &str, shelf: &str, proof: bool, marks| CitedWork {
+            work: work.into(), author: "A".into(), title: work.to_uppercase(), year: Some(1647), shelf: shelf.into(), marks, more: 3u32.saturating_sub(per_work),
+            places: (1..=3u32.min(per_work)).map(|n| CitedPlace { place: format!("{work}.{n}"), proof, marker: proof.then(|| "a".to_string()), citation: format!("{work} {n}"), span: "Romans 8:28".into(), words: "all things work together".into(), times: 1, cites: n }).collect(),
+        };
+        let all = vec![work("wcf", "standards", true, FREE), work("directory", "standards/church_order", true, FREE), work("bavinck", "theology", false, OWNERS), work("bavinck-old", "theology", false, STAND_IN), work("careless", "theology", false, OWNERS)];
+        all.into_iter().filter(|w| if w.places[0].proof { proofs } else { prose }).collect()
     }
 }
 
@@ -84,13 +74,20 @@ fn owner() -> Reader { Reader { id: 9, owner: true } }
 fn reply(msg: In) -> Result<BrowseAnswer, String> {
     let (_, out) = step(State::default(), msg, &Shelf);
     assert_eq!(out.len(), 1);
-    let (Out::WorksRequestsReply(r) | Out::BibleRequestsReply(r) | Out::NamesRequestsReply(r)) = out.into_iter().next().unwrap();
+    let (Out::WorksRequestsReply(r) | Out::BibleRequestsReply(r)) = out.into_iter().next().unwrap();
     assert_eq!(r.id, 7);
     r.result.map(|a| match a { Answer::Browse(b) => b, other => panic!("{other:?}") })
 }
 fn works(reader: Reader, op: WorksOp) -> Result<BrowseAnswer, String> { reply(In::WorksRequests(WorksRequest { id: 7, now: 0, reader, op })) }
 fn bible(reader: Reader, op: BibleOp) -> Result<BrowseAnswer, String> { reply(In::BibleRequests(BibleRequest { id: 7, now: 0, reader, op })) }
-fn names(reader: Reader, op: NamesOp) -> Result<BrowseAnswer, String> { reply(In::NamesRequests(NamesRequest { id: 7, now: 0, reader, op })) }
+fn cited(reader: Reader, kind: &str, shelves: &[&str], per_work: u32) -> Result<Vec<CitedWork>, String> {
+    match bible(reader, BibleOp::CitedBy { reference: "Rom 8:28".into(), kind: kind.into(), shelves: shelves.iter().map(|s| s.to_string()).collect(), per_work }) {
+        Ok(BrowseAnswer::Cited(works)) => Ok(works),
+        Ok(other) => panic!("{other:?}"),
+        Err(why) => Err(why),
+    }
+}
+fn named(works: &[CitedWork]) -> Vec<&str> { works.iter().map(|w| w.work.as_str()).collect() }
 fn places(answer: Result<BrowseAnswer, String>) -> Vec<String> {
     match answer { Ok(BrowseAnswer::Lines(lines)) => lines.into_iter().map(|l| l.place).collect(), other => panic!("{other:?}") }
 }
@@ -118,9 +115,9 @@ fn nothing_from_a_work_the_reader_may_not_see() {
     let on = bible(ann(), BibleOp::WrittenOn { reference: "Rom 8:28".into() });
     assert!(!format!("{on:?}").contains("the commentary's words"));
     assert_eq!(places(on), ["calvin.rom8", "spurgeon.rom8"]);
-    // A person: what Scripture says, and the entries of works she may see.
-    let paul = text(names(ann(), NamesOp::Person { who: "Paul".into(), bible: "kjv".into() }));
-    assert!(paul.starts_with("Named in 200 verses.") && paul.contains("Easton says") && !paul.contains("Anchor"), "{paul}");
+    // The works that cite a passage: not the owner's copy, nor a work the library marked hers
+    // that is not on Ann's shelves at all.
+    assert_eq!(named(&cited(ann(), "all", &[], 3).unwrap()), ["wcf", "directory", "bavinck-old"]);
     // What she may see is all still there.
     assert!(text(works(ann(), passage("wcf.2.1"))).contains("the words of wcf.2.1"));
     assert_eq!(places(works(ann(), WorksOp::Outline { work: "wcf".into() })), ["wcf.1"]);
@@ -135,9 +132,8 @@ fn the_owner_has_the_work_and_others_its_stand_in() {
     assert_eq!(places(works(owner(), WorksOp::GlossaryTerms)), ["aseity", "organic"]);
     assert_eq!(places(works(owner(), WorksOp::GlossaryEntry { term: "aseity".into() })), ["aseity", "bavinck.2.1"]);
     assert_eq!(places(bible(owner(), BibleOp::WrittenOn { reference: "Rom 8:28".into() })), ["calvin.rom8", "moo.rom8", "spurgeon.rom8", "bavinck.rom8"]);
-    let (hers, anns) = (text(names(owner(), NamesOp::Person { who: "Paul".into(), bible: "kjv".into() })), text(names(ann(), NamesOp::Person { who: "Paul".into(), bible: "kjv".into() })));
-    assert!(hers.contains("Anchor says") && !hers.contains("Smith says"), "{hers}");
-    assert!(anns.contains("Smith says") && !anns.contains("Anchor says"), "{anns}");
+    assert_eq!(named(&cited(owner(), "text", &[], 3).unwrap()), ["bavinck", "careless"]);
+    assert_eq!(named(&cited(ann(), "text", &[], 3).unwrap()), ["bavinck-old"]);
 }
 
 #[test]
@@ -147,7 +143,7 @@ fn what_is_not_a_reference_is_refused() {
     assert_eq!(bible(ann(), BibleOp::Understand { typed: typed.into(), bible: "kjv".into() }), Err(not_a_reference(typed)));
     assert!(not_a_reference(typed).contains("passage finder"));
     assert_eq!(bible(ann(), BibleOp::Understand { typed: "   ".into(), bible: "kjv".into() }), Err("Type a reference, such as John 3:16".into()));
-    for op in [BibleOp::Chapter { reference: "Hezekiah 3".into(), bible: "kjv".into() }, BibleOp::WrittenOn { reference: "Hezekiah 3".into() }, BibleOp::NamesIn { reference: "Hezekiah 3".into() }] {
+    for op in [BibleOp::Chapter { reference: "Hezekiah 3".into(), bible: "kjv".into() }, BibleOp::WrittenOn { reference: "Hezekiah 3".into() }, BibleOp::CitedBy { reference: "Hezekiah 3".into(), kind: "all".into(), shelves: vec![], per_work: 3 }] {
         assert_eq!(bible(ann(), op), Err("Not a Bible reference: “Hezekiah 3”".into()));
     }
     assert_eq!(bible(ann(), BibleOp::Chapter { reference: "Rom 8:28".into(), bible: "niv".into() }), Err("Romans 8 isn't in this Bible".into()));
@@ -174,25 +170,20 @@ fn a_chapter_is_shown_whole_with_its_neighbours() {
 }
 
 #[test]
-fn unknown_names_are_left_out() {
-    // A map asked for Rome, a person and a name nobody has: only the place is on it.
-    let map = names(ann(), NamesOp::PlacesFor { places: vec!["Rome".into(), " Paul ".into(), "Atlantis".into(), "  ".into()], reference: "not a reference".into() });
-    let Ok(BrowseAnswer::Map(on_it)) = map else { panic!("a map is a map: {map:?}") };
-    assert_eq!(on_it.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Rome"]);
-    assert_eq!(on_it[0].at.as_ref().map(|s| (s.latitude, s.longitude)), Some((41_890_000, 12_490_000)));
-    // A family tree is of a person: Rome has none, and nor has a name nobody has.
-    let tree = names(ann(), NamesOp::Family { who: " Isaac ".into() });
-    let Ok(BrowseAnswer::Family(tree)) = tree else { panic!("a family is a family: {tree:?}") };
-    assert_eq!(tree.relatives.iter().map(|r| (r.name.as_str(), r.relation)).collect::<Vec<_>>(), [("Abraham", Relation::Parent)]);
-    assert_eq!(names(ann(), NamesOp::Family { who: "Rome".into() }), Err("No person 'Rome'".into()));
-    // A timeline of an event that is known and one that is not has the one on it.
-    let asked = |events: &[&str]| names(ann(), NamesOp::EventsFor { events: events.iter().map(|e| e.to_string()).collect(), periods: vec![], reference: String::new(), words: String::new() });
-    let Ok(BrowseAnswer::Timeline(events)) = asked(&["exodus", "ragnarok", " "]) else { panic!("a timeline is a timeline") };
-    assert_eq!(events.iter().map(|e| (e.title.as_str(), e.year)).collect::<Vec<_>>(), [("Exodus from Egypt", Some(-1491))]);
-    assert_eq!(asked(&[" "]), Err("Give ids, periods, ref or q".into()));
-    assert_eq!(names(ann(), NamesOp::Person { who: "Rome".into(), bible: "kjv".into() }), Err("No person 'Rome'".into()), "a place is not a person");
-    assert_eq!(names(ann(), NamesOp::Person { who: "Nobody".into(), bible: "kjv".into() }), Err("No person 'Nobody'".into()));
-    assert_eq!(names(ann(), NamesOp::Person { who: "Paul".into(), bible: "niv".into() }), Err("Unknown Bible: niv".into()));
-    assert_eq!(names(ann(), NamesOp::PlacesFor { places: vec![], reference: " ".into() }), Err("Give ids or ref".into()));
-    assert_eq!(names(ann(), NamesOp::Search { words: " ".into() }), Err("Give q".into()));
+fn what_cites_a_passage_is_listed_by_work() {
+    // In the library's order, each work with a few places and a count of the rest.
+    let all = cited(owner(), "all", &[], 2).unwrap();
+    assert_eq!(named(&all), ["wcf", "directory", "bavinck", "careless"]);
+    assert_eq!((all[0].places.len(), all[0].more, all[0].places[0].citation.as_str()), (2, 1, "wcf 1"));
+    // Proof texts only, or references in prose only.
+    assert_eq!(named(&cited(owner(), "proof", &[], 3).unwrap()), ["wcf", "directory"]);
+    assert_eq!(named(&cited(owner(), "text", &[], 3).unwrap()), ["bavinck", "careless"]);
+    assert_eq!(cited(owner(), "footnotes", &[], 3), Err("kind is proof, text or all".into()));
+    // Some shelves only: a shelf takes the shelves under it, and not one that only begins alike.
+    assert_eq!(named(&cited(owner(), "all", &["standards"], 3).unwrap()), ["wcf", "directory"]);
+    assert_eq!(named(&cited(owner(), "all", &["standards/church_order", "theology"], 3).unwrap()), ["directory", "bavinck", "careless"]);
+    assert_eq!(named(&cited(owner(), "all", &["stand"], 3).unwrap()), [] as [&str; 0]);
+    // Never fewer than one place of a work, nor more than fifty.
+    assert_eq!(cited(owner(), "all", &[], 0).unwrap()[0].places.len(), 1);
+    assert_eq!(cited(owner(), "all", &[], 9999).unwrap()[0].more, 0);
 }

@@ -161,10 +161,10 @@ fn timeline_in_words(text: &str, library: Option<&dyn Library>) -> String {
     let head = format!("*Timeline{}{title}. Shown as a timeline in Theo.*\n", if title.is_empty() { "" } else { ": " });
     let found = match library {
         None => Vec::new(),
-        Some(library) if !passage.is_empty() => library.understand(passage).map(|r| library.timeline(&[], &[], Some(&r), "")).unwrap_or_default(),
+        Some(library) if !passage.is_empty() => library.understand(passage).map(|r| library.events_in(&r, None)).unwrap_or_default(),
         Some(library) => {
             let named: Vec<String> = value("event").unwrap_or("").split(',').map(str::trim).filter(|n| !n.is_empty()).map(str::to_string).collect();
-            if named.is_empty() { Vec::new() } else { library.timeline(&named, &[], None, "") }
+            if named.is_empty() { Vec::new() } else { library.events_named(&named).0 }
         }
     };
     // As drawn: in the order of history, and only what has a date.

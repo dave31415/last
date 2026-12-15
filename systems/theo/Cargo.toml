@@ -35,6 +35,7 @@ members = [
     "root/bible_reader/passage_finder",
     "root/bible_reader/writing",
     "root/browsing/reading",
+    "root/browsing/names",
     "root/browsing/search",
     "acceptance",
 ]
