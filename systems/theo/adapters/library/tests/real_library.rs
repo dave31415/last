@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use shared::{Answer, BibleOp, BibleRequest, BrowseAnswer, Library, LibrarySearchOp, LibrarySearchRequest, Reader, SearchWithin, WorksOp, WorksRequest, WrittenKind};
+use shared::{NameKind, NamesOp, NamesRequest, Answer, BibleOp, BibleRequest, BrowseAnswer, Library, LibrarySearchOp, LibrarySearchRequest, Reader, SearchWithin, WorksOp, WorksRequest, WrittenKind};
 use system::{RootIn, RootOut, System};
 use theo_library::IndexLibrary;
 
@@ -24,7 +24,7 @@ const OWNER: Reader = Reader { id: 1, owner: true };
 
 fn browse(out: Vec<RootOut>) -> Result<BrowseAnswer, String> {
     for o in out {
-        if let RootOut::WorksRequestsReply(r) | RootOut::BibleRequestsReply(r) | RootOut::LibrarySearchRequestsReply(r) = o {
+        if let RootOut::WorksRequestsReply(r) | RootOut::NamesRequestsReply(r) | RootOut::BibleRequestsReply(r) | RootOut::LibrarySearchRequestsReply(r) = o {
             return r.result.map(|a| match a {
                 Answer::Browse(b) => b,
                 other => panic!("not a browsing answer: {other:?}"),
@@ -154,7 +154,50 @@ fn the_glossary_gives_each_definition_in_its_authors_words() {
     assert!(defs[0].detail.len() > 20 && !defs[0].title.is_empty());
 }
 
+#[test]
+fn people_places_and_events_are_found_with_what_ties_them_together() {
+    let Some(lib) = library() else { return };
+    let abraham = lib.person("Abraham", "kjv").expect("Abraham is named");
+    assert_eq!(abraham.kind, NameKind::Person);
+    assert!(abraham.text.contains("Abram"), "{}", abraham.text);
+    assert!(abraham.text.contains("- Genesis 11:26"), "his first verse is quoted: {}", abraham.text);
+    let family = lib.family(&abraham.name).unwrap();
+    let kin: Vec<String> = family.related.iter().filter_map(|id| lib.family(id)).map(|r| r.title).collect();
+    for name in ["Terah", "Sarah", "Isaac", "Ishmael"] {
+        assert!(kin.iter().any(|k| k.starts_with(name)), "{name} is not among {kin:?}");
+    }
+    assert!(!abraham.entries.is_empty(), "the Bible dictionaries have an entry on him");
+
+    let philippi = lib.place("philippi", "kjv").expect("Philippi is named");
+    assert!(philippi.text.contains("(41.") && philippi.text.contains("- Acts 16:12"), "{}", philippi.text);
+
+    let acts16 = lib.understand("Acts 16").unwrap();
+    let named = lib.names_in(&acts16);
+    assert!(named.iter().any(|n| n.kind == NameKind::Person && n.title.starts_with("Lydia")));
+    assert!(lib.places_for(&[], Some(&acts16)).iter().any(|p| p.name == "philippi"));
+    assert!(lib.find_names("philip").iter().any(|n| n.name == "philippi"));
+
+    let exodus = lib.event("exodus-from-egypt").expect("the Exodus is an event");
+    assert!(exodus.text.contains("BC"), "{}", exodus.text);
+    let timeline = lib.events_for(&[], &[], Some(&lib.understand("Exodus 12").unwrap()), "");
+    assert!(!timeline.is_empty());
+    let nicaea = lib.events_for(&[], &[], None, "nicaea");
+    assert!(nicaea.iter().any(|e| e.text.contains("AD 325")), "{:?}", nicaea.iter().map(|e| &e.text).collect::<Vec<_>>());
+    assert_eq!(lib.person("Zzyzx", "kjv"), None);
+}
+
 // ------------------------------------------------------------------ Theo with the real library
+
+#[test]
+fn a_person_through_theo_is_shown_with_what_the_dictionaries_say() {
+    let Some(lib) = library() else { return };
+    let mut theo = System::new(Box::new(lib));
+    let reply = browse(theo.deliver(RootIn::NamesRequests(NamesRequest { id: 1, now: 100, reader: READER, op: NamesOp::Person { who: "Barnabas".into(), bible: "KJV".into() } })));
+    let BrowseAnswer::Text(text) = reply.unwrap() else { panic!("a person is text") };
+    assert!(text.contains("Named in") && text.contains("### "), "{text}");
+    let unknown = browse(theo.deliver(RootIn::NamesRequests(NamesRequest { id: 2, now: 101, reader: READER, op: NamesOp::Person { who: "Zzyzx".into(), bible: "KJV".into() } })));
+    assert_eq!(unknown, Err("No person 'Zzyzx'".to_string()));
+}
 
 /// The step agreed with David: a browser's request goes into Theo at its outer border, and a
 /// real passage comes out.

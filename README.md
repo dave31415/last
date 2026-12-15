@@ -35,6 +35,17 @@ python3 tool/pow.py check systems/theo     # should end: PASS: structure, source
 python3 tool/selftest.py                   # should end: 35 of 35 checks behaved as expected
 ```
 
+## The real library
+
+Theo's parts read the library through a trait and are tested with small stand-ins, so none of the above needs the real library. The library adapter (`systems/theo/adapters/library`) is what stands behind that trait for real: it reads the index the original Theo builds. It is a separate workspace, because it uses three outside libraries (`rusqlite`, `serde_json`, `regex`), which cargo downloads the first time.
+
+```
+python3 tool/library_data.py /path/to/theology   # copies the index into data/ (2.5 GB; git ignores it)
+cd systems/theo/adapters && cargo test           # should end: 12 passed, after 8 passed
+```
+
+`library_data.py` needs PyYAML and a copy of the original Theo with its index built. Without the data the adapter's tests say they were skipped and pass. Never commit `data/`: the text is partly in copyright.
+
 ## Looking at a design
 
 To look at a design, run `python3 tool/pow.py view systems/theo` and open `systems/theo/generated/view.html`.

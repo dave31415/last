@@ -8,21 +8,21 @@
 //! It finds and never decides: no lookup is told who is asking. Everything that comes from a
 //! work carries that work's marks, and the part that asked does the withholding.
 //!
-//! Not here yet: search by meaning (every search is by words), and the people, places and
-//! events the Bible names.
+//! Not here yet: search by meaning. Every search is by words.
 
 pub mod bible;
 pub mod books;
 pub mod catalog;
 pub mod cite;
 pub mod index;
+pub mod names;
 pub mod scripture;
 
 use std::cell::OnceCell;
 use std::path::Path;
 
 use rusqlite::Connection;
-use shared::{Library, LibraryLine, PassageText, Reference, SearchHit, SearchWithin, Verse, Work, WrittenOn};
+use shared::{Library, LibraryLine, NameRecord, PassageText, Reference, SearchHit, SearchWithin, Verse, Work, WrittenOn};
 
 pub(crate) use books::fts_query as fts_words;
 
@@ -88,6 +88,31 @@ impl Library for IndexLibrary {
     }
     fn introductions_to(&self, book: &str) -> Vec<WrittenOn> {
         scripture::introductions_to(&self.db, &self.catalog, book)
+    }
+
+    fn names_in(&self, reference: &Reference) -> Vec<NameRecord> {
+        names::names_in(&self.db, &self.catalog, reference)
+    }
+    fn find_names(&self, words: &str) -> Vec<NameRecord> {
+        names::find_names(&self.db, &self.catalog, words)
+    }
+    fn person(&self, who: &str, bible: &str) -> Option<NameRecord> {
+        names::person(&self.db, &self.catalog, who, bible)
+    }
+    fn family(&self, who: &str) -> Option<NameRecord> {
+        names::family(&self.db, &self.catalog, who)
+    }
+    fn place(&self, place: &str, bible: &str) -> Option<NameRecord> {
+        names::place(&self.db, &self.catalog, place, bible)
+    }
+    fn places_for(&self, places: &[String], reference: Option<&Reference>) -> Vec<NameRecord> {
+        names::places_for(&self.db, &self.catalog, places, reference)
+    }
+    fn event(&self, event: &str) -> Option<NameRecord> {
+        names::event(&self.db, &self.catalog, event)
+    }
+    fn events_for(&self, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<NameRecord> {
+        names::events_for(&self.db, &self.catalog, events, periods, reference, words)
     }
 
     /// Every search here is by words, so the flag is always true.

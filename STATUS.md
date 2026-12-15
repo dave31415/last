@@ -4,7 +4,7 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 
 ## 0. Where we stopped (end of 2026-12-14)
 
-**State.** Every part of Theo inside the diagram is written. `python3 tool/pow.py check systems/theo` passes: 25 leaves, 8 parents (Theo, readers, conversations, bible_reader, browsing, readers/membership, conversations/answering, conversations/saved), 197 tests, 38 of them on groups or the whole system. The self-test is 35 of 35. Everything is committed and pushed; the last commit is `d85683e` on `main` at https://github.com/dave31415/last (public).
+**State.** Every part of Theo inside the diagram is written, and the library adapter outside it reads the real index. `python3 tool/pow.py check systems/theo` passes: 25 leaves, 8 parents (Theo, readers, conversations, bible_reader, browsing, readers/membership, conversations/answering, conversations/saved), 197 tests, 38 of them on groups or the whole system. The self-test is 35 of 35. Everything is committed and pushed; the last commit is `d85683e` on `main` at https://github.com/dave31415/last (public).
 
 **Moved to the dev server (2026-12-15).** Development continues on the server, in `/home/ubuntu/code/last`; the original Theo there is `/home/ubuntu/code/theology`. Rust 1.100.1 was installed with rustup (steps are in `README.md`), and `check` and the self-test pass there. The server is Linux on aarch64, has no `sqlite3` command (Python's `sqlite3` module works), and has network access.
 
@@ -17,9 +17,40 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 **The order agreed with David** (he said "That's fine. Continue" to it):
 1. Done: the library finds, the parts decide; browsing merged; the study-aid leak closed.
 2. Done: `readers` joined.
-3. **Next: one adapter end to end.** The library, read from the real index, with a browser request going in and a real passage coming out. Adapters are ordinary code outside the frame; the rules for leaves do not apply to them, and nothing about where they live or how they are built is decided yet.
-4. Then the reply types for chapters, maps, family trees and timelines, driven by what the real data looks like.
+3. **Done 2026-12-15: one adapter end to end.** See "The library adapter" below.
+4. **Next:** the reply types for chapters, maps, family trees and timelines, driven by what the real data looks like. This changes shared types and the `reading` part, so it is a design David should see before it is built.
 5. After that, by the coordinator's suggestion and not yet agreed: storage (state is in memory only), then the web layer with one real question end to end.
+
+**The library adapter (written overnight 2026-12-15, David asleep; he said to continue without asking).** `systems/theo/adapters/library`, crate `theo_library`: `IndexLibrary::open(data_folder)` implements `shared::Library` over `data/theology.db` and `data/catalog.json`. 20 tests pass (8 on pure rules, 12 against the real index, 5 of those through `System::deliver` at Theo's outer border). The agreed step is `a_browser_request_goes_in_and_a_real_passage_comes_out`: the reader lists the shelves, opens the Shorter Catechism's outline, opens its first question and is shown the real text, cited "WSC Q. 1". `pow.py check systems/theo` still passes and still needs no outside library.
+
+Decisions made without David, each easy to undo:
+- **Adapters are a workspace of their own** (`systems/theo/adapters/Cargo.toml`), not members of Theo's. Theo therefore still builds offline with nothing downloaded; only the adapters need `rusqlite` (with SQLite built in), `serde_json` and `regex`. `pow.py` does not build or test them: run `cargo test` in `systems/theo/adapters`.
+- **`rusqlite`, not the `sqlite3` command**: the server has no such command.
+- **The catalog comes along as `data/catalog.json`.** Licences, citation styles and shelves are not in the index; the original keeps them in `catalog.yaml`. `tool/library_data.py <theo folder>` copies the index and vectors and writes the parts of the catalog the adapter needs. It reads the original and changes nothing there.
+- **Marks** come from the licence: `owner_only` = `serve_to_others: false`; `others_only` = the work has `alternative_to`; `not_for_models` = `answering_model` is not in `send_to`. A work the catalog does not know is marked owner-only and not for models.
+- **Shelves are the catalog's categories** (`standards/confessions`), which is how the original lists the library; a work's `shelf` is its category. Searching within a shelf takes either a category or a top-level shelf (`standards`).
+- **A long passage is cut into parts of about 1,500 words between paragraphs.** The original pages differently (not looked into). A search hit's `part` is the part its matching piece falls in.
+- **Where the matches are in an excerpt is counted in characters**, not bytes.
+- **`written_on` hands over at most 12,000 characters of each section** (the section and everything under it). A dictionary entry on a person or place is capped at 6,000.
+- **`understand` gives the first passage only** of a reference that names several ("John 3:16, 18"): `Reference` holds one range. It refuses a chapter the KJV does not have.
+- Tests against real data skip themselves (and say so) when `data/` is absent, so a fresh clone passes.
+
+Ported from the original rule for rule, with its own examples as tests: reading a reference as authors write it and as people type it (`bible.py`), the four citation styles and Sources lines (`cite.py`), what is written on a passage, book introductions, dictionary entries and JFB's sections (`passages.py`).
+
+Known gaps in the adapter:
+- **Search is by words only.** Search by meaning needs the query turned into a vector by the `bge-small-en-v1.5` model, which nothing here can run yet. The vectors are in `data/vectors/` for when something can. The flag `search` returns is therefore always "exact words".
+- **A search that is a Bible reference** is not specially handled in the library (the original first lists what is written on the passage). The `search` part sends such a search to the reader instead.
+- People, places and events are loose text, as the types are. `NameRecord.name` is the library's id (`abraham_58`); a lookup also takes the plain name and then means whoever of that name is named most.
+- A period's events are taken to be those of the same kind (`bible` or `church`) between its years. Not checked against the original.
+- The verses a modern Bible leaves out (shown from the KJV with a note in the original) are not handled.
+- Nothing was compared against the original Python output on sample inputs, beyond the examples in its doc comments. Learning 13 below says to do this for every ported rule; it needs the original's Python environment, and was left because running the original's code inside its folder risks writing there.
+
+Things noticed in the real data, for step 4:
+- Only three works are kept to the owner on this server (`wcf`, `wsc`, `wlc`: modern editions), each with a 1647 stand-in. Grudem and the 2024 Bavinck, which the original's notes mention, are not in this index.
+- 137 works, 12 Bibles, 3,068 people, 1,342 places (with coordinates, a confidence score and alternative sites), 597 events (with disputed dates as proposals).
+- A family tree needs each relative's kind (parent, spouse, sibling, half) and the references that state it; the index has both, and `NameRecord.related` carries only names.
+
+**On the server.** `/etc/remote/keep-awake` was created on 2026-12-15 at David's word (relayed from the hub session) so the server stays up overnight. Remove it when no longer wanted.
 
 **Picking this up on another machine.** David may continue on a dev server by pulling the repo.
 - Everything in the project is in git: the tool, rules, this note, all of Theo's design, code and tests, the generated diagram page, and the snapshot in `repos/theo/`. Only build output (`target/`) and Python caches are left out, and both are rebuilt.
