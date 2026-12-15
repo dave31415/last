@@ -6,6 +6,7 @@ version = 4
 name = "acceptance"
 version = "0.0.0"
 dependencies = [
+ "g_bible_reader",
  "g_conversations",
  "g_conversations__answering",
  "g_conversations__saved",
@@ -150,6 +151,18 @@ dependencies = [
 name = "c_readers"
 version = "0.0.0"
 dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "g_bible_reader"
+version = "0.0.0"
+dependencies = [
+ "c_bible_reader__book_introductions",
+ "c_bible_reader__chapter_summaries",
+ "c_bible_reader__passage_finder",
+ "c_bible_reader__verse_explanations",
+ "c_bible_reader__writing",
  "shared",
 ]
 

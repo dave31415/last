@@ -10,3 +10,4 @@ system = { path = "../generated/system" }
 g_conversations__saved = { path = "../generated/groups/conversations__saved" }
 g_conversations__answering = { path = "../generated/groups/conversations__answering" }
 g_conversations = { path = "../generated/groups/conversations" }
+g_bible_reader = { path = "../generated/groups/bible_reader" }

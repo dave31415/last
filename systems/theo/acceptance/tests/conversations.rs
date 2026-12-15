@@ -222,3 +222,51 @@ fn feedback_stands_alone() {
     assert!(matches!(w.request(mine(bob())), Ok(Answer::Feedback(FeedbackAnswer::Entries(e))) if e.is_empty()));
     assert!(w.commands.is_empty() && w.events.is_empty() && w.counted.is_empty(), "nothing else stirred");
 }
+
+impl World {
+    fn link(&mut self, reader: Option<Reader>, op: LinkOp) -> Result<LinkAnswer, String> {
+        self.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader, op })).map(|a| match a {
+            Answer::Link(l) => l,
+            Answer::Done => LinkAnswer::Links(vec![]),
+            other => panic!("{other:?}"),
+        })
+    }
+    fn page(&mut self, key: &str) -> Result<PublicPage, String> {
+        self.link(None, LinkOp::Page { key: key.into() }).map(|a| match a { LinkAnswer::Page(p) => p, other => panic!("{other:?}") })
+    }
+}
+
+#[test]
+fn a_public_page_is_made_from_the_record_shows_only_what_was_chosen_and_outlives_changes() {
+    let mut w = World::new();
+    let chat = w.open(ann());
+    w.answered(ann(), &chat, "What is grace?", "Grace is unmerited favour.");
+    w.answered(ann(), &chat, "And mercy?", "Mercy withholds what is deserved.");
+    w.answered(ann(), &chat, "A private one?", "Not for the page.");
+
+    // Bob cannot publish Ann's conversation: saved refuses him, and no page exists.
+    let random = w.random();
+    assert!(w.link(Some(bob()), LinkOp::Make { conversation: chat.clone(), up_to: 1, version: Version::Regular, random }).is_err());
+    let random = w.random();
+    let Ok(LinkAnswer::Made(key)) = w.link(Some(ann()), LinkOp::Make { conversation: chat.clone(), up_to: 1, version: Version::Regular, random }) else { panic!() };
+
+    // A visitor with no account opens it, and sees the first two questions only.
+    let page = w.page(&key).unwrap();
+    assert_eq!(page.turns.iter().map(|t| (t.question.as_str(), t.answer.as_str())).collect::<Vec<_>>(), [("What is grace?", "Grace is unmerited favour."), ("And mercy?", "Mercy withholds what is deserved.")]);
+    assert!(!format!("{page:?}").contains("Not for the page"), "the later question is nowhere on it");
+    assert!(page.turns.iter().all(|t| t.cost_micros.is_none() && t.lookups.is_empty()), "nor is what the answers cost or how they were found");
+
+    // Publishing the same thing again gives the same link.
+    let random = w.random();
+    assert_eq!(w.link(Some(ann()), LinkOp::Make { conversation: chat.clone(), up_to: 1, version: Version::Regular, random }), Ok(LinkAnswer::Made(key.clone())));
+
+    // The conversation moves on; the page does not.
+    w.answered(ann(), &chat, "One more?", "Later words.");
+    assert_eq!(w.page(&key).unwrap(), page);
+
+    // Deleting the conversation empties the page, which still opens and says so.
+    assert!(w.saved(ann(), SavedOp::Delete { conversation: chat.clone() }).is_ok());
+    let gone = w.page(&key).unwrap();
+    assert!(gone.deleted && gone.turns.is_empty());
+    assert!(!format!("{gone:?}").contains("grace"), "none of its words remain");
+}

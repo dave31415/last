@@ -273,6 +273,34 @@ What it does not cover: `public_links` (a stub; the group tests go round it), an
 
 `directing` is over the size aim, like `export` and `search`, and for the same reason: text handling. Three parts now carry about 700 lines of pure text functions between them. They belong in the shared crate or in a split.
 
+### Second parallel run: the other nine parts (2026-12-14)
+
+Nine agents, one part each, all finished in under five minutes. Every part passed its own tests first time and the workspace built with no changes by the coordinator. Nineteen of twenty parts are now written; the twentieth is the `readers` placeholder, which is to be replaced by joining `systems/readers`.
+
+| part | lines | tests |
+|---|---|---|
+| conversations/public_links | 231 + 181 (pictures) | 8 |
+| bible_reader/chapter_summaries | 193 | 7 |
+| bible_reader/verse_explanations | 196 | 7 |
+| bible_reader/book_introductions | 186 + 167 (check) + 39 (prompt) | 7 |
+| bible_reader/passage_finder | 121 | 3 |
+| browsing/works | 112 | 5 |
+| browsing/bible | 101 | 5 |
+| browsing/names | 128 | 7 |
+| browsing/search | 117 | 7 |
+
+Then tested through real wiring: `bible_reader` as a group (5 tests: one writing shared by two readers, three study aids in flight at once each getting its own answer back, usage counted once per reader, a failure keeps and charges nothing), and a public page taken through saved and deletion in the `conversations` group. All passed first time. Totals: 150 tests, 29 of them on groups. `check` fails only on the `readers` placeholder (3 errors).
+
+What the agents found, not yet acted on:
+
+- **Three of the four browsing parts say they do not earn their place.** `works`, `bible` and `names` each report that 75 to 90 percent of the part passes a lookup straight through, and that their contract clauses are really promises about the library, which is outside the diagram. Each suggests either merging them into one part or moving real decisions in (the library returns everything marked, and the part does the withholding). `search` does earn its place (limit, counts, forgetting).
+- **The loose reply types are too loose for a browser.** `BrowseAnswer::Text`/`Lines`, `NameRecord` and `LinkAnswer::Picture(String)` cannot carry a chapter (highlight, previous and next), a map (coordinates), a family tree (relations) or a timeline (years, periods). Every browsing agent listed the shape it needs. This is the largest piece of type work left.
+- **Owner-only works leak through kept study aids.** A summary or explanation the owner sets writing is drawn from works only the owner sees, then kept and shown to everyone. The original does the same. `chapter_summaries` uses `Sight::of(owner)`; `verse_explanations` uses `for_model: true`. They should agree, and David should say whether the leak is intended.
+- **Departures from the original that follow the coordinator's notes:** the owner is exempt from the passage finder's daily limit (the original counts everyone); a search that is a Bible reference is not counted; all four bible lookups read references forgivingly.
+- **Missing from the types:** a kind on `WrittenOn` (commentary, sermon, introduction, section), so explanations may include sermons where the original used commentary only; the Bible's code (parts have only the settings label); a time on `WritingResult`; "search for these words anyway" on a library search; "just this one answer" and per-conversation listing on public links; multi-range references ("John 3:16, 18").
+- **Public link keys** are 32 hex characters, against the original's 8 easy ones, so old links would not carry over.
+- **Over the size aim:** `public_links` (412 in two files) and `book_introductions` (392 in three), again for text handling.
+
 ### `readers` implemented (`systems/readers`)
 
 `pow.py check systems/readers` passes. 57 tests pass, 9 of them end-to-end. 39 contract clauses, each with a test.

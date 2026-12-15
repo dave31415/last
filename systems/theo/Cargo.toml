@@ -7,6 +7,7 @@ members = [
     "generated/groups/conversations__saved",
     "generated/groups/conversations__answering",
     "generated/groups/conversations",
+    "generated/groups/bible_reader",
     "root/readers",
     "root/conversations/answering/questions",
     "root/conversations/answering/chats",
