@@ -17,7 +17,7 @@ impl Library for Shelf {
         }
     }
     fn verses(&self, r: &Reference, bible: &str) -> Vec<Verse> {
-        vec![Verse { reference: format!("{}:{}", r.from.0, r.from.1), text: format!("the words of {} in {bible}", r.written) }]
+        vec![Verse { reference: format!("{}:{}", r.from.0, r.from.1), chapter: r.from.0, verse: r.from.1, text: format!("the words of {} in {bible}", r.written) }]
     }
     fn written_on(&self, r: &Reference) -> Vec<WrittenOn> {
         if r.book != "Isaiah" {

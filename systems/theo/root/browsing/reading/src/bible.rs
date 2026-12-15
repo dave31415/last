@@ -4,7 +4,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use shared::{BibleOp, BrowseAnswer, Library, NameKind, Reference, WrittenKind};
+use shared::{BibleChapter, BibleOp, BrowseAnswer, ChapterVerse, Library, NameKind, Reference, WrittenKind};
 
 use crate::{line, Seen};
 
@@ -30,11 +30,26 @@ pub(crate) fn answer(op: BibleOp, seen: &Seen, library: &dyn Library) -> Result<
             // The whole of the chapter the reference starts in, whatever verses it names.
             let title = format!("{} {}", named.book, named.from.0);
             let whole = Reference { book: named.book, from: (named.from.0, 0), to: (named.from.0, 0), written: title.clone() };
-            let verses = library.verses(&whole, &bible);
-            if verses.is_empty() {
+            let found = library.verses(&whole, &bible);
+            if found.is_empty() {
                 return Err(format!("{title} isn't in this Bible"));
             }
-            Ok(BrowseAnswer::Lines(verses.into_iter().map(|v| line(v.reference, title.clone(), v.text)).collect()))
+            // The verses the reference names are marked; a reference to a whole chapter names none.
+            let chapter = whole.from.0;
+            let asked = (named.from.0 * 1000 + named.from.1, named.to.0 * 1000 + named.to.1);
+            let is_named = |verse: u32| named.from.1 != 0 && (asked.0..=asked.1).contains(&(chapter * 1000 + verse));
+            let mut verses: Vec<ChapterVerse> = found.into_iter().map(|v| ChapterVerse { number: v.verse, named: is_named(v.verse), text: v.text, from: None }).collect();
+            // A verse this Bible leaves out is shown from the Bible that has it, and says so.
+            if let Some(other) = library.fills_gaps_from(&bible) {
+                for v in library.verses(&whole, &other) {
+                    if !verses.iter().any(|have| have.number == v.verse) {
+                        verses.push(ChapterVerse { number: v.verse, named: is_named(v.verse), text: v.text, from: Some(other.clone()) });
+                    }
+                }
+                verses.sort_by_key(|v| v.number);
+            }
+            let (previous, next) = neighbours(&library.bible_outline(&bible), &whole.book, chapter);
+            Ok(BrowseAnswer::Chapter(BibleChapter { reference: named.written, book: whole.book, chapter, verses, previous, next }))
         }
         BibleOp::Understand { typed, bible: _ } => {
             let text: String = typed.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(LONGEST_TYPED).collect();
@@ -55,6 +70,24 @@ pub(crate) fn answer(op: BibleOp, seen: &Seen, library: &dyn Library) -> Result<
             Ok(BrowseAnswer::Lines(named.map(|n| line(n.name, n.title, if n.kind == NameKind::Person { "person" } else { "place" })).collect()))
         }
     }
+}
+
+/// The chapters before and after one, in a Bible's own order of books and chapters: the last
+/// chapter of the book before, the first of the book after. None at either end.
+fn neighbours(books: &[(String, Vec<u32>)], book: &str, chapter: u32) -> (Option<String>, Option<String>) {
+    let Some(at) = books.iter().position(|(name, _)| name == book) else { return (None, None) };
+    let named = |i: usize, c: u32| format!("{} {c}", books[i].0);
+    let previous = if chapter > 1 {
+        Some(named(at, chapter - 1))
+    } else {
+        at.checked_sub(1).filter(|i| !books[*i].1.is_empty()).map(|i| named(i, books[i].1.len() as u32))
+    };
+    let next = if (chapter as usize) < books[at].1.len() {
+        Some(named(at, chapter + 1))
+    } else {
+        (at + 1 < books.len()).then(|| named(at + 1, 1))
+    };
+    (previous, next)
 }
 
 /// What the reader is told when what they typed is not a reference. It was not looked for by

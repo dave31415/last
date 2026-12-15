@@ -252,9 +252,26 @@ fn a_chapter_and_a_search_through_theo() {
     let Some(lib) = library() else { return };
     let mut theo = System::new(Box::new(lib));
     let chapter = browse(theo.deliver(RootIn::BibleRequests(BibleRequest { id: 1, now: 100, reader: READER, op: BibleOp::Chapter { reference: "Ps 23:4".into(), bible: "KJV".into() } })));
-    let BrowseAnswer::Lines(verses) = chapter.unwrap() else { panic!("a chapter is a list of verses") };
-    assert_eq!(verses.len(), 6);
-    assert!(verses[0].detail.contains("is my shepherd"), "{}", verses[0].detail);
+    let BrowseAnswer::Chapter(psalm) = chapter.unwrap() else { panic!("a chapter comes as a chapter") };
+    assert_eq!(psalm.verses.len(), 6);
+    assert!(psalm.verses[0].text.contains("is my shepherd"), "{}", psalm.verses[0].text);
+    assert_eq!(psalm.verses.iter().filter(|v| v.named).map(|v| v.number).collect::<Vec<_>>(), [4]);
+    assert_eq!((psalm.previous.as_deref(), psalm.next.as_deref()), (Some("Psalm 22"), Some("Psalm 24")));
+
+    // Genesis 1 has nothing before it; Malachi 4 is followed by Matthew 1.
+    let mut open = |reference: &str, bible: &str| match browse(theo.deliver(RootIn::BibleRequests(BibleRequest { id: 3, now: 100, reader: READER, op: BibleOp::Chapter { reference: reference.into(), bible: bible.into() } }))) {
+        Ok(BrowseAnswer::Chapter(c)) => c,
+        other => panic!("not a chapter: {other:?}"),
+    };
+    assert_eq!(open("Gen 1", "KJV").previous, None);
+    assert_eq!(open("Malachi 4", "KJV").next.as_deref(), Some("Matthew 1"));
+    assert_eq!(open("Rev 22", "KJV").next, None);
+    // The ASV leaves out Acts 8:37; it is shown from the KJV, in its place, and says so.
+    let acts8 = open("Acts 8:37", "ASV");
+    let v37 = acts8.verses.iter().find(|v| v.number == 37).expect("verse 37 is shown");
+    assert_eq!((v37.from.as_deref(), v37.named), (Some("KJV"), true));
+    assert!(acts8.verses.windows(2).all(|w| w[0].number < w[1].number), "in order");
+    assert!(open("Acts 8", "KJV").verses.iter().all(|v| v.from.is_none() && !v.named));
 
     let search = |words: &str| RootIn::LibrarySearchRequests(LibrarySearchRequest { id: 2, now: 101, reader: READER, op: LibrarySearchOp::Search { words: words.into(), within: SearchWithin::Everywhere, per_work: 3, most_works: 20 } });
     let BrowseAnswer::Hits { hits, .. } = browse(theo.deliver(search("covenant of works"))).unwrap() else { panic!("a search gives hits") };

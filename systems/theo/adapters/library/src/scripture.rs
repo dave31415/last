@@ -58,7 +58,19 @@ pub fn bible_outline(db: &Connection, catalog: &Catalog, named: &str) -> Vec<(St
 pub fn verses(db: &Connection, catalog: &Catalog, reference: &Reference, named: &str) -> Vec<Verse> {
     let (Some(version), Some((ord, lo, hi))) = (catalog.bible(named), span(reference)) else { return Vec::new() };
     let sql = "SELECT chapter, verse, text FROM verses WHERE version=?1 AND book_ord=?2 AND chapter*1000+verse BETWEEN ?3 AND ?4 ORDER BY chapter, verse";
-    index::all(db, sql, rusqlite::params![version, ord, lo, hi], |r| Ok(Verse { reference: format!("{} {}:{}", reference.book, index::number(r, "chapter")?, index::number(r, "verse")?), text: index::text(r, "text")? }))
+    index::all(db, sql, rusqlite::params![version, ord, lo, hi], |r| {
+        let (chapter, verse) = (index::number(r, "chapter")? as u32, index::number(r, "verse")? as u32);
+        Ok(Verse { reference: format!("{} {chapter}:{verse}", reference.book), chapter, verse, text: index::text(r, "text")? })
+    })
+}
+
+/// Bibles translated from the modern critical text and numbered like the KJV: where one lacks a
+/// KJV verse, it is a verse the earliest manuscripts do not have (Acts 8:37, Matthew 17:21), not
+/// a difference of numbering, so it can be shown from the KJV with a note. Not WEB or Geneva:
+/// their gaps include verses numbered differently.
+pub fn fills_gaps_from(catalog: &Catalog, named: &str) -> Option<String> {
+    let version = catalog.bible(named)?;
+    ["asv", "rv", "bsb"].contains(&version.as_str()).then(|| catalog.bibles.iter().find(|(id, _)| id == "kjv").map(|(_, label)| label.clone())).flatten()
 }
 
 /// Verses of one Bible by their words, the best first.
@@ -67,7 +79,8 @@ pub fn search_scripture(db: &Connection, catalog: &Catalog, words: &str, named: 
     let sql = "SELECT v.book_ord, v.chapter, v.verse, v.text, bm25(verses_fts) AS score FROM verses_fts JOIN verses v ON v.id = verses_fts.rowid WHERE verses_fts MATCH ?1 AND v.version = ?2 ORDER BY score LIMIT 50";
     index::all(db, sql, rusqlite::params![fts_words(words), version], |r| {
         let book = bible::book_at(index::number(r, "book_ord")? as u32).map(bible::display).unwrap_or_default();
-        Ok(Verse { reference: format!("{book} {}:{}", index::number(r, "chapter")?, index::number(r, "verse")?), text: index::text(r, "text")? })
+        let (chapter, verse) = (index::number(r, "chapter")? as u32, index::number(r, "verse")? as u32);
+        Ok(Verse { reference: format!("{book} {chapter}:{verse}"), chapter, verse, text: index::text(r, "text")? })
     })
 }
 

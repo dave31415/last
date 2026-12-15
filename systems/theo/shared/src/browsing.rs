@@ -1,7 +1,8 @@
 // browsing: works, bible, names, search.
 //
-// The replies here are deliberately loose (text and lists). Nearly all of browsing is reading
-// the library, and how a part reads reference data is not designed yet. Tighten these when it is.
+// Most replies here are still loose (text and lists). They are being tightened one at a time
+// from what the real library holds and a browser needs: a chapter is done (`BibleChapter`);
+// maps, family trees and timelines are not.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -112,9 +113,35 @@ pub enum BrowseAnswer {
     Text(String),
     Lines(Vec<BrowseLine>),
     Hits { exact: bool, hits: Vec<SearchHit> },
+    /// A chapter of the Bible, ready for the reader.
+    Chapter(BibleChapter),
     /// The typed words were a Bible reference: go there instead.
     GoTo(String),
     Counts(Vec<(ReaderId, u32)>),
+}
+
+/// One chapter of one Bible, whole, for the Bible reader's page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BibleChapter {
+    /// What was asked for, as it is properly written: "Psalm 23:4".
+    pub reference: String,
+    pub book: String,
+    pub chapter: u32,
+    pub verses: Vec<ChapterVerse>,
+    /// The chapters before and after this one, for turning the page; they cross from one book
+    /// to the next. None at either end of this Bible.
+    pub previous: Option<String>,
+    pub next: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChapterVerse {
+    pub number: u32,
+    pub text: String,
+    /// One of the verses the reference names, to be marked on the page.
+    pub named: bool,
+    /// This Bible leaves the verse out; the words are another Bible's, and this is which.
+    pub from: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -25,7 +25,7 @@ impl Library for Shelf {
         (words.starts_with('"'), vec![hit("wsc", "wsc.q1"), hit("hc", "hc.ld1.q1"), hit("hc-old", "hc-old.q1")])
     }
     fn search_scripture(&self, words: &str, bible: &str) -> Vec<Verse> {
-        if bible == "kjv" && words == "shepherd" { vec![Verse { reference: "Psalm 23:1".into(), text: "The LORD is my shepherd".into() }] } else { vec![] }
+        if bible == "kjv" && words == "shepherd" { vec![Verse { reference: "Psalm 23:1".into(), chapter: 23, verse: 1, text: "The LORD is my shepherd".into() }] } else { vec![] }
     }
     fn understand(&self, typed: &str) -> Option<Reference> {
         match typed {

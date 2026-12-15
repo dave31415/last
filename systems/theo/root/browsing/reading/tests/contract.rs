@@ -34,14 +34,23 @@ impl Library for Shelf {
         found
     }
     fn bible_outline(&self, bible: &str) -> Vec<(String, Vec<u32>)> {
-        if bible == "kjv" { vec![("Romans".into(), vec![32, 29])] } else { vec![] }
+        if bible == "kjv" || bible == "asv" { vec![("Acts".into(), vec![26, 47]), ("Romans".into(), vec![32, 29, 31, 25, 21, 23, 25, 39]), ("1 Corinthians".into(), vec![31])] } else { vec![] }
     }
     fn understand(&self, typed: &str) -> Option<Reference> {
         let t = typed.to_lowercase().replace(' ', "");
         t.starts_with("rom8").then(|| Reference { book: "Romans".into(), from: (8, 28), to: (8, 28), written: "Romans 8:28".into() })
     }
     fn verses(&self, r: &Reference, bible: &str) -> Vec<Verse> {
-        if bible == "kjv" && r.from == (8, 0) { vec![Verse { reference: "Romans 8:1".into(), text: "There is therefore now no condemnation".into() }] } else { vec![] }
+        // Two verses stand for the chapter. The ASV here lacks the second, as it lacks Acts 8:37.
+        let verse = |n: u32, text: &str| Verse { reference: format!("Romans 8:{n}"), chapter: 8, verse: n, text: text.into() };
+        match (bible, r.from == (8, 0)) {
+            ("kjv", true) => vec![verse(1, "There is therefore now no condemnation"), verse(28, "And we know that all things work together for good")],
+            ("asv", true) => vec![verse(1, "There is therefore now no condemnation (ASV)")],
+            _ => vec![],
+        }
+    }
+    fn fills_gaps_from(&self, bible: &str) -> Option<String> {
+        (bible == "asv").then(|| "kjv".to_string())
     }
     fn written_on(&self, _: &Reference) -> Vec<WrittenOn> {
         let on = |work: &str, kind, marks| WrittenOn { place: format!("{work}.rom8"), work: work.into(), author: "A".into(), citation: format!("{work} on Romans 8"), on: "Romans 8:28".into(), text: "the commentary's words".into(), kind, marks };
@@ -134,10 +143,27 @@ fn what_is_not_a_reference_is_refused() {
     for op in [BibleOp::Chapter { reference: "Hezekiah 3".into(), bible: "kjv".into() }, BibleOp::WrittenOn { reference: "Hezekiah 3".into() }, BibleOp::NamesIn { reference: "Hezekiah 3".into() }] {
         assert_eq!(bible(ann(), op), Err("Not a Bible reference: “Hezekiah 3”".into()));
     }
-    // A real reference opens the whole chapter it starts in.
-    assert_eq!(places(bible(ann(), BibleOp::Chapter { reference: "Rom 8:28".into(), bible: "kjv".into() })), ["Romans 8:1"]);
     assert_eq!(bible(ann(), BibleOp::Chapter { reference: "Rom 8:28".into(), bible: "niv".into() }), Err("Romans 8 isn't in this Bible".into()));
     assert_eq!(bible(ann(), BibleOp::Outline { bible: "niv".into() }), Err("Unknown version: niv".into()));
+}
+
+#[test]
+fn a_chapter_is_shown_whole_with_its_neighbours() {
+    let chapter = |reference: &str, bible_named: &str| match bible(ann(), BibleOp::Chapter { reference: reference.into(), bible: bible_named.into() }) {
+        Ok(BrowseAnswer::Chapter(c)) => c,
+        other => panic!("not a chapter: {other:?}"),
+    };
+    // A reference to one verse opens the whole chapter it is in, with that verse marked.
+    let c = chapter("Rom 8:28", "kjv");
+    assert_eq!((c.reference.as_str(), c.book.as_str(), c.chapter), ("Romans 8:28", "Romans", 8));
+    assert_eq!(c.verses.iter().map(|v| (v.number, v.named)).collect::<Vec<_>>(), [(1, false), (28, true)]);
+    assert!(c.verses.iter().all(|v| v.from.is_none()));
+    // The page turns back within the book and forward into the next one.
+    assert_eq!((c.previous.as_deref(), c.next.as_deref()), (Some("Romans 7"), Some("1 Corinthians 1")));
+    // A verse this Bible leaves out is shown from the Bible that has it, in its place, and says so.
+    let c = chapter("Rom 8:28", "asv");
+    assert_eq!(c.verses.iter().map(|v| (v.number, v.from.as_deref())).collect::<Vec<_>>(), [(1, None), (28, Some("kjv"))]);
+    assert!(c.verses[1].named && c.verses[0].text.ends_with("(ASV)"));
 }
 
 #[test]

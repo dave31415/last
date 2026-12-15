@@ -83,6 +83,9 @@ impl Library for IndexLibrary {
     fn verses(&self, reference: &Reference, bible: &str) -> Vec<Verse> {
         scripture::verses(&self.db, &self.catalog, reference, bible)
     }
+    fn fills_gaps_from(&self, bible: &str) -> Option<String> {
+        scripture::fills_gaps_from(&self.catalog, bible)
+    }
     fn written_on(&self, reference: &Reference) -> Vec<WrittenOn> {
         scripture::written_on(&self.db, &self.catalog, reference)
     }

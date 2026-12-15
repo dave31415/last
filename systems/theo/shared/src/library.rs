@@ -103,7 +103,10 @@ pub struct Reference {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Verse {
+    /// As written: "Romans 8:28".
     pub reference: String,
+    pub chapter: u32,
+    pub verse: u32,
     pub text: String,
 }
 
@@ -190,6 +193,10 @@ pub trait Library {
     /// What was typed, read forgivingly as a reference; None if it names no real passage.
     fn understand(&self, _typed: &str) -> Option<Reference> { None }
     fn verses(&self, _reference: &Reference, _bible: &str) -> Vec<Verse> { Vec::new() }
+    /// The Bible that has the verses this one leaves out, where this is one translated from
+    /// manuscripts that lack them (Acts 8:37) and is numbered like that other. None for a Bible
+    /// whose gaps are only differences of numbering.
+    fn fills_gaps_from(&self, _bible: &str) -> Option<String> { None }
     /// Commentary and sermons on a passage, the most specific first within each work.
     fn written_on(&self, _reference: &Reference) -> Vec<WrittenOn> { Vec::new() }
     /// The library's own introductions to a book of the Bible, and its division into sections.
