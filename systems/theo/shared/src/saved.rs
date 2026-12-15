@@ -125,6 +125,8 @@ pub struct TurnsReply {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConversationRemoved {
     pub conversation: ConversationId,
+    /// When it was deleted.
+    pub at: u64,
 }
 
 /// A short version of one answer, to be kept with it.

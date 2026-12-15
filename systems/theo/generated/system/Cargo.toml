@@ -22,7 +22,9 @@ c_conversations__answering__delivery = { path = "../../root/conversations/answer
 c_conversations__saved__record = { path = "../../root/conversations/saved/record" }
 c_conversations__saved__search = { path = "../../root/conversations/saved/search" }
 c_conversations__saved__export = { path = "../../root/conversations/saved/export" }
-c_conversations__public_links = { path = "../../root/conversations/public_links" }
+c_conversations__public_links__pages = { path = "../../root/conversations/public_links/pages" }
+c_conversations__public_links__showing = { path = "../../root/conversations/public_links/showing" }
+c_conversations__public_links__lookups = { path = "../../root/conversations/public_links/lookups" }
 c_conversations__short_versions = { path = "../../root/conversations/short_versions" }
 c_conversations__feedback = { path = "../../root/conversations/feedback" }
 c_bible_reader__chapter_summaries = { path = "../../root/bible_reader/chapter_summaries" }

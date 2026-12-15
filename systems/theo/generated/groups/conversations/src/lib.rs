@@ -45,9 +45,11 @@ enum Task {
     L4(c_conversations__saved__record::In),
     L5(c_conversations__saved__search::In),
     L6(c_conversations__saved__export::In),
-    L7(c_conversations__public_links::In),
-    L8(c_conversations__short_versions::In),
-    L9(c_conversations__feedback::In),
+    L7(c_conversations__public_links__pages::In),
+    L8(c_conversations__public_links__showing::In),
+    L9(c_conversations__public_links__lookups::In),
+    L10(c_conversations__short_versions::In),
+    L11(c_conversations__feedback::In),
 }
 
 /// Holds every component's state value between messages.
@@ -59,9 +61,11 @@ pub struct System {
     s4: c_conversations__saved__record::State, // conversations/saved/record
     s5: c_conversations__saved__search::State, // conversations/saved/search
     s6: c_conversations__saved__export::State, // conversations/saved/export
-    s7: c_conversations__public_links::State, // conversations/public_links
-    s8: c_conversations__short_versions::State, // conversations/short_versions
-    s9: c_conversations__feedback::State, // conversations/feedback
+    s7: c_conversations__public_links__pages::State, // conversations/public_links/pages
+    s8: c_conversations__public_links__showing::State, // conversations/public_links/showing
+    s9: c_conversations__public_links__lookups::State, // conversations/public_links/lookups
+    s10: c_conversations__short_versions::State, // conversations/short_versions
+    s11: c_conversations__feedback::State, // conversations/feedback
     /// Reference data: lent, read-only, to the parts that read it.
     r_library: Box<dyn shared::Library>,
     /// The parts that have run since `take_changed` was last asked.
@@ -73,7 +77,7 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(library: Box<dyn shared::Library>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), s10: Default::default(), s11: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
@@ -116,20 +120,20 @@ impl System {
                 q.push_back(Task::L6(c_conversations__saved__export::In::Requests(v.clone())));
             }
             RootIn::LinkRequests(v) => {
-                self.trace.push(format!("(outside).link_requests -> conversations/public_links.requests: {:?}", v));
-                q.push_back(Task::L7(c_conversations__public_links::In::Requests(v.clone())));
+                self.trace.push(format!("(outside).link_requests -> conversations/public_links/pages.requests: {:?}", v));
+                q.push_back(Task::L7(c_conversations__public_links__pages::In::Requests(v.clone())));
             }
             RootIn::SummaryRequests(v) => {
                 self.trace.push(format!("(outside).summary_requests -> conversations/short_versions.requests: {:?}", v));
-                q.push_back(Task::L8(c_conversations__short_versions::In::Requests(v.clone())));
+                q.push_back(Task::L10(c_conversations__short_versions::In::Requests(v.clone())));
             }
             RootIn::SummarizerReply(v) => {
                 self.trace.push(format!("(outside).summarizer_reply -> conversations/short_versions.summarizer_reply: {:?}", v));
-                q.push_back(Task::L8(c_conversations__short_versions::In::SummarizerReply(v.clone())));
+                q.push_back(Task::L10(c_conversations__short_versions::In::SummarizerReply(v.clone())));
             }
             RootIn::FeedbackRequests(v) => {
                 self.trace.push(format!("(outside).feedback_requests -> conversations/feedback.requests: {:?}", v));
-                q.push_back(Task::L9(c_conversations__feedback::In::Requests(v.clone())));
+                q.push_back(Task::L11(c_conversations__feedback::In::Requests(v.clone())));
             }
         }
         while let Some(task) = q.pop_front() {
@@ -244,8 +248,8 @@ impl System {
                             }
                             c_conversations__saved__record::Out::TurnsReply(who, v) => {
                                 if who.0 == 3993337015 {
-                                    self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/public_links.turns_reply: {:?}", v));
-                                    q.push_back(Task::L7(c_conversations__public_links::In::TurnsReply(v.clone())));
+                                    self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/public_links/pages.turns_reply: {:?}", v));
+                                    q.push_back(Task::L7(c_conversations__public_links__pages::In::TurnsReply(v.clone())));
                                 }
                                 if who.0 == 3519131719 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/saved/search.turns_reply: {:?}", v));
@@ -261,8 +265,8 @@ impl System {
                                 q.push_back(Task::L1(c_conversations__answering__chats::In::SavedChats(v.clone())));
                             }
                             c_conversations__saved__record::Out::Removed(v) => {
-                                self.trace.push(format!("conversations/saved/record.removed -> conversations/public_links.removed: {:?}", v));
-                                q.push_back(Task::L7(c_conversations__public_links::In::Removed(v.clone())));
+                                self.trace.push(format!("conversations/saved/record.removed -> conversations/public_links/pages.removed: {:?}", v));
+                                q.push_back(Task::L7(c_conversations__public_links__pages::In::Removed(v.clone())));
                             }
                         }
                     }
@@ -305,27 +309,63 @@ impl System {
                 }
                 Task::L7(m) => {
                     let state = std::mem::take(&mut self.s7);
-                    let (state, outs): (c_conversations__public_links::State, Vec<c_conversations__public_links::Out>) = c_conversations__public_links::step(state, m, &*self.r_library);
+                    let (state, outs): (c_conversations__public_links__pages::State, Vec<c_conversations__public_links__pages::Out>) = c_conversations__public_links__pages::step(state, m);
                     self.s7 = state;
                     self.changed.insert(7);
                     for o in outs {
                         match o {
-                            c_conversations__public_links::Out::RequestsReply(v) => {
-                                self.trace.push(format!("conversations/public_links.requests_reply -> (outside).link_requests_reply: {:?}", v));
+                            c_conversations__public_links__pages::Out::RequestsReply(v) => {
+                                self.trace.push(format!("conversations/public_links/pages.requests_reply -> (outside).link_requests_reply: {:?}", v));
                                 out.push(RootOut::LinkRequestsReply(v.clone()));
                             }
-                            c_conversations__public_links::Out::Turns(v) => {
-                                self.trace.push(format!("conversations/public_links.turns -> conversations/saved/record.turns: {:?}", v));
+                            c_conversations__public_links__pages::Out::Turns(v) => {
+                                self.trace.push(format!("conversations/public_links/pages.turns -> conversations/saved/record.turns: {:?}", v));
                                 q.push_back(Task::L4(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3993337015), v.clone())));
+                            }
+                            c_conversations__public_links__pages::Out::Wording(v) => {
+                                self.trace.push(format!("conversations/public_links/pages.wording -> conversations/public_links/showing.requests: {:?}", v));
+                                q.push_back(Task::L8(c_conversations__public_links__showing::In::Requests(v.clone())));
+                            }
+                            c_conversations__public_links__pages::Out::Looking(v) => {
+                                self.trace.push(format!("conversations/public_links/pages.looking -> conversations/public_links/lookups.requests: {:?}", v));
+                                q.push_back(Task::L9(c_conversations__public_links__lookups::In::Requests(v.clone())));
                             }
                         }
                     }
                 }
                 Task::L8(m) => {
                     let state = std::mem::take(&mut self.s8);
-                    let (state, outs): (c_conversations__short_versions::State, Vec<c_conversations__short_versions::Out>) = c_conversations__short_versions::step(state, m);
+                    let (state, outs): (c_conversations__public_links__showing::State, Vec<c_conversations__public_links__showing::Out>) = c_conversations__public_links__showing::step(state, m, &*self.r_library);
                     self.s8 = state;
                     self.changed.insert(8);
+                    for o in outs {
+                        match o {
+                            c_conversations__public_links__showing::Out::RequestsReply(v) => {
+                                self.trace.push(format!("conversations/public_links/showing.requests_reply -> conversations/public_links/pages.wording_reply: {:?}", v));
+                                q.push_back(Task::L7(c_conversations__public_links__pages::In::WordingReply(v.clone())));
+                            }
+                        }
+                    }
+                }
+                Task::L9(m) => {
+                    let state = std::mem::take(&mut self.s9);
+                    let (state, outs): (c_conversations__public_links__lookups::State, Vec<c_conversations__public_links__lookups::Out>) = c_conversations__public_links__lookups::step(state, m, &*self.r_library);
+                    self.s9 = state;
+                    self.changed.insert(9);
+                    for o in outs {
+                        match o {
+                            c_conversations__public_links__lookups::Out::RequestsReply(v) => {
+                                self.trace.push(format!("conversations/public_links/lookups.requests_reply -> conversations/public_links/pages.looking_reply: {:?}", v));
+                                q.push_back(Task::L7(c_conversations__public_links__pages::In::LookingReply(v.clone())));
+                            }
+                        }
+                    }
+                }
+                Task::L10(m) => {
+                    let state = std::mem::take(&mut self.s10);
+                    let (state, outs): (c_conversations__short_versions::State, Vec<c_conversations__short_versions::Out>) = c_conversations__short_versions::step(state, m);
+                    self.s10 = state;
+                    self.changed.insert(10);
                     for o in outs {
                         match o {
                             c_conversations__short_versions::Out::RequestsReply(v) => {
@@ -347,11 +387,11 @@ impl System {
                         }
                     }
                 }
-                Task::L9(m) => {
-                    let state = std::mem::take(&mut self.s9);
+                Task::L11(m) => {
+                    let state = std::mem::take(&mut self.s11);
                     let (state, outs): (c_conversations__feedback::State, Vec<c_conversations__feedback::Out>) = c_conversations__feedback::step(state, m);
-                    self.s9 = state;
-                    self.changed.insert(9);
+                    self.s11 = state;
+                    self.changed.insert(11);
                     for o in outs {
                         match o {
                             c_conversations__feedback::Out::RequestsReply(v) => {
@@ -379,6 +419,8 @@ impl System {
             7 => shared::stored::keep(&self.s7),
             8 => shared::stored::keep(&self.s8),
             9 => shared::stored::keep(&self.s9),
+            10 => shared::stored::keep(&self.s10),
+            11 => shared::stored::keep(&self.s11),
             _ => Vec::new(),
         }
     }
@@ -398,6 +440,8 @@ impl System {
             7 => self.s7 = shared::stored::bring_back(bytes).map_err(named)?,
             8 => self.s8 = shared::stored::bring_back(bytes).map_err(named)?,
             9 => self.s9 = shared::stored::bring_back(bytes).map_err(named)?,
+            10 => self.s10 = shared::stored::bring_back(bytes).map_err(named)?,
+            11 => self.s11 = shared::stored::bring_back(bytes).map_err(named)?,
             _ => return Err(format!("there is no part numbered {part}")),
         }
         Ok(())
@@ -417,6 +461,8 @@ impl System {
             7 => shared::Stored::take_rows(&mut self.s7),
             8 => shared::Stored::take_rows(&mut self.s8),
             9 => shared::Stored::take_rows(&mut self.s9),
+            10 => shared::Stored::take_rows(&mut self.s10),
+            11 => shared::Stored::take_rows(&mut self.s11),
             _ => Vec::new(),
         }
     }
@@ -434,6 +480,8 @@ impl System {
             7 => shared::Stored::rows(&self.s7),
             8 => shared::Stored::rows(&self.s8),
             9 => shared::Stored::rows(&self.s9),
+            10 => shared::Stored::rows(&self.s10),
+            11 => shared::Stored::rows(&self.s11),
             _ => Vec::new(),
         }
     }
@@ -453,6 +501,8 @@ impl System {
             7 => shared::Stored::put_row(&mut self.s7, table, key, value).map_err(named),
             8 => shared::Stored::put_row(&mut self.s8, table, key, value).map_err(named),
             9 => shared::Stored::put_row(&mut self.s9, table, key, value).map_err(named),
+            10 => shared::Stored::put_row(&mut self.s10, table, key, value).map_err(named),
+            11 => shared::Stored::put_row(&mut self.s11, table, key, value).map_err(named),
             _ => Err(format!("there is no part numbered {part}")),
         }
     }
@@ -479,7 +529,7 @@ impl System {
 }
 
 /// The parts, by path, in the order `kept` and `put_back` number them.
-pub const PARTS: [&str; 10] = [
+pub const PARTS: [&str; 12] = [
     "conversations/answering/questions",
     "conversations/answering/chats",
     "conversations/answering/directing",
@@ -487,14 +537,16 @@ pub const PARTS: [&str; 10] = [
     "conversations/saved/record",
     "conversations/saved/search",
     "conversations/saved/export",
-    "conversations/public_links",
+    "conversations/public_links/pages",
+    "conversations/public_links/showing",
+    "conversations/public_links/lookups",
     "conversations/short_versions",
     "conversations/feedback",
 ];
 
 /// The name each part's state is kept under, in the same order. It is the part's path unless its manifest
 /// says another (`kept`): a part that is renamed or moved keeps its name, so what it held follows it.
-pub const KEPT: [&str; 10] = [
+pub const KEPT: [&str; 12] = [
     "conversations/answering/questions",
     "conversations/answering/chats",
     "conversations/answering/directing",
@@ -503,6 +555,8 @@ pub const KEPT: [&str; 10] = [
     "conversations/saved/search",
     "conversations/saved/export",
     "conversations/public_links",
+    "conversations/public_links/showing",
+    "conversations/public_links/lookups",
     "conversations/short_versions",
     "conversations/feedback",
 ];

@@ -16,6 +16,7 @@ mod st;
 mod door;
 mod door_admin;
 mod door_library;
+mod door_public;
 mod http;
 mod own_page;
 
@@ -83,5 +84,6 @@ fn serve(args: &[String]) -> Result<(), String> {
             return Err(format!("{} has no index.html: build the front end first, or leave --web out", web.display()));
         }
     }
+    let _ = door_public::WEB.set(web.clone());
     http::serve(theo, http::Site { web }, &option(args, "--listen", "127.0.0.1:8088"), 16, door::door)
 }

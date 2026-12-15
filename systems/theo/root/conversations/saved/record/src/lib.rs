@@ -28,9 +28,9 @@ shared::stored!(struct Kept { owner, conversation });
 /// What a request to answering was for.
 enum Waiting {
     Continue { request: u64 },
-    Delete { request: u64, conversation: ConversationId },
+    Delete { request: u64, conversation: ConversationId, now: u64 },
 }
-shared::stored!(enum Waiting { Continue { request }, Delete { request, conversation } });
+shared::stored!(enum Waiting { Continue { request }, Delete { request, conversation, now } });
 
 #[derive(Default)]
 pub struct State {
@@ -176,9 +176,9 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             let (id, result) = match (state.waiting.remove(&reply.id), reply.result) {
                 (None, _) => return (state, out),
                 (Some(Waiting::Continue { request }), Ok(LiveChat::Opened(chat))) => (request, Ok(Answer::Saved(SavedAnswer::Chat(chat)))),
-                (Some(Waiting::Delete { request, conversation }), Ok(LiveChat::LetGo)) => {
+                (Some(Waiting::Delete { request, conversation, now }), Ok(LiveChat::LetGo)) => {
                     if state.kept.remove(&conversation).is_some() {
-                        out.push(Out::Removed(ConversationRemoved { conversation }));
+                        out.push(Out::Removed(ConversationRemoved { conversation, at: now }));
                     }
                     (request, Ok(Answer::Done))
                 }
@@ -204,7 +204,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         SavedOp::Delete { conversation } => match mine(&state, &req.reader, &conversation) {
             Err(why) => Err(why),
             Ok(_) => {
-                let out = ask_answering(&mut state, Waiting::Delete { request: req.id, conversation: conversation.clone() }, req.now, req.reader, LiveChatOp::LetGo { conversation });
+                let out = ask_answering(&mut state, Waiting::Delete { request: req.id, conversation: conversation.clone(), now: req.now }, req.now, req.reader, LiveChatOp::LetGo { conversation });
                 return (state, out);
             }
         },

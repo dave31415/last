@@ -1,0 +1,15 @@
+purpose = "Answers what a map, family tree or timeline on a public page asks to look up, and only that: the places a map names or its passage names, the family of the person a tree is about and of each of their relatives, the events a timeline names or its passage covers, and the places of those events. Anything else is refused."
+role = "The rule for what a visitor may look up. Pages hands it one page's answers with each request; it keeps nothing itself."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "LookRequest", reply = "LookReply", about = "The answers of one public page, and what a picture on it asks to look up" }
+
+[[contract]]
+text = "A visitor can look up only the places, people and events that the page's own pictures name. One thing not named refuses the whole request."
+test = "visitors_see_only_what_the_page_names"
+
+[[contract]]
+text = "What is given is Scripture's own facts (where a place was, who is related to whom, when an event happened) and no words from any work in the library, so nothing kept to the owner is given."
+test = "only_facts_no_works"

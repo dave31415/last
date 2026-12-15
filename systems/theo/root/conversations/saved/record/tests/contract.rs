@@ -132,7 +132,7 @@ fn delete_removes_everything() {
     assert_eq!((&to.reader, &to.op), (&reader(ANN), &LiveChatOp::LetGo { conversation: "a1".into() }));
     let (state, out) = answering_says(state, &to, Ok(LiveChat::LetGo));
     match out.as_slice() {
-        [Out::Removed(ConversationRemoved { conversation }), Out::RequestsReply(Reply { id: 7, result: Ok(Answer::Done) })] => assert_eq!(conversation, "a1"),
+        [Out::Removed(ConversationRemoved { conversation, at }), Out::RequestsReply(Reply { id: 7, result: Ok(Answer::Done) })] => assert_eq!((conversation.as_str(), *at), ("a1", 500), "which conversation, and when the reader asked"),
         other => panic!("expected the announcement and the reply, got {other:?}"),
     }
     for words in ["What is adoption?", "Adoption is grace.", "And assurance?", "Assurance follows.", "Much more on adoption.", "Briefly sure."] {

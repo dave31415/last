@@ -1,37 +1,33 @@
-purpose = "Public links: a conversation up to one of its answers, published as a page that anyone with the link can read without signing in. Each page is a snapshot that never changes. The reader who made it, or the owner, can take it down, and the owner chooses which pages appear as examples on the front page. A visitor may also look at the maps, family trees and timelines a page names, and at nothing else in the library."
+purpose = "Public links: a conversation up to one of its answers (or one answer alone), published as a page that anyone with the link can read without signing in. Each page is a snapshot that never changes. The reader who made it, or the owner, can take it down, and the owner chooses which pages appear as examples on the front page. A visitor may also look at the maps, family trees and timelines a page names, and at nothing else in the library."
 role = "The only part that serves people who have not signed in. It gets a page's words from saved and from nowhere else."
-leaf = true
-reads = ["library"]
+children = ["pages", "showing", "lookups"]
 
 [ports]
-requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Preview or make a public link, list or take down links, choose the front page's examples, and show a page to a visitor" }
+requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Preview or make a public link, list or take down links, choose the front page's examples, and show a page or one of its pictures to a visitor" }
 turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires saved to give the questions and answers to publish" }
 removed = { dir = "in", type = "ConversationRemoved", about = "News that a conversation was deleted, so its pages must be emptied" }
 
-[[contract]]
-text = "A page holds only words that saved gave, never words sent by a browser."
-test = "pages_come_only_from_saved"
+[[wires]]
+from = "self.requests"
+to = "pages.requests"
+why = "Pages keeps every link, so every request names a page it holds or asks it to make one."
 
-[[contract]]
-text = "A page never changes after it is made, except to be emptied or taken down."
-test = "pages_do_not_change"
+[[wires]]
+from = "pages.turns"
+to = "self.turns"
+why = "A page is made only from what saved holds, so pages is the part that asks saved for the questions and answers."
 
-[[contract]]
-text = "When a conversation is deleted, every page made from it still opens but holds none of its words, and leaves the front page."
-test = "deleted_pages_are_emptied"
+[[wires]]
+from = "self.removed"
+to = "pages.removed"
+why = "Pages holds the published words, so it is the part that must drop them when their conversation is deleted."
 
-[[contract]]
-text = "Only the reader who made a page, or the owner, can take it down."
-test = "only_maker_or_owner_takes_down"
+[[wires]]
+from = "pages.wording"
+to = "showing.requests"
+why = "Pages keeps what was published and counts who opens it; what a visitor is then told, in which words and with what left out, is showing's decision. So pages hands showing the kept page and passes on what showing says."
 
-[[contract]]
-text = "A page shows no name or account."
-test = "pages_are_anonymous"
-
-[[contract]]
-text = "A reader who publishes the same answers twice gets the same link."
-test = "same_answers_same_link"
-
-[[contract]]
-text = "A visitor can look up only the places, people and events that the page's own pictures name."
-test = "visitors_see_only_what_the_page_names"
+[[wires]]
+from = "pages.looking"
+to = "lookups.requests"
+why = "A picture on a public page may look up only what that page's own answers name. Pages has the answers and lookups has the rule, so pages hands lookups the answers with what was asked for."

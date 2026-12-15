@@ -231,8 +231,15 @@ impl World {
             other => panic!("{other:?}"),
         })
     }
-    fn page(&mut self, key: &str) -> Result<PublicPage, String> {
-        self.link(None, LinkOp::Page { key: key.into() }).map(|a| match a { LinkAnswer::Page(p) => p, other => panic!("{other:?}") })
+    fn page(&mut self, key: &str) -> Result<PageShown, String> {
+        self.link(None, LinkOp::Page { key: key.into(), draw: true }).map(|a| match a { LinkAnswer::Page(p) => p, other => panic!("{other:?}") })
+    }
+    fn publish(&mut self, reader: Reader, conversation: &str, question: &str, earlier: bool) -> Result<LinkAnswer, String> {
+        let random = self.random();
+        self.link(Some(reader), LinkOp::Make { conversation: conversation.into(), question: question.into(), earlier, extended: false, random })
+    }
+    fn my_links(&mut self, reader: Reader) -> Vec<LinkLine> {
+        match self.link(Some(reader), LinkOp::Mine { conversation: None }) { Ok(LinkAnswer::Links(lines)) => lines, other => panic!("{other:?}") }
     }
 }
 
@@ -240,33 +247,50 @@ impl World {
 fn a_public_page_is_made_from_the_record_shows_only_what_was_chosen_and_outlives_changes() {
     let mut w = World::new();
     let chat = w.open(ann());
-    w.answered(ann(), &chat, "What is grace?", "Grace is unmerited favour.");
-    w.answered(ann(), &chat, "And mercy?", "Mercy withholds what is deserved.");
+    w.answered(ann(), &chat, "What is grace?", "Grace is unmerited favour. See [Hodge](#node:hodge.3.1).");
+    w.answered(ann(), &chat, "And mercy?", "Mercy withholds what is deserved.\n\n```map\nplaces: jericho\n```\n");
     w.answered(ann(), &chat, "A private one?", "Not for the page.");
 
+    // What a link under the second answer would hold.
+    assert_eq!(w.link(Some(ann()), LinkOp::Preview { conversation: chat.clone(), question: "And mercy?".into() }), Ok(LinkAnswer::Preview(vec!["What is grace?".into(), "And mercy?".into()])));
     // Bob cannot publish Ann's conversation: saved refuses him, and no page exists.
-    let random = w.random();
-    assert!(w.link(Some(bob()), LinkOp::Make { conversation: chat.clone(), up_to: 1, version: Version::Regular, random }).is_err());
-    let random = w.random();
-    let Ok(LinkAnswer::Made(key)) = w.link(Some(ann()), LinkOp::Make { conversation: chat.clone(), up_to: 1, version: Version::Regular, random }) else { panic!() };
+    assert!(w.publish(bob(), &chat, "And mercy?", true).is_err());
+    let Ok(LinkAnswer::Made(key)) = w.publish(ann(), &chat, "And mercy?", true) else { panic!() };
+    assert_eq!(key.len(), 8);
 
-    // A visitor with no account opens it, and sees the first two questions only.
+    // A visitor with no account opens it, and sees the first two questions only: pages gave
+    // showing what it keeps, and showing's words came back through pages.
     let page = w.page(&key).unwrap();
-    assert_eq!(page.turns.iter().map(|t| (t.question.as_str(), t.answer.as_str())).collect::<Vec<_>>(), [("What is grace?", "Grace is unmerited favour."), ("And mercy?", "Mercy withholds what is deserved.")]);
+    assert_eq!((page.title.as_str(), page.turns.len(), page.deleted), ("What is grace?", 2, false));
+    assert_eq!(page.turns[0].pieces, [AnswerPiece::Words("Grace is unmerited favour. See Hodge.".into())]);
+    assert_eq!(page.turns[1].question, "And mercy?");
+    assert!(matches!(&page.turns[1].pieces[..], [AnswerPiece::Words(w), AnswerPiece::Picture(ShownPicture { number: 0, kind: PictureKind::Map, .. })] if w.starts_with("Mercy withholds")));
     assert!(!format!("{page:?}").contains("Not for the page"), "the later question is nowhere on it");
-    assert!(page.turns.iter().all(|t| t.cost_micros.is_none() && t.lookups.is_empty()), "nor is what the answers cost or how they were found");
+    // Its picture can be fetched, and may look up the place it names and no other.
+    assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 0 }), Ok(LinkAnswer::Picture(PagePicture { kind: PictureKind::Map, source: "places: jericho\n".into() })));
+    assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 1 }), Err("No such picture.".into()));
+    let look = |names: &[&str]| LinkOp::Look { key: key.clone(), wanted: PictureData::Places { names: names.iter().map(|n| n.to_string()).collect(), passage: String::new() } };
+    assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jericho"]) })), Ok(Answer::Browse(BrowseAnswer::Map(vec![]))), "allowed; this test's library is empty");
+    assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jerusalem"]) })), Err("Not shown on this page.".into()));
 
-    // Publishing the same thing again gives the same link.
-    let random = w.random();
-    assert_eq!(w.link(Some(ann()), LinkOp::Make { conversation: chat.clone(), up_to: 1, version: Version::Regular, random }), Ok(LinkAnswer::Made(key.clone())));
+    // Publishing the same thing again gives the same link; that answer alone is another page.
+    assert_eq!(w.publish(ann(), &chat, "And mercy?", true), Ok(LinkAnswer::Made(key.clone())));
+    let Ok(LinkAnswer::Made(alone)) = w.publish(ann(), &chat, "And mercy?", false) else { panic!() };
+    assert_ne!(alone, key);
+    assert_eq!(w.page(&alone).unwrap().turns.len(), 1);
 
-    // The conversation moves on; the page does not.
+    // The conversation moves on; the page does not. Its maker's list shows both links, and that the first was opened twice.
     w.answered(ann(), &chat, "One more?", "Later words.");
     assert_eq!(w.page(&key).unwrap(), page);
+    let mine = w.my_links(ann());
+    assert_eq!(mine.iter().map(|l| (l.key.as_str(), l.questions, l.last.as_str(), l.views)).collect::<Vec<_>>(), [(alone.as_str(), 1, "And mercy?", 1), (key.as_str(), 2, "And mercy?", 2)]);
+    assert!(w.my_links(bob()).is_empty());
 
     // Deleting the conversation empties the page, which still opens and says so.
     assert!(w.saved(ann(), SavedOp::Delete { conversation: chat.clone() }).is_ok());
     let gone = w.page(&key).unwrap();
-    assert!(gone.deleted && gone.turns.is_empty());
+    assert!(gone.deleted && gone.turns.is_empty() && gone.when.starts_with("Deleted on "));
     assert!(!format!("{gone:?}").contains("grace"), "none of its words remain");
+    assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 0 }), Err("No such page.".into()));
+    assert!(w.my_links(ann()).iter().all(|l| l.deleted.is_some() && l.title.is_empty()));
 }

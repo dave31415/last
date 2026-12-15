@@ -1,0 +1,47 @@
+purpose = "Keeps every public link: the questions and answers that were published, who made it, when, how many times it has been opened, and whether the owner chose it as an example for the front page. It makes a link from what saved gives, lists links, takes them down, and empties a page when its conversation is deleted."
+role = "The keeper of the published pages. Every request about a link comes here first. For what a visitor is shown it asks showing, and for what a picture may look up it asks lookups, each time handing over only the one page concerned."
+leaf = true
+kept = "conversations/public_links"
+
+[ports]
+requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Preview or make a public link, list or take down links, choose the front page's examples, and show a page or one of its pictures to a visitor" }
+turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires saved to give the questions and answers to publish" }
+removed = { dir = "in", type = "ConversationRemoved", about = "News that a conversation was deleted, so its pages must be emptied" }
+wording = { dir = "requires", request = "WordingRequest", reply = "WordingReply", about = "Requires showing to say what a visitor is shown of one kept page" }
+looking = { dir = "requires", request = "LookRequest", reply = "LookReply", about = "Requires lookups to answer what a picture on one page asks to look up" }
+
+[[contract]]
+text = "A page holds only words that saved gave, never words sent by a browser. The reader names an answer by its question; the page holds the conversation up to the latest answer to that question, or that answer alone, and never a question that was stopped or failed."
+test = "pages_come_only_from_saved"
+
+[[contract]]
+text = "A page never changes after it is made, except to be emptied or taken down."
+test = "pages_do_not_change"
+
+[[contract]]
+text = "When a conversation is deleted, every page made from it is kept but holds none of its words, remembers when that happened, and leaves the front page."
+test = "deleted_pages_are_emptied"
+
+[[contract]]
+text = "Only the reader who made a page, or the owner, can take it down. A reader's list holds only their own links."
+test = "only_maker_or_owner_takes_down"
+
+[[contract]]
+text = "A page keeps only questions and answers. What is handed on to be shown names no reader and no account, and nothing about how an answer was made: not its lookups, the passages it read, its settings or its cost."
+test = "pages_are_anonymous"
+
+[[contract]]
+text = "A reader who publishes the same answers twice gets the same link. A new link's key is 8 characters that are easy to read out and retype."
+test = "same_answers_same_link"
+
+[[contract]]
+text = "Only the owner chooses the front page's examples, and they are listed in the order chosen."
+test = "the_owner_chooses_the_examples"
+
+[[contract]]
+text = "Each time a visitor opens a page it is counted, and the count is shown in the lists of links. Fetching one of its pictures is not counted. A count is kept on its own, so counting does not write the page's words again."
+test = "views_are_counted"
+
+[[contract]]
+text = "A visitor is shown only what showing says of a page, and a picture is answered only by lookups, which is given that page's answers and no others. An emptied page's pictures answer nothing."
+test = "visitors_are_answered_by_showing_and_lookups"

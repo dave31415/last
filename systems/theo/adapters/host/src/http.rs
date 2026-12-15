@@ -25,6 +25,8 @@ pub struct Asked {
     pub token: Option<String>,
     /// The address the request came from.
     pub address: String,
+    /// The name the browser called this server by (its `Host` header), or "".
+    pub host: String,
 }
 
 impl Asked {
@@ -43,6 +45,8 @@ pub enum Out {
     Json { status: u16, body: Value, cookie: Option<String> },
     /// A document to download or show, with its type.
     Text { body: String, kind: &'static str },
+    /// A page of HTML made here (a public page), with its own status and headers.
+    Html { status: u16, body: String, headers: Vec<(&'static str, &'static str)> },
     /// Lines sent as they are made: the function is called again and again; `Some("")` means
     /// nothing yet, `None` means the end.
     Lines(Box<dyn FnMut() -> Option<String> + Send>),
@@ -132,6 +136,7 @@ fn handle(theo: &Arc<Theo>, site: &Site, mut request: Request, door: fn(&Arc<The
         body: if read.is_ok() { serde_json::from_str(&body).unwrap_or(Value::Null) } else { Value::Null },
         token,
         address: request.remote_addr().map(|a| a.ip().to_string()).unwrap_or_else(|| "?".into()),
+        host: request.headers().iter().find(|h| h.field.equiv("Host")).map(|h| h.value.as_str().to_string()).unwrap_or_default(),
     };
     match door(theo, &asked) {
         Out::Json { status, body, cookie } => {
@@ -143,6 +148,10 @@ fn handle(theo: &Arc<Theo>, site: &Site, mut request: Request, door: fn(&Arc<The
         }
         Out::Text { body, kind } => {
             let _ = request.respond(Response::from_string(body).with_header(header("Content-Type", kind)).with_header(header("Cache-Control", "no-store")));
+        }
+        Out::Html { status, body, headers } => {
+            let response = headers.iter().fold(Response::from_string(body).with_status_code(status).with_header(header("Content-Type", "text/html; charset=utf-8")), |r, (name, value)| r.with_header(header(name, value)));
+            let _ = request.respond(response);
         }
         Out::Lines(mut next) => {
             // Written straight to the connection and pushed out line by line, so that the browser
