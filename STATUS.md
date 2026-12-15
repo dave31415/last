@@ -2,6 +2,27 @@
 
 Written 2026-12-13, at the end of the first working session; updated 2026-12-14. Read this first in a new session, then `RULES.md`, then the code.
 
+## 0. Where we stopped (end of 2026-12-14)
+
+**State.** Every part of Theo inside the diagram is written. `python3 tool/pow.py check systems/theo` passes: 25 leaves, 8 parents (Theo, readers, conversations, bible_reader, browsing, readers/membership, conversations/answering, conversations/saved), 197 tests, 38 of them on groups or the whole system. The self-test is 35 of 35. Everything is committed and pushed; the last commit is `d85683e` on `main` at https://github.com/dave31415/last (public).
+
+**Waiting on David.** One question was asked three times and not answered: may the library adapter read `/Users/david/code/theology/data/theology.db` in place? Do not start the adapter until he says. What was found, reading only:
+- It is the library index: 2.3 GB, 112,942 nodes; tables `works`, `nodes`, `chunks` (+FTS), `verses` (+FTS), `passages`, `people`, `places`, `events`, `glossary`, `meta` and link tables. Vectors are in `data/vectors/`. Accounts and saved conversations are elsewhere (`data/app.db`, `data/usage.db`).
+- Open it only as `sqlite3 'file:<path>?immutable=1'`, which writes no files beside it. A plain open of a database in WAL mode can create `-shm` and `-wal` files, and that would break the rule never to modify that folder.
+- There are no Rust crates on this machine (the cargo registry cache is empty) and all builds have been `--offline`. So the choice is: call the built-in `/usr/bin/sqlite3 -json` from the adapter (recommended to David: nothing to download, slow per lookup, fine for a first test), or download `rusqlite` once.
+- The alternative of copying the database into this project was rejected by the coordinator as worse: 2.3 GB of partly copyrighted text inside a public repo's folder, even if git-ignored.
+
+**The order agreed with David** (he said "That's fine. Continue" to it):
+1. Done: the library finds, the parts decide; browsing merged; the study-aid leak closed.
+2. Done: `readers` joined.
+3. **Next: one adapter end to end.** The library, read from the real index, with a browser request going in and a real passage coming out. Adapters are ordinary code outside the frame; the rules for leaves do not apply to them, and nothing about where they live or how they are built is decided yet.
+4. Then the reply types for chapters, maps, family trees and timelines, driven by what the real data looks like.
+5. After that, by the coordinator's suggestion and not yet agreed: storage (state is in memory only), then the web layer with one real question end to end.
+
+**How David works.** He reads the diagram (`systems/theo/generated/view.html`; click a box to open it) and plain text, not code. Ask before every commit and push; each yes covers that round only. Ask before spawning agents. He runs `caffeinate -s`, which only holds on mains power; the machine slept once mid-run.
+
+Sections 9 to 11 below were written on 2026-12-13 and are out of date where they conflict with this section or with section 6.
+
 ## 1. What this project is
 
 **Goal.** Make software that a person can understand without reading code. The person reads only a diagram of interacting parts, plus plain-language text attached to it. An agent writes all the code. David's words: "Can be Haskell written in Chinese for all I care... I only want to be able to reason about what it does based on the interaction graph."
