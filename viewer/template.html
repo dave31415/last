@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
 :root { --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2933; --muted:#66727f; --line:#d5dbe1;
@@ -65,6 +66,15 @@ aside dl { margin: 0; } aside dt { font-weight: 600; margin-top: 7px; } aside dd
 aside details { margin-top: 14px; } aside summary { cursor: pointer; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
 #groupbtn { margin-left: auto; } #groupbtn[hidden] + #glossbtn { margin-left: auto; } #glossbtn { color: var(--blue); cursor: pointer; font-size: 13px; }
+/* On a phone: the diagram on top, wide enough to read and scrolled sideways; the text below it. */
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  main { flex-direction: column; }
+  #canvas { flex: none; height: 62vh; padding: 6px; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #svg { min-width: 700px; }
+  aside { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  #tip { max-width: calc(100vw - 24px); }
+}
 </style>
 </head>
 <body>

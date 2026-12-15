@@ -4,7 +4,7 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 
 ## 0. Where we stopped (end of 2026-12-14)
 
-**State.** Every part of Theo inside the diagram is written, and the library adapter outside it reads the real index. `python3 tool/pow.py check systems/theo` passes: 25 leaves, 8 parents (Theo, readers, conversations, bible_reader, browsing, readers/membership, conversations/answering, conversations/saved). The self-test is 35 of 35. The overnight work of 2026-12-15 is committed on `main` on the dev server and **not pushed**: David has not said to push. The last pushed commit is `b7c55a7` at https://github.com/dave31415/last (public).
+**State.** Every part of Theo inside the diagram is written, and the library adapter outside it reads the real index. `python3 tool/pow.py check systems/theo` passes: 25 leaves, 8 parents (Theo, readers, conversations, bible_reader, browsing, readers/membership, conversations/answering, conversations/saved). The self-test is 35 of 35. The overnight work of 2026-12-15 was pushed that day at David's word, up to `6d37e1c`, to https://github.com/dave31415/last (public). The diagram page now has a phone layout (the diagram on top, scrolled sideways; the text below), and can be shown to David in a phone chat by publishing `generated/view.html` as a private artifact.
 
 **Moved to the dev server (2026-12-15).** Development continues on the server, in `/home/ubuntu/code/last`; the original Theo there is `/home/ubuntu/code/theology`. Rust 1.100.1 was installed with rustup (steps are in `README.md`), and `check` and the self-test pass there. The server is Linux on aarch64, has no `sqlite3` command (Python's `sqlite3` module works), and has network access.
 
