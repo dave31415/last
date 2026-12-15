@@ -1,0 +1,31 @@
+purpose = "The people, places and events the Bible names: a search by name, a person's family, the places for a map, the events for a timeline, the names in a passage, and the page of one person, place or event. The library finds all of these; this part decides what is asked of it, puts a map and a timeline together, and leaves out what comes from a work the reader in front of it may not see. It remembers nothing."
+role = "Everything a reader is shown about a person, a place or an event passes through here. Reading and search answer for the books; this answers for the names in them, and does its own withholding."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "NamesRequest", reply = "Reply", about = "A search by name, a family, the places for a map, the events for a timeline, the names in a passage, or one person, place or event in full" }
+
+[[contract]]
+text = "A reader is shown nothing from a work they may not see: its dictionary entries on a person or a place, its meaning of a name, and its passages given as the sources of an event are left out. The owner, who has a work still in copyright, is not shown the free text that stands in for it; everyone else is shown the stand-in and not the owner's copy."
+test = "nothing_from_a_work_the_reader_may_not_see"
+
+[[contract]]
+text = "One person, place or event asked for by a name that is none is refused, not guessed at. On a map or a timeline, a name that is no place or no event is listed as missing and the rest are still shown."
+test = "unknown_names_are_refused_or_listed_as_missing"
+
+[[contract]]
+text = "A map has the places asked for by name first, in the order asked, then the places the passage names, each place once."
+test = "a_map_has_the_places_named_then_the_passages"
+
+[[contract]]
+text = "A timeline has each event once, however many ways it was found, and no more than 40 from a search. Its periods are those asked for and any found; when there are none, they are the periods that the dated events begin in. It says whose data is shown: the Bible's events, church history, or both."
+test = "a_timeline_has_each_event_once_and_its_periods"
+
+[[contract]]
+text = "A request that asks for nothing is refused and told what to give. So is one that names a Bible the library does not have, a kind of event that does not exist, or a reference that is no passage."
+test = "what_cannot_be_answered_is_refused"
+
+[[contract]]
+text = "A search by name gives a few of the best matches: at most 8 people and 6 places for the side panel, at most 12 people for the family explorer."
+test = "a_search_gives_a_few"

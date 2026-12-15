@@ -5,10 +5,8 @@
 pub enum In {
     /// The shelves and the works on them, the outline of a work, a passage of a work, and the glossary of terms
     WorksRequests(shared::WorksRequest),
-    /// A chapter of the Bible, the list of its books, a typed reference understood, and what the commentaries and sermons have on a passage
+    /// A chapter of the Bible, the list of its books, a typed reference understood, what the commentaries and sermons have on a passage, and where the library's works cite it
     BibleRequests(shared::BibleRequest),
-    /// One person, place or event in full, a family, the places for a map, the events for a timeline, or a search by name
-    NamesRequests(shared::NamesRequest),
 }
 
 /// Messages this component can send.
@@ -18,6 +16,4 @@ pub enum Out {
     WorksRequestsReply(shared::Reply),
     /// The reply to bible_requests
     BibleRequestsReply(shared::Reply),
-    /// The reply to names_requests
-    NamesRequestsReply(shared::Reply),
 }

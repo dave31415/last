@@ -95,7 +95,8 @@ enum Task {
     L21(c_bible_reader__passage_finder::In),
     L22(c_bible_reader__writing::In),
     L23(c_browsing__reading::In),
-    L24(c_browsing__search::In),
+    L24(c_browsing__names::In),
+    L25(c_browsing__search::In),
 }
 
 /// Holds every component's state value between messages.
@@ -124,7 +125,8 @@ pub struct System {
     s21: c_bible_reader__passage_finder::State, // bible_reader/passage_finder
     s22: c_bible_reader__writing::State, // bible_reader/writing
     s23: c_browsing__reading::State, // browsing/reading
-    s24: c_browsing__search::State, // browsing/search
+    s24: c_browsing__names::State, // browsing/names
+    s25: c_browsing__search::State, // browsing/search
     /// Reference data: lent, read-only, to the parts that read it.
     r_library: Box<dyn shared::Library>,
     /// The parts that have run since `take_changed` was last asked.
@@ -136,7 +138,7 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(library: Box<dyn shared::Library>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), s10: Default::default(), s11: Default::default(), s12: Default::default(), s13: Default::default(), s14: Default::default(), s15: Default::default(), s16: Default::default(), s17: Default::default(), s18: Default::default(), s19: Default::default(), s20: Default::default(), s21: Default::default(), s22: Default::default(), s23: Default::default(), s24: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), s10: Default::default(), s11: Default::default(), s12: Default::default(), s13: Default::default(), s14: Default::default(), s15: Default::default(), s16: Default::default(), s17: Default::default(), s18: Default::default(), s19: Default::default(), s20: Default::default(), s21: Default::default(), s22: Default::default(), s23: Default::default(), s24: Default::default(), s25: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
@@ -239,12 +241,12 @@ impl System {
                 q.push_back(Task::L23(c_browsing__reading::In::BibleRequests(v.clone())));
             }
             RootIn::NamesRequests(v) => {
-                self.trace.push(format!("(outside).names_requests -> browsing/reading.names_requests: {:?}", v));
-                q.push_back(Task::L23(c_browsing__reading::In::NamesRequests(v.clone())));
+                self.trace.push(format!("(outside).names_requests -> browsing/names.requests: {:?}", v));
+                q.push_back(Task::L24(c_browsing__names::In::Requests(v.clone())));
             }
             RootIn::LibrarySearchRequests(v) => {
                 self.trace.push(format!("(outside).library_search_requests -> browsing/search.requests: {:?}", v));
-                q.push_back(Task::L24(c_browsing__search::In::Requests(v.clone())));
+                q.push_back(Task::L25(c_browsing__search::In::Requests(v.clone())));
             }
             RootIn::HasherReply(v) => {
                 self.trace.push(format!("(outside).hasher_reply -> readers/membership/accounts.hasher_reply: {:?}", v));
@@ -769,18 +771,28 @@ impl System {
                                 self.trace.push(format!("browsing/reading.bible_requests_reply -> (outside).bible_requests_reply: {:?}", v));
                                 out.push(RootOut::BibleRequestsReply(v.clone()));
                             }
-                            c_browsing__reading::Out::NamesRequestsReply(v) => {
-                                self.trace.push(format!("browsing/reading.names_requests_reply -> (outside).names_requests_reply: {:?}", v));
-                                out.push(RootOut::NamesRequestsReply(v.clone()));
-                            }
                         }
                     }
                 }
                 Task::L24(m) => {
                     let state = std::mem::take(&mut self.s24);
-                    let (state, outs): (c_browsing__search::State, Vec<c_browsing__search::Out>) = c_browsing__search::step(state, m, &*self.r_library);
+                    let (state, outs): (c_browsing__names::State, Vec<c_browsing__names::Out>) = c_browsing__names::step(state, m, &*self.r_library);
                     self.s24 = state;
                     self.changed.insert(24);
+                    for o in outs {
+                        match o {
+                            c_browsing__names::Out::RequestsReply(v) => {
+                                self.trace.push(format!("browsing/names.requests_reply -> (outside).names_requests_reply: {:?}", v));
+                                out.push(RootOut::NamesRequestsReply(v.clone()));
+                            }
+                        }
+                    }
+                }
+                Task::L25(m) => {
+                    let state = std::mem::take(&mut self.s25);
+                    let (state, outs): (c_browsing__search::State, Vec<c_browsing__search::Out>) = c_browsing__search::step(state, m, &*self.r_library);
+                    self.s25 = state;
+                    self.changed.insert(25);
                     for o in outs {
                         match o {
                             c_browsing__search::Out::RequestsReply(v) => {
@@ -823,6 +835,7 @@ impl System {
             22 => shared::stored::keep(&self.s22),
             23 => shared::stored::keep(&self.s23),
             24 => shared::stored::keep(&self.s24),
+            25 => shared::stored::keep(&self.s25),
             _ => Vec::new(),
         }
     }
@@ -857,6 +870,7 @@ impl System {
             22 => self.s22 = shared::stored::bring_back(bytes).map_err(named)?,
             23 => self.s23 = shared::stored::bring_back(bytes).map_err(named)?,
             24 => self.s24 = shared::stored::bring_back(bytes).map_err(named)?,
+            25 => self.s25 = shared::stored::bring_back(bytes).map_err(named)?,
             _ => return Err(format!("there is no part numbered {part}")),
         }
         Ok(())
@@ -891,6 +905,7 @@ impl System {
             22 => shared::Stored::take_rows(&mut self.s22),
             23 => shared::Stored::take_rows(&mut self.s23),
             24 => shared::Stored::take_rows(&mut self.s24),
+            25 => shared::Stored::take_rows(&mut self.s25),
             _ => Vec::new(),
         }
     }
@@ -923,6 +938,7 @@ impl System {
             22 => shared::Stored::rows(&self.s22),
             23 => shared::Stored::rows(&self.s23),
             24 => shared::Stored::rows(&self.s24),
+            25 => shared::Stored::rows(&self.s25),
             _ => Vec::new(),
         }
     }
@@ -957,6 +973,7 @@ impl System {
             22 => shared::Stored::put_row(&mut self.s22, table, key, value).map_err(named),
             23 => shared::Stored::put_row(&mut self.s23, table, key, value).map_err(named),
             24 => shared::Stored::put_row(&mut self.s24, table, key, value).map_err(named),
+            25 => shared::Stored::put_row(&mut self.s25, table, key, value).map_err(named),
             _ => Err(format!("there is no part numbered {part}")),
         }
     }
@@ -983,7 +1000,7 @@ impl System {
 }
 
 /// The parts, by path, in the order `kept` and `put_back` number them.
-pub const PARTS: [&str; 25] = [
+pub const PARTS: [&str; 26] = [
     "readers/membership/accounts",
     "readers/membership/sessions",
     "readers/membership/joining",
@@ -1008,12 +1025,13 @@ pub const PARTS: [&str; 25] = [
     "bible_reader/passage_finder",
     "bible_reader/writing",
     "browsing/reading",
+    "browsing/names",
     "browsing/search",
 ];
 
 /// The name each part's state is kept under, in the same order. It is the part's path unless its manifest
 /// says another (`kept`): a part that is renamed or moved keeps its name, so what it held follows it.
-pub const KEPT: [&str; 25] = [
+pub const KEPT: [&str; 26] = [
     "readers/membership/accounts",
     "readers/membership/sessions",
     "readers/membership/joining",
@@ -1038,6 +1056,7 @@ pub const KEPT: [&str; 25] = [
     "bible_reader/passage_finder",
     "bible_reader/writing",
     "browsing/reading",
+    "browsing/names",
     "browsing/search",
 ];
 
