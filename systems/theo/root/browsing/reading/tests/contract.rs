@@ -65,9 +65,16 @@ impl Library for Shelf {
             _ => None,
         }
     }
-    fn places_for(&self, places: &[String], _: Option<&Reference>) -> Vec<NameRecord> {
-        let known = |name: &str, kind| NameRecord { name: name.into(), kind, title: name.into(), text: format!("about {name}"), entries: vec![], related: vec![] };
-        places.iter().filter_map(|p| match p.as_str() { "Rome" => Some(known("Rome", NameKind::Place)), "Paul" => Some(known("Paul", NameKind::Person)), _ => None }).collect()
+    fn map_places(&self, places: &[String], _: Option<&Reference>) -> Vec<MapPlace> {
+        // Only Rome is a place here; Paul is a person and Atlantis is nothing.
+        places.iter().filter(|p| *p == "Rome").map(|p| MapPlace { name: p.clone(), title: p.clone(), kind: "settlement".into(), at: Some(MapSite { site: "Rome".into(), latitude: 41_890_000, longitude: 12_490_000, confidence: 1000 }), others: vec![], verses: 9 }).collect()
+    }
+    fn family_tree(&self, who: &str) -> Option<FamilyTree> {
+        (who == "Isaac").then(|| FamilyTree { name: "Isaac".into(), title: "Isaac".into(), relatives: vec![Relative { name: "Abraham".into(), title: "Abraham".into(), relation: Relation::Parent, references: vec!["Genesis 21:3".into()], stated: true }] })
+    }
+    fn timeline(&self, events: &[String], periods: &[String], _: Option<&Reference>, words: &str) -> Vec<TimelineEvent> {
+        let known = events.iter().any(|e| e == "exodus") || periods.iter().any(|p| p == "judges") || words == "exodus";
+        if known { vec![TimelineEvent { name: "exodus".into(), title: "Exodus from Egypt".into(), kind: HistoryKind::Bible, year: Some(-1491), end_year: None, about: true, proposals: vec![], weight: 3, note: String::new() }] } else { vec![] }
     }
 }
 
@@ -170,7 +177,19 @@ fn a_chapter_is_shown_whole_with_its_neighbours() {
 fn unknown_names_are_left_out() {
     // A map asked for Rome, a person and a name nobody has: only the place is on it.
     let map = names(ann(), NamesOp::PlacesFor { places: vec!["Rome".into(), " Paul ".into(), "Atlantis".into(), "  ".into()], reference: "not a reference".into() });
-    assert_eq!(places(map), ["Rome"]);
+    let Ok(BrowseAnswer::Map(on_it)) = map else { panic!("a map is a map: {map:?}") };
+    assert_eq!(on_it.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Rome"]);
+    assert_eq!(on_it[0].at.as_ref().map(|s| (s.latitude, s.longitude)), Some((41_890_000, 12_490_000)));
+    // A family tree is of a person: Rome has none, and nor has a name nobody has.
+    let tree = names(ann(), NamesOp::Family { who: " Isaac ".into() });
+    let Ok(BrowseAnswer::Family(tree)) = tree else { panic!("a family is a family: {tree:?}") };
+    assert_eq!(tree.relatives.iter().map(|r| (r.name.as_str(), r.relation)).collect::<Vec<_>>(), [("Abraham", Relation::Parent)]);
+    assert_eq!(names(ann(), NamesOp::Family { who: "Rome".into() }), Err("No person 'Rome'".into()));
+    // A timeline of an event that is known and one that is not has the one on it.
+    let asked = |events: &[&str]| names(ann(), NamesOp::EventsFor { events: events.iter().map(|e| e.to_string()).collect(), periods: vec![], reference: String::new(), words: String::new() });
+    let Ok(BrowseAnswer::Timeline(events)) = asked(&["exodus", "ragnarok", " "]) else { panic!("a timeline is a timeline") };
+    assert_eq!(events.iter().map(|e| (e.title.as_str(), e.year)).collect::<Vec<_>>(), [("Exodus from Egypt", Some(-1491))]);
+    assert_eq!(asked(&[" "]), Err("Give ids, periods, ref or q".into()));
     assert_eq!(names(ann(), NamesOp::Person { who: "Rome".into(), bible: "kjv".into() }), Err("No person 'Rome'".into()), "a place is not a person");
     assert_eq!(names(ann(), NamesOp::Person { who: "Nobody".into(), bible: "kjv".into() }), Err("No person 'Nobody'".into()));
     assert_eq!(names(ann(), NamesOp::Person { who: "Paul".into(), bible: "niv".into() }), Err("Unknown Bible: niv".into()));

@@ -8,7 +8,7 @@
 
 use rusqlite::{Connection, Row};
 use serde_json::Value;
-use shared::{NameEntry, NameKind, NameRecord, Reference};
+use shared::{DateProposal, FamilyTree, HistoryKind, MapPlace, MapSite, NameEntry, NameKind, NameRecord, Reference, Relation, Relative, TimelineEvent};
 
 use crate::bible;
 use crate::catalog::Catalog;
@@ -140,10 +140,11 @@ struct Place {
     site: String,
     score: i64,
     verses: i64,
+    alternatives: String,
 }
 
 fn place_row(r: &Row) -> rusqlite::Result<Place> {
-    Ok(Place { id: text(r, "id")?, name: text(r, "name")?, kind: text(r, "kind")?, lon: r.get("lon")?, lat: r.get("lat")?, site: text(r, "site")?, score: number(r, "score")?, verses: number(r, "verses")? })
+    Ok(Place { id: text(r, "id")?, name: text(r, "name")?, kind: text(r, "kind")?, lon: r.get("lon")?, lat: r.get("lat")?, site: text(r, "site")?, score: number(r, "score")?, verses: number(r, "verses")?, alternatives: text(r, "alternatives")? })
 }
 
 fn find_place(db: &Connection, place: &str) -> Option<Place> {
@@ -238,6 +239,8 @@ fn year(y: i64, about: bool) -> String {
 }
 
 struct Event {
+    seq: i64,
+    weight: i64,
     id: String,
     title: String,
     kind: String,
@@ -250,7 +253,7 @@ struct Event {
 }
 
 fn event_row(r: &Row) -> rusqlite::Result<Event> {
-    Ok(Event { id: text(r, "id")?, title: text(r, "title")?, kind: text(r, "kind")?, year: r.get("year")?, end_year: r.get("end_year")?, about: number(r, "about")? == 1, proposals: text(r, "proposals")?, sources: text(r, "sources")?, note: text(r, "note")? })
+    Ok(Event { seq: number(r, "seq")?, weight: number(r, "weight")?, id: text(r, "id")?, title: text(r, "title")?, kind: text(r, "kind")?, year: r.get("year")?, end_year: r.get("end_year")?, about: number(r, "about")? == 1, proposals: text(r, "proposals")?, sources: text(r, "sources")?, note: text(r, "note")? })
 }
 
 fn event_record(db: &Connection, catalog: &Catalog, e: Event, in_full: bool) -> NameRecord {
@@ -296,6 +299,10 @@ pub fn event(db: &Connection, catalog: &Catalog, which: &str) -> Option<NameReco
 /// The events for a timeline: those named, those of some periods, those a passage covers, and
 /// those whose titles match some words; in the order of history.
 pub fn events_for(db: &Connection, catalog: &Catalog, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<NameRecord> {
+    events_found(db, events, periods, reference, words).into_iter().map(|e| event_record(db, catalog, e, false)).collect()
+}
+
+fn events_found(db: &Connection, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<Event> {
     let mut ids: Vec<String> = events.iter().filter_map(|e| find_event(db, e)).map(|e| e.id).collect();
     for period in periods {
         let Some(p) = find_event(db, period).filter(|p| p.kind == "period") else { continue };
@@ -309,18 +316,82 @@ pub fn events_for(db: &Connection, catalog: &Catalog, events: &[String], periods
     if !words.trim().is_empty() {
         ids.extend(index::all(db, "SELECT id FROM events WHERE kind != 'period' AND lower(title) LIKE ?", [format!("%{}%", words.trim().to_lowercase())], |r| text(r, "id")));
     }
-    let mut found: Vec<(i64, Event)> = Vec::new();
+    let mut found: Vec<Event> = Vec::new();
     for id in ids {
-        if found.iter().any(|(_, e)| e.id == id) {
-            continue;
-        }
-        if let Some(e) = find_event(db, &id) {
-            let seq = index::one(db, "SELECT seq FROM events WHERE id=?", [id.as_str()], |r| number(r, "seq")).unwrap_or(0);
-            found.push((seq, e));
+        if !found.iter().any(|e| e.id == id) {
+            found.extend(find_event(db, &id));
         }
     }
-    found.sort_by_key(|(seq, _)| *seq);
-    found.into_iter().map(|(_, e)| event_record(db, catalog, e, false)).collect()
+    found.sort_by_key(|e| e.seq);
+    found
+}
+
+// ------------------------------------------------------- for a map, a family tree, a timeline
+
+fn millionths(degrees: f64) -> i32 {
+    (degrees * 1_000_000.0).round() as i32
+}
+
+fn map_place(p: Place) -> MapPlace {
+    let at = match (p.lat, p.lon) {
+        (Some(lat), Some(lon)) => Some(MapSite { site: p.site.clone(), latitude: millionths(lat), longitude: millionths(lon), confidence: p.score.clamp(0, 1000) as u32 }),
+        _ => None,
+    };
+    let others = serde_json::from_str::<Vec<Value>>(&p.alternatives).unwrap_or_default().iter().filter_map(|a| {
+        Some(MapSite { site: a["site"].as_str().unwrap_or("").to_string(), latitude: millionths(a["lat"].as_f64()?), longitude: millionths(a["lon"].as_f64()?), confidence: a["score"].as_i64().unwrap_or(0).clamp(0, 1000) as u32 })
+    }).collect();
+    MapPlace { name: p.id, title: p.name, kind: p.kind, at, others, verses: p.verses.max(0) as u32 }
+}
+
+/// The places for a map: those named, then those a passage names in the order they appear.
+pub fn map_places(db: &Connection, places: &[String], reference: Option<&Reference>) -> Vec<MapPlace> {
+    let mut ids: Vec<String> = places.to_vec();
+    if let Some(reference) = reference {
+        ids.extend(named_in(db, "place_verses", "place_id", reference));
+    }
+    let mut out: Vec<MapPlace> = Vec::new();
+    for id in ids {
+        if let Some(p) = find_place(db, &id).filter(|p| !out.iter().any(|o| o.name == p.id)) {
+            out.push(map_place(p));
+        }
+    }
+    out
+}
+
+/// A person and their immediate family: parents, husband or wife, brothers and sisters, children.
+pub fn family_tree(db: &Connection, who: &str) -> Option<FamilyTree> {
+    let p = find_person(db, who)?;
+    let sql = "SELECT l.kind, l.a, l.half, l.refs, l.given, o.id, o.title FROM person_links l JOIN people o ON o.id = CASE WHEN l.a=?1 THEN l.b ELSE l.a END WHERE l.a=?1 OR l.b=?1";
+    let mut relatives = index::all(db, sql, [p.id.as_str()], |r| {
+        let relation = match (text(r, "kind")?.as_str(), text(r, "a")? == p.id, number(r, "half")?) {
+            ("parent", true, _) => Relation::Child,
+            ("parent", false, _) => Relation::Parent,
+            ("spouse", _, _) => Relation::Spouse,
+            (_, _, 1) => Relation::HalfSibling,
+            _ => Relation::Sibling,
+        };
+        Ok(Relative { name: text(r, "id")?, title: text(r, "title")?, relation, references: serde_json::from_str(&text(r, "refs")?).unwrap_or_default(), stated: number(r, "given")? == 1 })
+    });
+    let order = |r: &Relative| [Relation::Parent, Relation::Spouse, Relation::Sibling, Relation::HalfSibling, Relation::Child].iter().position(|x| *x == r.relation);
+    relatives.sort_by_key(order);
+    Some(FamilyTree { name: p.id, title: p.title, relatives })
+}
+
+/// The events for a timeline, in the order of history.
+pub fn timeline(db: &Connection, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<TimelineEvent> {
+    events_found(db, events, periods, reference, words).into_iter().map(|e| {
+        let proposals = serde_json::from_str::<Vec<Value>>(&e.proposals).unwrap_or_default().iter().filter_map(|p| {
+            Some(DateProposal { year: p["year"].as_i64()? as i32, label: p["label"].as_str().unwrap_or("").to_string(), basis: p["basis"].as_str().unwrap_or("").to_string(), about: p["about"].as_bool().unwrap_or(false) })
+        }).collect();
+        let kind = match e.kind.as_str() {
+            "period" => HistoryKind::Period,
+            "church" => HistoryKind::Church,
+            _ => HistoryKind::Bible,
+        };
+        // A period's note only says which history it belongs to.
+        let note = if kind == HistoryKind::Period { String::new() } else { e.note };
+        TimelineEvent { name: e.id, title: e.title, kind, year: e.year.map(|y| y as i32), end_year: e.end_year.map(|y| y as i32), about: e.about, proposals, weight: e.weight.clamp(1, 3) as u32, note }
+    }).collect()
 }
 
 #[cfg(test)]

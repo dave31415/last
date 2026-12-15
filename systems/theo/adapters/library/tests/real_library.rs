@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use shared::{NameKind, NamesOp, NamesRequest, Answer, BibleOp, BibleRequest, BrowseAnswer, Library, LibrarySearchOp, LibrarySearchRequest, Reader, SearchWithin, WorksOp, WorksRequest, WrittenKind};
+use shared::{HistoryKind, Relation, NameKind, NamesOp, NamesRequest, Answer, BibleOp, BibleRequest, BrowseAnswer, Library, LibrarySearchOp, LibrarySearchRequest, Reader, SearchWithin, WorksOp, WorksRequest, WrittenKind};
 use system::{RootIn, RootOut, System};
 use theo_library::IndexLibrary;
 
@@ -187,6 +187,39 @@ fn people_places_and_events_are_found_with_what_ties_them_together() {
 }
 
 // ------------------------------------------------------------------ Theo with the real library
+
+#[test]
+fn a_map_a_family_tree_and_a_timeline_through_theo() {
+    let Some(lib) = library() else { return };
+    let mut theo = System::new(Box::new(lib));
+    let mut ask = |op: NamesOp| browse(theo.deliver(RootIn::NamesRequests(NamesRequest { id: 1, now: 100, reader: READER, op })));
+
+    // The places of Paul's second journey as far as Philippi, from the passage alone.
+    let Ok(BrowseAnswer::Map(places)) = ask(NamesOp::PlacesFor { places: vec![], reference: "Acts 16:6-12".into() }) else { panic!("a map") };
+    let philippi = places.iter().find(|p| p.name == "philippi").expect("Philippi is on the map");
+    let at = philippi.at.as_ref().expect("where Philippi was is known");
+    assert!((41_000_000..41_100_000).contains(&at.latitude) && (24_200_000..24_400_000).contains(&at.longitude), "{at:?}");
+    assert!(at.confidence >= 900 && philippi.kind == "settlement", "{philippi:?}");
+    let first = |name: &str| places.iter().position(|p| p.title == name).unwrap_or_else(|| panic!("{name} is not on the map"));
+    assert!(first("Phrygia") < first("Troas") && first("Troas") < first("Philippi"), "in the order the passage names them");
+
+    let Ok(BrowseAnswer::Family(isaac)) = ask(NamesOp::Family { who: "Isaac".into() }) else { panic!("a family tree") };
+    let those = |relation: Relation| isaac.relatives.iter().filter(|r| r.relation == relation).map(|r| r.title.as_str()).collect::<Vec<_>>();
+    assert_eq!(those(Relation::Parent), ["Abraham", "Sarah"]);
+    assert_eq!(those(Relation::Spouse), ["Rebekah"]);
+    assert_eq!(those(Relation::Child), ["Esau (Edom)", "Jacob (Israel)"]);
+    assert!(those(Relation::HalfSibling).contains(&"Ishmael (Son of Hagar)") && those(Relation::Sibling).is_empty(), "{:?}", isaac.relatives);
+    // Most ties come with the references they rest on (not all: the index has none for some).
+    let abraham = isaac.relatives.iter().find(|r| r.title == "Abraham").unwrap();
+    assert!(abraham.references.iter().any(|r| r.starts_with("Genesis 21")), "{:?}", abraham.references);
+
+    let Ok(BrowseAnswer::Timeline(events)) = ask(NamesOp::EventsFor { events: vec!["exodus-from-egypt".into(), "creation-of-all-things".into(), "council-of-nicaea".into()], periods: vec![], reference: String::new(), words: String::new() }) else { panic!("a timeline") };
+    assert_eq!(events.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["creation-of-all-things", "exodus-from-egypt", "council-of-nicaea"], "in the order of history, not as asked");
+    assert_eq!(events[0].proposals.len(), 2, "the date of creation is disputed: {:?}", events[0].proposals);
+    assert_eq!((events[2].kind, events[2].year), (HistoryKind::Church, Some(325)));
+    let Ok(BrowseAnswer::Timeline(patriarchs)) = ask(NamesOp::EventsFor { events: vec![], periods: vec!["patriarchs".into()], reference: String::new(), words: String::new() }) else { panic!("a timeline") };
+    assert!(patriarchs.len() > 5 && patriarchs.iter().all(|e| e.kind == HistoryKind::Bible && (-1921..=-1635).contains(&e.year.unwrap())), "{} events", patriarchs.len());
+}
 
 #[test]
 fn a_person_through_theo_is_shown_with_what_the_dictionaries_say() {

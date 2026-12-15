@@ -41,7 +41,7 @@ Theo's parts read the library through a trait and are tested with small stand-in
 
 ```
 python3 tool/library_data.py /path/to/theology   # copies the index into data/ (2.5 GB; git ignores it)
-cd systems/theo/adapters && cargo test           # should end: 12 passed, after 8 passed
+cd systems/theo/adapters && cargo test           # should end: 13 passed, after 8 passed
 ```
 
 `library_data.py` needs PyYAML and a copy of the original Theo with its index built. Without the data the adapter's tests say they were skipped and pass. Never commit `data/`: the text is partly in copyright.

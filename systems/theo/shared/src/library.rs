@@ -167,6 +167,102 @@ pub enum NameKind {
     Event,
 }
 
+/// A place the Bible names, for a map.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapPlace {
+    /// The name it goes by in the library.
+    pub name: String,
+    pub title: String,
+    /// What sort of place: settlement, region, mountain, river.
+    pub kind: String,
+    /// Where it most likely was; None when nobody knows.
+    pub at: Option<MapSite>,
+    /// Other places it has been said to be, the likeliest first.
+    pub others: Vec<MapSite>,
+    /// How many verses name it.
+    pub verses: u32,
+}
+
+/// One identification of a Bible place with a spot on the ground.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapSite {
+    /// The spot's modern name: "Tell Balata".
+    pub site: String,
+    /// In millionths of a degree, north and east; south and west are negative.
+    pub latitude: i32,
+    pub longitude: i32,
+    /// How sure the identification is, from 0 to 1000 (1000: no real doubt).
+    pub confidence: u32,
+}
+
+/// One person and their immediate family.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FamilyTree {
+    pub name: String,
+    pub title: String,
+    pub relatives: Vec<Relative>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Relative {
+    pub name: String,
+    pub title: String,
+    /// What they are to the person the tree is of.
+    pub relation: Relation,
+    /// The references the tie rests on: "Genesis 20:12".
+    pub references: Vec<String>,
+    /// Whether those references state the tie, or are only where both are named together.
+    pub stated: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Relation {
+    Parent,
+    Spouse,
+    Sibling,
+    HalfSibling,
+    Child,
+}
+
+/// An event or a period of history, for a timeline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimelineEvent {
+    pub name: String,
+    pub title: String,
+    pub kind: HistoryKind,
+    /// Years BC are negative, and there is no year 0. None when no date is given at all.
+    pub year: Option<i32>,
+    /// The last year, of something that lasted; None for a single moment.
+    pub end_year: Option<i32>,
+    /// The date is approximate: written "c."
+    pub about: bool,
+    /// Where scholars differ, each date proposed and on what ground.
+    pub proposals: Vec<DateProposal>,
+    /// From 1, minor, to 3, major: which stay labelled when the timeline is seen from afar.
+    pub weight: u32,
+    /// A line about the event, or about its date.
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HistoryKind {
+    /// An event the Bible tells.
+    Bible,
+    /// An event of church history.
+    Church,
+    /// A stretch of years with a name: "The patriarchs".
+    Period,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DateProposal {
+    pub year: i32,
+    /// Whose date it is: "Ussher's date".
+    pub label: String,
+    pub basis: String,
+    pub about: bool,
+}
+
 pub trait Library {
     // ------------------------------------------------------------ the books
 
@@ -217,6 +313,17 @@ pub trait Library {
     /// The events for a timeline: those named, those of some periods, those a passage covers,
     /// or those matching some words.
     fn events_for(&self, _events: &[String], _periods: &[String], _reference: Option<&Reference>, _words: &str) -> Vec<NameRecord> { Vec::new() }
+
+    // The three below give the same things as `family`, `places_for` and `events_for`, with real
+    // fields in place of ready-made sentences. Public pages' pictures still use the loose ones.
+
+    /// A person and their immediate family, each with what they are to the person.
+    fn family_tree(&self, _who: &str) -> Option<FamilyTree> { None }
+    /// The places for a map, each with where it was: those named, and those a passage names.
+    fn map_places(&self, _places: &[String], _reference: Option<&Reference>) -> Vec<MapPlace> { Vec::new() }
+    /// The events for a timeline, in the order of history: those named, those of some periods,
+    /// those a passage covers, and those matching some words.
+    fn timeline(&self, _events: &[String], _periods: &[String], _reference: Option<&Reference>, _words: &str) -> Vec<TimelineEvent> { Vec::new() }
 
     // ------------------------------------------------------------ search
 

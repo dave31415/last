@@ -22,7 +22,7 @@ use std::cell::OnceCell;
 use std::path::Path;
 
 use rusqlite::Connection;
-use shared::{Library, LibraryLine, NameRecord, PassageText, Reference, SearchHit, SearchWithin, Verse, Work, WrittenOn};
+use shared::{FamilyTree, Library, LibraryLine, MapPlace, NameRecord, TimelineEvent, PassageText, Reference, SearchHit, SearchWithin, Verse, Work, WrittenOn};
 
 pub(crate) use books::fts_query as fts_words;
 
@@ -116,6 +116,16 @@ impl Library for IndexLibrary {
     }
     fn events_for(&self, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<NameRecord> {
         names::events_for(&self.db, &self.catalog, events, periods, reference, words)
+    }
+
+    fn family_tree(&self, who: &str) -> Option<FamilyTree> {
+        names::family_tree(&self.db, who)
+    }
+    fn map_places(&self, places: &[String], reference: Option<&Reference>) -> Vec<MapPlace> {
+        names::map_places(&self.db, places, reference)
+    }
+    fn timeline(&self, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<TimelineEvent> {
+        names::timeline(&self.db, events, periods, reference, words)
     }
 
     /// Every search here is by words, so the flag is always true.

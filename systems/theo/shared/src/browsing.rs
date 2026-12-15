@@ -1,13 +1,14 @@
 // browsing: works, bible, names, search.
 //
 // Most replies here are still loose (text and lists). They are being tightened one at a time
-// from what the real library holds and a browser needs: a chapter is done (`BibleChapter`);
-// maps, family trees and timelines are not.
+// from what the real library holds and a browser needs. Done: a chapter (`BibleChapter`), a
+// map, a family tree and a timeline (their records are in library.rs). Still loose: one person,
+// place or event in full, the shelves and outlines, and the glossary.
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::{Reader, ReaderId};
+use crate::{FamilyTree, MapPlace, Reader, ReaderId, TimelineEvent};
 
 /// A request about the books in the library.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,6 +114,12 @@ pub enum BrowseAnswer {
     Text(String),
     Lines(Vec<BrowseLine>),
     Hits { exact: bool, hits: Vec<SearchHit> },
+    /// The places for a map, each with where it was.
+    Map(Vec<MapPlace>),
+    /// One person and their immediate family.
+    Family(FamilyTree),
+    /// The events for a timeline, in the order of history.
+    Timeline(Vec<TimelineEvent>),
     /// A chapter of the Bible, ready for the reader.
     Chapter(BibleChapter),
     /// The typed words were a Bible reference: go there instead.

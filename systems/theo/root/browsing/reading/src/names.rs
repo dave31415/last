@@ -2,7 +2,6 @@
 
 use alloc::format;
 use alloc::string::{String, ToString};
-use alloc::vec;
 use alloc::vec::Vec;
 
 use shared::{BrowseAnswer, Library, NameKind, NameRecord, NamesOp};
@@ -26,13 +25,7 @@ pub(crate) fn answer(op: NamesOp, seen: &Seen, library: &dyn Library) -> Result<
         }
         NamesOp::Family { who } => {
             let who = who.trim();
-            let Some(person) = library.family(who).filter(|r| r.kind == NameKind::Person) else {
-                return Err(no("person", who));
-            };
-            // The person first, then each of their family by name.
-            let mut lines = vec![line(person.name, person.title, person.text)];
-            lines.extend(person.related.into_iter().map(|name| line(name, "", "")));
-            Ok(BrowseAnswer::Lines(lines))
+            library.family_tree(who).map(BrowseAnswer::Family).ok_or_else(|| no("person", who))
         }
         NamesOp::Place { place, bible } => {
             let (place, bible) = (place.trim(), known_bible(&bible, library)?);
@@ -44,7 +37,7 @@ pub(crate) fn answer(op: NamesOp, seen: &Seen, library: &dyn Library) -> Result<
                 return Err("Give ids or ref".to_string());
             }
             let passage = library.understand(reference.trim());
-            Ok(only(NameKind::Place, library.places_for(&places, passage.as_ref())))
+            Ok(BrowseAnswer::Map(library.map_places(&places, passage.as_ref())))
         }
         NamesOp::Event { event } => {
             let event = event.trim();
@@ -56,7 +49,7 @@ pub(crate) fn answer(op: NamesOp, seen: &Seen, library: &dyn Library) -> Result<
                 return Err("Give ids, periods, ref or q".to_string());
             }
             let passage = library.understand(reference.trim());
-            Ok(only(NameKind::Event, library.events_for(&events, &periods, passage.as_ref(), words)))
+            Ok(BrowseAnswer::Timeline(library.timeline(&events, &periods, passage.as_ref(), words)))
         }
     }
 }
@@ -70,11 +63,6 @@ fn in_full(found: Option<NameRecord>, kind: NameKind, asked: &str, seen: &Seen) 
         text.push_str(&format!("\n\n### {}\n{}", entry.work, entry.text));
     }
     Ok(BrowseAnswer::Text(text))
-}
-
-/// What was found, keeping only the kind asked for. Lists show what Scripture says, not entries.
-fn only(kind: NameKind, found: Vec<NameRecord>) -> BrowseAnswer {
-    BrowseAnswer::Lines(found.into_iter().filter(|r| r.kind == kind).map(|r| line(r.name, r.title, r.text)).collect())
 }
 
 /// The names asked for, without the blank ones.
