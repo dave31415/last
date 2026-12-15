@@ -42,10 +42,21 @@ Theo's parts read the library through a trait and are tested with small stand-in
 
 ```
 python3 tool/library_data.py /path/to/theology   # copies the index into data/ (2.5 GB; git ignores it)
-cd systems/theo/adapters && cargo test           # should end: 13 passed, after 8 passed; then 6 passed for the store
+cd systems/theo/adapters && cargo test           # should end: 13 passed, after 8 passed; 6 for the store; 1 for the host
 ```
 
 The store (`systems/theo/adapters/store`) keeps what Theo's parts hold in one SQLite file, so that Theo can stop and start with nothing lost. Its tests need no library data.
+
+## Running Theo
+
+The host (`systems/theo/adapters/host`) is the program that runs Theo: it takes requests from browsers, delivers them to Theo one at a time, has the store keep what changed, and does what Theo asks the outside for. The AI models are reached through the Claude program (`claude`) installed and signed in on the machine; no key is held by Theo.
+
+```
+cd systems/theo/adapters
+cargo run -p theo_host -- serve --data ../../../data --state ../../../state
+```
+
+Then open http://127.0.0.1:8088 on the same machine. The first person to arrive makes the owner's account. State (accounts, conversations) is kept under `state/`, which git ignores. `cargo test` in that folder also runs the host's test, which uses a stand-in for the AI and calls no model.
 
 `library_data.py` needs PyYAML and a copy of the original Theo with its index built. Without the data the adapter's tests say they were skipped and pass. Never commit `data/`: the text is partly in copyright.
 

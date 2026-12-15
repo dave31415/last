@@ -3,7 +3,7 @@
 # and no network. Build and test them from this folder: `cargo test`.
 [workspace]
 resolver = "3"
-members = ["library", "store"]
+members = ["library", "store", "host"]
 
 # The libraries (above all SQLite itself) are built for speed even in a test build: searching
 # 250,000 passages with an unoptimized SQLite takes tens of seconds.

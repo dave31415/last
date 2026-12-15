@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .DS_Store
 /data/
+# Where a locally run Theo keeps its state (accounts, conversations).
+/state/
+/systems/theo/adapters/state/

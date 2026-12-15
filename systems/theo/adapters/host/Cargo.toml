@@ -1,0 +1,26 @@
+[package]
+name = "theo_host"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# The host: the program that runs Theo. It takes requests from browsers, stamps the time on them,
+# delivers them to Theo one at a time, has the store keep what changed, and does what Theo asks the
+# outside for (hash a password, have a small model write, put the AI agent to work).
+# Outside Theo's border: an ordinary program.
+
+[[bin]]
+name = "theo"
+path = "src/main.rs"
+
+[dependencies]
+argon2 = "0.5"
+serde_json = "1"
+tiny_http = "0.12"
+shared = { path = "../../shared" }
+system = { path = "../../generated/system" }
+theo_library = { path = "../library" }
+theo_store = { path = "../store" }
+
+[lints.rust]
+unsafe_code = "forbid"
