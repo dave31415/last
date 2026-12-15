@@ -2,6 +2,8 @@
 
 Written 2026-12-13, at the end of the first working session; updated 2026-12-14. Read this first in a new session, then `RULES.md`, then the code.
 
+**Tried in a browser, and a change of aim (2026-12-15, evening).** Theo runs on the dev server as the service `theo` (port 8088, reached by a port forward) with the original's pages. The first question blanked the page: `/api/typical-times` answered `{}` where the chat page reads two values. Fixed in `5c98918`. David then said the goal is to learn about the approach, not to produce an application to serve; the original Theo will diverge and that is fine. So full parity, the data import and going live are no longer aims in themselves. The conversation that followed, on persistence and the edge, is written up in `PersistenceIdea.md`. Agreed but not yet done: store marks and "reads the library" badges in the viewer.
+
 ## 0. Where we stopped (end of 2026-12-14)
 
 **State.** Every part of Theo inside the diagram is written, and the library adapter outside it reads the real index. `python3 tool/pow.py check systems/theo` passes: 25 leaves, 8 parents (Theo, readers, conversations, bible_reader, browsing, readers/membership, conversations/answering, conversations/saved). Theo keeps its state across a stop and a start (see "Storage" below). The self-test is 38 of 38. The overnight work of 2026-12-15 was pushed that day at David's word, up to `6d37e1c`, to https://github.com/dave31415/last (public). The diagram page now has a phone layout (the diagram on top, scrolled sideways; the text below), and can be shown to David in a phone chat by publishing `generated/view.html` as a private artifact.
