@@ -29,6 +29,6 @@ pub enum Out {
     TurnsReply(Caller, shared::TurnsReply),
     /// Requires answering to open a chat on a saved conversation, or to let go of one before it is deleted
     LiveChats(shared::LiveChatRequest),
-    /// Announces that a conversation was deleted
+    /// Announces that a conversation was deleted, and when
     Removed(shared::ConversationRemoved),
 }

@@ -338,15 +338,6 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
             "answer": { "usual": 75, "long": 180, "answers": 0 },
             "deeper": { "usual": 150, "long": 300, "answers": 0 },
         }))),
-        // The links a reader has made to their answers. Making one, and the page it leads to,
-        // are not in the door yet.
-        ["public", "mine"] if get => match other(theo, |id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: Some(reader), op: LinkOp::Mine }))? {
-            Answer::Link(LinkAnswer::Links(links)) => Ok(ok(json!({ "pages": links.iter().map(|l| json!({
-                "key": l.key, "question": l.title, "questions": 1, "last": l.title, "created": moment(l.made), "views": 0, "name": null, "featured": if l.example { json!(1) } else { Value::Null },
-                "deleted": null, "url": format!("/pub/{}", l.key), "conversation": null,
-            })).collect::<Vec<_>>() }))),
-            _ => Err(wrong()),
-        },
         _ => Err(refused(501, "This part of Theo is not in the new version yet.")),
     }
 }

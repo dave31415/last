@@ -247,6 +247,12 @@ fn markdown(c: &Conversation) -> String {
 pub fn door(theo: &Arc<Theo>, asked: &Asked) -> Out {
     let path: Vec<&str> = asked.path.iter().map(String::as_str).collect();
     let (get, post, put, delete) = (asked.method == Method::Get, asked.method == Method::Post, asked.method == Method::Put, asked.method == Method::Delete);
+    // A public page and its pictures: for anyone, and not under /api.
+    if path.first() == Some(&"pub") && get {
+        if let Some(out) = crate::door_public::page(theo, asked, &path[1..]) {
+            return out;
+        }
+    }
     if path.first() != Some(&"api") {
         return Out::Page;
     }
@@ -321,13 +327,7 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
         }
         // The front page, before signing in: the examples the owner chose, and the library as
         // anyone may see it.
-        ["public", "featured"] if get => {
-            return match other(theo, |id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: LinkOp::Examples }))? {
-                Answer::Link(LinkAnswer::Links(links)) => Ok(ok(json!({ "pages": links.iter().map(|l| json!({ "key": l.key, "question": l.title, "questions": 1 })).collect::<Vec<_>>() }))),
-                _ => Err(wrong()),
-            };
-        }
-        ["library", "public"] if get => return crate::door_library::library(theo, &Reader { id: 0, owner: false }),
+        ["public", "featured"] | ["library", "public"] if get => return crate::door_public::front(theo, path),
         _ => {}
     }
 
@@ -463,6 +463,7 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             }
         }
 
+        ["public", rest @ ..] => crate::door_public::answer(theo, asked, rest, &account, reader, get, post, delete),
         ["admin", rest @ ..] => crate::door_admin::answer(theo, asked, rest, &reader, get, post, put),
         _ => crate::door_library::answer(theo, asked, path, &account, reader, get, post, put, delete),
     }

@@ -1,0 +1,23 @@
+purpose = "Says what a visitor is shown of a public page: the heading, each question and answer, the line saying when it was answered, and the fixed words about Theo at its foot. Links that open the library inside Theo become plain words, because a visitor cannot open the library. Each map, family tree or timeline is either set apart to be drawn or put as a line of words saying what it shows; a timeline's line also lists its events and their dates. A page whose conversation was deleted says so and nothing more."
+role = "Decides the words of a public page. Pages hands it one kept page; it keeps nothing itself. Turning what it says into a web page is done outside, and adds no words."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "WordingRequest", reply = "WordingReply", about = "One kept page, to be put into what a visitor is shown: the whole page, or one of its pictures" }
+
+[[contract]]
+text = "A page says only its questions and answers, when it was answered, and fixed words about Theo. The first question is its heading."
+test = "a_page_says_its_questions_and_answers"
+
+[[contract]]
+text = "Nothing from any work in the library is put on a page, so a work kept to the owner can never appear on one through this part. The only thing looked up is the names and dates of the events a timeline names. Links into the library become their plain words."
+test = "nothing_kept_to_the_owner_is_on_a_page"
+
+[[contract]]
+text = "Each map, family tree and timeline is numbered in order across the page and can be fetched by that number. Where pictures cannot be drawn, each is a line of words naming what it shows."
+test = "pictures_are_numbered_or_put_into_words"
+
+[[contract]]
+text = "A page whose conversation was deleted says that it was deleted and when, and holds no question, no answer and no picture."
+test = "a_deleted_page_says_only_that"

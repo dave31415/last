@@ -8,7 +8,7 @@ finished = { dir = "in", type = "FinishedAnswer", about = "Each answer when it e
 short_versions = { dir = "in", type = "ShortVersion", about = "A short version of one answer, to be kept with it" }
 turns = { dir = "provides", request = "TurnsRequest", reply = "TurnsReply", many = true, about = "Gives the questions and answers of one conversation, or of all of a reader's conversations, to the reader they belong to" }
 live_chats = { dir = "requires", request = "LiveChatRequest", reply = "LiveChatReply", about = "Requires answering to open a chat on a saved conversation, or to let go of one before it is deleted" }
-removed = { dir = "out", type = "ConversationRemoved", about = "Announces that a conversation was deleted" }
+removed = { dir = "out", type = "ConversationRemoved", about = "Announces that a conversation was deleted, and when" }
 
 [[contract]]
 text = "A reader lists, opens, continues and deletes only their own conversations, and the words of a conversation are given to no one but the reader it belongs to."

@@ -3,12 +3,16 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Preview or make a public link, list or take down links, choose the front page's examples, and show a page to a visitor
+    /// Preview or make a public link, list or take down links, choose the front page's examples, and show a page or one of its pictures to a visitor
     Requests(shared::LinkRequest),
     /// The reply to turns
     TurnsReply(shared::TurnsReply),
     /// News that a conversation was deleted, so its pages must be emptied
     Removed(shared::ConversationRemoved),
+    /// The reply to wording
+    WordingReply(shared::WordingReply),
+    /// The reply to looking
+    LookingReply(shared::LookReply),
 }
 
 /// Messages this component can send.
@@ -18,4 +22,8 @@ pub enum Out {
     RequestsReply(shared::Reply),
     /// Requires saved to give the questions and answers to publish
     Turns(shared::TurnsRequest),
+    /// Requires showing to say what a visitor is shown of one kept page
+    Wording(shared::WordingRequest),
+    /// Requires lookups to answer what a picture on one page asks to look up
+    Looking(shared::LookRequest),
 }
