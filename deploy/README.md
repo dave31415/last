@@ -1,6 +1,6 @@
 # Theo on the development server
 
-`theo.service` runs the new Theo as a service: the release build of the host, the library in `data/`, its state in `state/`, and the original Theo's built front end from `/home/ubuntu/code/theology/web/dist`. It listens on the server itself only, port 8088.
+`theo.service` runs the new Theo as a service: the release build of the host, the library in `data/`, its state in `state/`, the original Theo's built front end from `/home/ubuntu/code/theology/web/dist`, and the original's instructions for the agent from `/home/ubuntu/code/theology/study/CLAUDE.md`. Both are read in place; nothing of the original is changed or copied. It listens on the server itself only, port 8088.
 
 Install or reinstall (needs approval):
 

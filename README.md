@@ -56,7 +56,7 @@ cd systems/theo/adapters
 cargo run -p theo_host -- serve --data ../../../data --state ../../../state --web /path/to/theology/web/dist
 ```
 
-Then open http://127.0.0.1:8088 on the same machine. `--web` is the original Theo's built front end, which the host serves as it is; the host answers at the original's addresses (`STATUS.md` lists which, and how closely). In a new Theo, open http://127.0.0.1:8088/api/setup first to make the owner's account. State (accounts, conversations) is kept under `state/`, which git ignores. `cargo test` in that folder also runs the host's test, which uses a stand-in for the AI and calls no model.
+Then open http://127.0.0.1:8088 on the same machine. `--web` is the original Theo's built front end, which the host serves as it is (add `--instructions /path/to/theology/study/CLAUDE.md` to give the agent the original's instructions); the host answers at the original's addresses (`STATUS.md` lists which, and how closely). In a new Theo, open http://127.0.0.1:8088/api/setup first to make the owner's account. State (accounts, conversations) is kept under `state/`, which git ignores. `cargo test` in that folder also runs the host's test, which uses a stand-in for the AI and calls no model.
 
 `library_data.py` needs PyYAML and a copy of the original Theo with its index built. Without the data the adapter's tests say they were skipped and pass. Never commit `data/`: the text is partly in copyright.
 

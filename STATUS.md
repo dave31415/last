@@ -155,7 +155,18 @@ Not answered yet (the door says 501, "not in the new version yet"):
 - The owner's `/api/admin/costs`, `/api/admin/now`, `/api/admin/answers`, `/api/admin/feedback`, `/api/admin/public`, `/api/admin/seen` (accepted, changes nothing).
 - `/api/typical-times` answers with nothing.
 
-Also still true: the agent is not the original's (short instructions of mine, search by words only); this machine only, plain HTTP; the data is not the original's (no accounts or conversations brought across).
+Also still true: this machine only, plain HTTP; the data is not the original's (no accounts or conversations brought across).
+
+### The agent, nearer the original's (2026-12-15)
+
+- **The original's instructions can be given to the agent**: `--instructions FILE` (the original's `study/CLAUDE.md`, read in place, not copied here). After them the host adds a short note of its own (`st.rs`, `BRIDGE`): lookups are made with the one tool `st`, which commands this library has, and that the others the instructions name are not here. Without the option the agent has the host's short text as before.
+- **Eight more lookups**, each from what the library adapter already gave: `cite`, `commentary`, `intros`, `term`, `people`, `person`, `place`, `event`. Fifteen in all.
+- **Tried once, by hand, with the real AI**: "Does justification by faith alone make good works unnecessary?" answered in 14 seconds after 8 lookups (WCF 11.2 and 16.2, Hodge, Berkhof, Eph. 2:8-10), at 11 cents, with its sources linked. One answer is not a comparison with the original; the original's own test questions have not been run.
+- **Still missing against the original**: search by meaning (the original's main search; ours is by words), `topic`, `near`, `cited`, `find`, `log-improvement`; the reader section (the fixed wording in the original's `study/reader.yaml` chosen by a reader's settings: the agent is told the setting's short name instead); the note on works a reader does not see and what stands in for them; the original's skill (`research-question`). `directing` gives the new lookups no label of their own (they show as a plain note).
+
+### Bringing the real data across: waiting for David
+
+The original's database of accounts and conversations is not on this server (its `data/` here holds the library only). Nothing can be brought across until a copy is here. How to bring it in is also a decision: parts take in state only through their messages, and a password's hash cannot be given to `accounts` by any message it has today.
 
 ## 1. What this project is
 

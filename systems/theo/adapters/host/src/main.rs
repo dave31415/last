@@ -1,12 +1,14 @@
 //! `theo`: the program that runs Theo.
 //!
-//!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR]
+//!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR] [--instructions FILE]
 //!     theo st-server --data DIR --owner 0|1      (started by the AI agent, not by a person)
 //!
 //! `--data` is the folder with the library's index (default `data`). `--state` is where Theo's own
 //! state is kept (default `state`): the store's file, and a folder for the agent. `--listen` is
 //! the address for browsers (default `127.0.0.1:8088`, this machine only). `--web` is the built
 //! front end to serve (the original Theo's `web/dist`); without it only the set-up page is shown.
+//! `--instructions` is a file of instructions for the agent (the original's `study/CLAUDE.md`);
+//! without it the agent has a short text of the host's own.
 
 mod core;
 mod outside;
@@ -64,6 +66,12 @@ fn serve(args: &[String]) -> Result<(), String> {
     };
     let work = state.join("agent");
     let theo = core::Theo::start(open, move |to_theo| outside::Outside::new(to_theo, models, data, work))?;
+    // The agent's instructions, if a file of them is given: the original Theo's `study/CLAUDE.md`.
+    let study = match args.iter().position(|a| a == "--instructions").and_then(|at| args.get(at + 1)) {
+        Some(file) => Some(std::fs::read_to_string(file).map_err(|e| format!("could not read the instructions in {file}: {e}"))?),
+        None => None,
+    };
+    let _ = st::STUDY.set(study);
     // The built front end, if there is one: the original Theo's `web/dist`.
     let web = args.iter().position(|a| a == "--web").and_then(|at| args.get(at + 1)).map(PathBuf::from);
     if let Some(web) = &web {

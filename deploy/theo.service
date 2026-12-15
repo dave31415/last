@@ -11,7 +11,7 @@ WorkingDirectory=/home/ubuntu/code/last
 # The Claude program, signed in as ubuntu, is how Theo reaches the AI models.
 Environment=HOME=/home/ubuntu
 Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/home/ubuntu/code/last/systems/theo/adapters/target/release/theo serve --data /home/ubuntu/code/last/data --state /home/ubuntu/code/last/state --web /home/ubuntu/code/theology/web/dist --listen 127.0.0.1:8088
+ExecStart=/home/ubuntu/code/last/systems/theo/adapters/target/release/theo serve --data /home/ubuntu/code/last/data --state /home/ubuntu/code/last/state --web /home/ubuntu/code/theology/web/dist --instructions /home/ubuntu/code/theology/study/CLAUDE.md --listen 127.0.0.1:8088
 Restart=on-failure
 RestartSec=5
 

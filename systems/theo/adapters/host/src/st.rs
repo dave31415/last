@@ -9,14 +9,17 @@
 //! models is never given, and a reader's agent is given only what that reader may see.
 
 use serde_json::{Value, json};
-use shared::{Library, Marks, Reader, SearchWithin, Settings};
+use shared::{Library, Marks, NameKind, NameRecord, Reader, SearchWithin, Settings};
 use std::io::{BufRead, Write};
 use std::path::Path;
 use theo_library::IndexLibrary;
 
 /// The agent's standing orders.
 pub fn instructions(settings: &Settings) -> String {
-    let mut text = String::from(
+    if let Some(study) = STUDY.get().and_then(|s| s.as_ref()) {
+        return with_settings(format!("{study}\n\n{BRIDGE}\n\n{READER}"), settings);
+    }
+    let text = String::from(
 "You are Theo, a study assistant for a church's theological library: Bibles, confessions, theology books, commentaries and sermons. You answer a reader's question from that library.
 
 The reader is a member of the church, not a developer. Answer in the terms of the library and its books only. Never mention commands, tools, places' identifiers, the index, or how you work inside. If the library has nothing on a question, say so plainly.
@@ -34,6 +37,27 @@ How to answer:
 1. Look things up before you answer. Read the passages you rely on with `read`; do not answer from a search excerpt alone, and never from memory of what a book says.
 2. Write the answer in plain prose, quoting the books briefly where their words matter, and naming author and work when you draw on them.
 3. Before you finish, call `sources` once with every place you relied on, and end your answer with a section headed `## Sources` that holds the lines it printed, each as a bullet, unchanged.");
+    with_settings(text, settings)
+}
+
+/// The original Theo's study instructions, when the host was started with `--instructions FILE`.
+pub static STUDY: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+
+/// Said after the original's instructions, which were written for an agent with a shell.
+const BRIDGE: &str = "# How lookups are made here
+
+You have no shell and no files. You have one tool, `st`. Wherever these instructions write `uv run st COMMAND ...`, call the tool `st` with the command `COMMAND ...` (without `uv run st`). One command a call.
+
+This library has these commands: search, read, toc, verse, bible-search, works, sources, cite, commentary, intros, term, people, person, place, event. `search` finds by words, not by meaning: try the words a book would use, and other words if the first find little. Commands the instructions name that are not in that list (such as topic, near, cited, find, log-improvement) are not here: do without them, and never mention that to the reader. Skills, files and folders the instructions name are not here either.
+
+End every answer with a section headed `## Sources`, holding the lines `sources` printed for the places you relied on, each as a bullet, unchanged.";
+
+/// Who the agent is answering (the original says the same to every chat).
+const READER: &str = "# Who you are answering
+
+The reader is a member of the church using Theo, not a developer. Answer in the terms of the library and its books only: never mention commands, tools, node IDs, files, the index, Claude Code, or how Theo works inside. If something can't be found, say so plainly (\"the library has nothing on this\") rather than describing the search. Cite as usual.";
+
+fn with_settings(mut text: String, settings: &Settings) -> String {
     if !settings.0.is_empty() {
         text.push_str("\n\nThe reader has asked for answers like this:\n");
         for (name, value) in &settings.0 {
@@ -70,6 +94,33 @@ fn capped(mut text: String) -> String {
         while !text.is_char_boundary(at) { at -= 1; }
         text.truncate(at);
         text.push_str("\n\n[This is long and has been cut here. Read a smaller part of it.]");
+    }
+    text
+}
+
+/// The commands this library has.
+const COMMANDS: &str = "search, read, toc, verse, bible-search, works, sources, cite, commentary, intros, term, people, person, place, event";
+
+/// The start of a text, on one line.
+fn excerpt(text: &str, most: usize) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() > most { format!("{}…", line.chars().take(most).collect::<String>()) } else { line }
+}
+
+fn kind(record: &NameRecord) -> &'static str {
+    match record.kind { NameKind::Person => "person", NameKind::Place => "place", NameKind::Event => "event" }
+}
+
+/// A person, place or event: what Scripture itself gives, then what each work this agent may be
+/// given says, then what it is tied to.
+fn name(found: Option<NameRecord>, asked: &str, given: &dyn Fn(&Marks) -> bool) -> String {
+    let Some(record) = found else { return format!("There is no `{asked}` here. `people NAME` finds people, places and events by name.") };
+    let mut text = format!("# {} ({})\n\n{}", record.title, kind(&record), record.text);
+    for entry in record.entries.iter().filter(|e| given(&e.marks)) {
+        text.push_str(&format!("\n\n## {}\n{}", entry.work, entry.text));
+    }
+    if !record.related.is_empty() {
+        text.push_str(&format!("\n\nRelated: {}", record.related.join(", ")));
     }
     text
 }
@@ -133,7 +184,39 @@ pub fn run(library: &dyn Library, reader: &Reader, command: &str) -> String {
             (Some(p), Some(line)) if given(&p.marks) => format!("- {line}"),
             _ => format!("(there is no `{place}` here)"),
         }).collect::<Vec<_>>().join("\n"),
-        other => format!("There is no command `{other}`. The commands are: search, read, toc, verse, bible-search, works, sources."),
+        "cite" => args.iter().map(|place| match (library.passage(place, None), library.citation(place)) {
+            (Some(p), Some(citation)) if given(&p.marks) => format!("`{place}` — {citation}"),
+            _ => format!("(there is no `{place}` here)"),
+        }).collect::<Vec<_>>().join("\n"),
+        // What the commentaries and sermons say on a passage: where each is, and how it begins.
+        "commentary" => match library.understand(&args.join(" ")) {
+            Some(reference) => {
+                let found: Vec<String> = library.written_on(&reference).into_iter().filter(|w| given(&w.marks))
+                    .map(|w| format!("- `{}` — {} (on {})\n  {}", w.place, w.citation, w.on, excerpt(&w.text, 300))).collect();
+                if found.is_empty() { format!("The library has no commentary or sermon on {}.", reference.written) } else { found.join("\n") }
+            }
+            None => "That is not a Bible reference I can read. Write it like: commentary \"Romans 8:28\"".into(),
+        },
+        "intros" => {
+            let found: Vec<String> = library.introductions_to(&args.join(" ")).into_iter().filter(|w| given(&w.marks))
+                .map(|w| format!("- `{}` — {}\n  {}", w.place, w.citation, excerpt(&w.text, 300))).collect();
+            if found.is_empty() { "The library has no introduction to that book. Give a book of the Bible, such as: intros Romans".into() } else { found.join("\n") }
+        }
+        "term" => {
+            let found: Vec<String> = library.glossary_entry(first).into_iter().filter(|l| given(&l.marks)).map(|l| format!("- `{}` — {}\n  {}", l.place, l.title, l.detail)).collect();
+            if found.is_empty() {
+                let known: Vec<String> = library.glossary_terms().into_iter().filter(|l| l.title.to_lowercase().contains(&args.join(" ").to_lowercase())).take(20).map(|l| format!("- `{}` — {}", l.place, l.title)).collect();
+                if known.is_empty() { format!("The glossary has no term `{first}`.") } else { format!("No term `{first}`. Did you mean one of these?\n{}", known.join("\n")) }
+            } else { found.join("\n") }
+        }
+        "people" | "places" | "events" | "names" => {
+            let found: Vec<String> = library.find_names(&args.join(" ")).iter().map(|n| format!("- `{}` — {} ({})", n.name, n.title, kind(n))).collect();
+            if found.is_empty() { "No person, place or event of that name was found.".into() } else { found.join("\n") }
+        }
+        "person" => name(library.person(first, bible), first, &given),
+        "place" => name(library.place(first, bible), first, &given),
+        "event" => name(library.event(first), first, &given),
+        other => format!("There is no command `{other}` in this library. The commands are: {COMMANDS}."),
     })
 }
 
@@ -155,7 +238,7 @@ pub fn serve(data: &Path, owner: bool) -> Result<(), String> {
             }),
             "tools/list" => json!({ "tools": [{
                 "name": "st",
-                "description": "Look something up in the library. One command a call: search \"words\" | read PLACE | toc WORK | verse \"Romans 8:28\" | bible-search \"words\" | works | sources PLACE...",
+                "description": "Look something up in the library. One command a call: search \"words\" | read PLACE | toc WORK | verse \"Romans 8:28\" | bible-search \"words\" | works | sources PLACE | cite PLACE | commentary \"Romans 8:28\" | intros BOOK | term TERM | people NAME | person ID | place ID | event ID...",
                 "inputSchema": { "type": "object", "properties": { "command": { "type": "string", "description": "The command, without a leading `st`." } }, "required": ["command"] },
             }] }),
             "tools/call" => json!({ "content": [{ "type": "text", "text": run(&library, &reader, msg["params"]["arguments"]["command"].as_str().unwrap_or("")) }] }),
