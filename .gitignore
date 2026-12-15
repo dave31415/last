@@ -6,3 +6,7 @@ __pycache__/
 # Where a locally run Theo keeps its state (accounts, conversations).
 /state/
 /systems/theo/adapters/state/
+
+# The original Theo's real database and data, copied here by David. Private: never commit.
+/temp_data.tar.gz
+/temp_data/
