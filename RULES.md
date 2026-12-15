@@ -233,6 +233,10 @@ The kept bytes are meant to outlive the code that wrote them, so change a state 
 
   Caller tokens are made from this name too, so a token another part is holding still means this part. Two parts may not be kept under one name. Without the line, the state stays under the old name and the part starts empty: whatever keeps the bytes must report what it could not place, and not start quietly without it. The generated `System` lists the names as `KEPT`, beside `PARTS`.
 
+### One outside message at a time
+
+`System::deliver` takes one message from outside and handles it to the end: every message it causes inside is delivered, in order, before `deliver` returns, and nothing else can be delivered meanwhile. So when one part asks another and combines the answer with what it holds, nothing has changed in between. A part may rely on this within one outside message, and on nothing across two: an answer that must come from outside (a model, the hasher) arrives as a later outside message, and anything may have happened before it.
+
 ### A state too large to keep whole: tables
 
 A state is kept whole: one change, and all of its bytes are written again. That is right for most parts. A part whose state grows with use (every piece of every answer, every saved conversation) may instead hold some of its data in **tables**, whose rows are kept one at a time.

@@ -13,6 +13,21 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 
 The plan as first approved, for the record: (2) let data follow the tree, (3) one relationship declared at a parent, (4) the database as mechanism.
 
+**Step 3 is done in its first form, by messages, for David to judge (2026-12-15, night).** The join the edge did is now inside the tree.
+- **What it was.** The owner's page of people set each person's questions beside what they cost. The door asked `usage` for the people and `costs` for the totals and merged them itself (`door_admin.rs`).
+- **What it is.** `usage` has a new request, `Roster`, and a new port, `cost_totals`, wired to `costs.requests`. Asked for the table, it asks `costs`, waits, and replies with each person and their cost. The door only lays the answer out. `costs` changed by one thing: its request port now has two callers, so it hands the reply back to whoever asked.
+- **Who may see it is still decided in one place.** The request says who is asking; `usage` passes that on, and `costs` refuses anyone but the owner, in its own words. `usage` adds up no money.
+- **A finding: a join lives on the path between its owners.** A separate joining part wired to both `usage` and `costs` would have made a loop, because those two are already wired. So the join went into `usage`. Written up in `PersistenceIdea.md`.
+- **By David's yardstick** (a local change must not surprise far away): the change touched `usage`, one line of `costs`, and one wire in `readers`, all in one view. Nothing outside `readers` changed but the door's one call.
+- **Checked:** `check` passes on Theo (116 wires); one new contract clause on `usage` with its test; the readers group's test takes the table through the real wiring and compares it with the two asked for apart; the host's door test, which reads the people page, passes.
+- **Stated as a rule** in `RULES.md`, "One outside message at a time": what makes such a join consistent. It follows from how `deliver` is generated; there is still no test that would fail if the generator broke it.
+- **Not done, on purpose:** the direct read (a published view, a grant drawn in the viewer, the snapshot). David and I agreed to see the message form first. Nothing here is slow: the join is two messages inside one delivery.
+- **What David should know before judging:**
+  - **`usage` now waits.** It keeps a small list of requests it has passed to `costs`. `costs` answers within the same delivery, so the list is empty between messages, but it is one more part with the waiting pattern.
+  - **`usage` got bigger, not a new box.** The tree rule pushed the join into an existing part. If joins pile up in one part, that part becomes the place complexity hides.
+  - **The reply types stay loose.** The table rides on `PeopleReply`, like the rest of readers.
+  - **The door still asks `usage` for two limits** beside the table. Those are `usage`'s own, so nothing is merged across owners.
+
 **Step 2 is done, for David to judge (2026-12-15, night).** Data is kept under a name and laid out by a declaration, both apart from the parts.
 - **Kept names.** A leaf's `component.toml` may say `kept = "old/path"`. Its state is kept under that name, not its path, and caller tokens are made from it. With nothing said the name is the path, so nothing in Theo changed. The runtime lists the names as `KEPT`; the store keys everything by them.
 - **Layout.** `pow.toml` may say, under `[[layout]]`, how one table of one part is laid out: a row at a time in the common table (nothing said), a row at a time in a table of its own (`into`), or as one piece (`how = "whole"`). The checker refuses a layout for a part or table that is not there. The runtime carries it as `LAYOUT`.
@@ -28,7 +43,7 @@ The plan as first approved, for the record: (2) let data follow the tree, (3) on
   - **The layouts are few and plain.** The store cannot see inside a key or a row (they are the part's bytes), so it cannot give a key's parts columns of their own. Step 4 needs that, for a query the database can answer.
   - **A kept name must be written by hand** when a part moves. The tool does not notice a move; the store notices afterwards, as before.
   - **The viewer does not show kept names or layouts.**
-- **Step 3 is not started.** It waits for David's word on step 2. Agreed for it already: a reader sees the owner's data as it stood when the outside message arrived; the writer publishes a view and parents grant it.
+- Agreed for step 3's direct read, when it is built: a reader sees the owner's data as it stood when the outside message arrived; the writer publishes a view and parents grant it.
 
 **Step 1 is done, for David to judge (2026-12-15, late).** A part's state may hold tables, and their rows are kept one at a time.
 - **What a part writes.** `answers: Table<ChatId, Latest>` in its state, and `shared::stored!(struct State { } tables { answers, pieces });`. A table is a map that remembers which rows changed. `step` is as pure as before and names no key and no store. Only a state may hold tables; a table inside another kept type does not compile. `RULES.md` has the section "A state too large to keep whole: tables".

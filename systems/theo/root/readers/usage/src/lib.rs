@@ -10,7 +10,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{check_limit, Account, ActivePerson, Allowance, AllowanceKind, AllowanceOp, AllowanceReply, PeopleAnswer, LimitSpec, LimitValue, Person, PeopleReply, QuestionCost, Status, UsageOp, DAY};
+use shared::{check_limit, Account, ActivePerson, Allowance, AllowanceKind, AllowanceOp, AllowanceReply, CostOp, CostRequest, PeopleAnswer, LimitSpec, LimitValue, Person, PeopleReply, QuestionCost, RosterLine, Status, UsageOp, DAY};
 
 /// The two question limits the owner sets.
 pub const LIMITS: [LimitSpec; 2] = [
@@ -27,8 +27,32 @@ pub struct State {
     /// Conversation -> the person it belongs to.
     chats: BTreeMap<String, u64>,
     limits: BTreeMap<String, i64>,
+    /// Requests for the table of people that wait for costs to answer: the number usage gave its
+    /// own question to costs, and the request it is for.
+    waiting: BTreeMap<u64, Waiting>,
+    last_asked: u64,
 }
-shared::stored!(struct State { accounts, questions, chats, limits });
+shared::stored!(struct State { accounts, questions, chats, limits, waiting, last_asked });
+
+/// A request for the table of people, while costs is asked.
+struct Waiting {
+    id: u64,
+    now: u64,
+}
+shared::stored!(struct Waiting { id, now });
+
+/// Everyone, with their questions today and in all, and whether they wait for the owner.
+fn people(state: &State, now: u64) -> Vec<Person> {
+    let (day_ago, trial) = (now.saturating_sub(DAY), limit(state, "trial_questions") as u32);
+    state
+        .accounts
+        .values()
+        .map(|a| {
+            let total = asked_ever(state, a.id);
+            Person { account: a.clone(), today: asked_since(state, a.id, day_ago), total, waiting: a.status == Status::Trial && total >= trial && !a.disabled }
+        })
+        .collect()
+}
 
 fn spec(key: &str) -> Option<&'static LimitSpec> {
     LIMITS.iter().find(|s| s.key == key)
@@ -105,6 +129,32 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                 }
             };
         }
+        // Costs has answered: put what each person cost beside their questions, and reply at last.
+        In::CostTotalsReply(costs) => {
+            let Some(asked) = state.waiting.remove(&costs.id) else { return (state, vec![]) };
+            let result = match costs.result {
+                Ok(PeopleAnswer::Costs(lines)) => Ok(PeopleAnswer::Roster(
+                    people(&state, asked.now)
+                        .into_iter()
+                        .map(|person| {
+                            let theirs = lines.iter().filter(|l| l.reader == Some(person.account.id));
+                            let (cost_micros, unpriced) = theirs.fold((0u64, 0u32), |(cost, unpriced), l| (cost.saturating_add(l.cost_micros), unpriced.saturating_add(l.unpriced)));
+                            RosterLine { person, cost_micros, unpriced }
+                        })
+                        .collect(),
+                )),
+                Ok(_) => Err("Costs did not answer with costs.".to_string()),
+                Err(refused) => Err(refused),
+            };
+            return (state, vec![Out::RequestsReply(PeopleReply { id: asked.id, result })]);
+        }
+        // The table of people needs what each has cost, which costs keeps. Ask it, and reply when it answers.
+        In::Requests(shared::UsageRequest { id, now, op: UsageOp::Roster { reader, days } }) => {
+            state.last_asked += 1;
+            state.waiting.insert(state.last_asked, Waiting { id, now });
+            let ask = CostRequest { id: state.last_asked, now, reader, op: CostOp::Totals { days } };
+            return (state, vec![Out::CostTotals(ask)]);
+        }
         In::Requests(req) => req,
     };
     let now = req.now;
@@ -149,19 +199,8 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         }
         UsageOp::ForgetChat { conversation } => Ok(PeopleAnswer::Number(state.chats.remove(&conversation).is_some() as i64)),
         UsageOp::ChatUsers => Ok(PeopleAnswer::ChatUsers(state.chats.iter().map(|(c, u)| (c.clone(), *u)).collect())),
-        UsageOp::People => {
-            let (day_ago, trial) = (now.saturating_sub(DAY), limit(&state, "trial_questions") as u32);
-            Ok(PeopleAnswer::People(
-                state
-                    .accounts
-                    .values()
-                    .map(|a| {
-                        let total = asked_ever(&state, a.id);
-                        Person { account: a.clone(), today: asked_since(&state, a.id, day_ago), total, waiting: a.status == Status::Trial && total >= trial && !a.disabled }
-                    })
-                    .collect(),
-            ))
-        }
+        UsageOp::People => Ok(PeopleAnswer::People(people(&state, now))),
+        UsageOp::Roster { .. } => Err("The table of people is asked for above.".to_string()),
         UsageOp::RecentlyActive { hours } => {
             let since = now.saturating_sub(hours * 3600);
             let mut active: Vec<ActivePerson> = state

@@ -231,6 +231,9 @@ pub enum UsageOp {
     ChatUsers,
     /// Everyone, for the admin page.
     People,
+    /// Everyone, each with what they have cost over the last so many days: the owner's table of
+    /// people. It says who is asking, because only the owner is given what Theo has cost.
+    Roster { reader: crate::Reader, days: u32 },
     /// People seen in the last so many hours, most recent first.
     RecentlyActive { hours: u64 },
 }
@@ -259,6 +262,16 @@ pub struct Person {
     pub total: u32,
     /// On the trial, out of free questions, and not disabled: waiting for the owner.
     pub waiting: bool,
+}
+
+/// One line of the owner's table of people: a person, and what the AI has cost on their account
+/// over the stretch asked about (answers, short versions and study aids together).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RosterLine {
+    pub person: Person,
+    pub cost_micros: u64,
+    /// How many of the things counted came without a price, and so are not in the sum.
+    pub unpriced: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

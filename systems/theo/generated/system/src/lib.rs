@@ -176,7 +176,7 @@ impl System {
             }
             RootIn::CostRequests(v) => {
                 self.trace.push(format!("(outside).cost_requests -> readers/costs.requests: {:?}", v));
-                q.push_back(Task::L7(c_readers__costs::In::Requests(v.clone())));
+                q.push_back(Task::L7(c_readers__costs::In::Requests(c_readers__costs::Caller(3602415138), v.clone())));
             }
             RootIn::ChatRequests(v) => {
                 self.trace.push(format!("(outside).chat_requests -> conversations/answering/chats.requests: {:?}", v));
@@ -379,6 +379,10 @@ impl System {
                                 self.trace.push(format!("readers/usage.question_costs -> readers/costs.question_costs: {:?}", v));
                                 q.push_back(Task::L7(c_readers__costs::In::QuestionCosts(v.clone())));
                             }
+                            c_readers__usage::Out::CostTotals(v) => {
+                                self.trace.push(format!("readers/usage.cost_totals -> readers/costs.requests: {:?}", v));
+                                q.push_back(Task::L7(c_readers__costs::In::Requests(c_readers__costs::Caller(1531953096), v.clone())));
+                            }
                         }
                     }
                 }
@@ -403,9 +407,15 @@ impl System {
                     self.changed.insert(7);
                     for o in outs {
                         match o {
-                            c_readers__costs::Out::RequestsReply(v) => {
-                                self.trace.push(format!("readers/costs.requests_reply -> (outside).cost_requests_reply: {:?}", v));
-                                out.push(RootOut::CostRequestsReply(v.clone()));
+                            c_readers__costs::Out::RequestsReply(who, v) => {
+                                if who.0 == 1531953096 {
+                                    self.trace.push(format!("readers/costs.requests_reply -> readers/usage.cost_totals_reply: {:?}", v));
+                                    q.push_back(Task::L5(c_readers__usage::In::CostTotalsReply(v.clone())));
+                                }
+                                if who.0 == 3602415138 {
+                                    self.trace.push(format!("readers/costs.requests_reply -> (outside).cost_requests_reply: {:?}", v));
+                                    out.push(RootOut::CostRequestsReply(v.clone()));
+                                }
                             }
                         }
                     }

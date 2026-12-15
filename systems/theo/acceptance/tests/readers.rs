@@ -291,4 +291,16 @@ fn questions_reported_by_conversations_use_up_the_allowance_and_reach_the_costs(
     ])));
     let (id, now) = (w.id(), w.now);
     assert!(w.send(id, RootIn::CostRequests(CostRequest { id, now, reader: Reader { id: ann.id, owner: false }, op: CostOp::Totals { days: 7 } })).is_err());
+    // The owner's table of people: usage asks costs inside readers, and one reply comes out, with each
+    // person's questions beside what they have cost. It agrees with the two asked for apart.
+    let Ok(PeopleAnswer::Roster(table)) = w.usage(UsageOp::Roster { reader: Reader { id: owner.id, owner: true }, days: 7 }) else { panic!() };
+    let Ok(PeopleAnswer::People(people)) = w.usage(UsageOp::People) else { panic!() };
+    assert_eq!(table.iter().map(|l| l.person.clone()).collect::<Vec<_>>(), people);
+    assert_eq!(table.iter().map(|l| (l.person.account.id, l.person.total, l.cost_micros, l.unpriced)).collect::<Vec<_>>(), [(owner.id, 0, 0, 0), (ann.id, 2, 80_300, 1)]);
+    // A shorter stretch holds less money and the same people.
+    w.now += 3 * DAY;
+    let Ok(PeopleAnswer::Roster(later)) = w.usage(UsageOp::Roster { reader: Reader { id: owner.id, owner: true }, days: 1 }) else { panic!() };
+    assert_eq!(later.iter().map(|l| (l.person.total, l.cost_micros)).collect::<Vec<_>>(), [(0, 0), (2, 0)]);
+    // Anyone else is refused by costs, in its words, through usage.
+    assert_eq!(w.usage(UsageOp::Roster { reader: Reader { id: ann.id, owner: false }, days: 7 }), Err("Only the owner can do that.".into()));
 }

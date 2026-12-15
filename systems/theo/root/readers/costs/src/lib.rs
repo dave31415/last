@@ -3,7 +3,7 @@
 extern crate alloc;
 
 mod ports;
-pub use ports::{In, Out};
+pub use ports::{Caller, In, Out};
 
 use alloc::collections::BTreeMap;
 use alloc::string::ToString;
@@ -44,7 +44,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     match msg {
         In::QuestionCosts(q) => state.record(Entry { at: q.at, reader: Some(q.reader), what: CostFor::Answers, cost_micros: q.cost_micros }),
         In::WritingUsage(u) => state.record(Entry { at: u.at, reader: u.reader, what: CostFor::writing(u.kind), cost_micros: Some(u.cost_micros) }),
-        In::Requests(req) => {
+        In::Requests(who, req) => {
             let CostOp::Totals { days } = req.op;
             let result = if !req.reader.owner {
                 Err("Only the owner can do that.".to_string())
@@ -63,7 +63,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                 }
                 Ok(PeopleAnswer::Costs(lines.into_values().collect()))
             };
-            return (state, vec![Out::RequestsReply(PeopleReply { id: req.id, result })]);
+            return (state, vec![Out::RequestsReply(who, PeopleReply { id: req.id, result })]);
         }
     }
     (state, vec![])

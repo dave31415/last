@@ -1,4 +1,4 @@
-purpose = "Counts the questions each reader asks and works out what they have left, keeps the two question limits the owner sets, remembers whose chat is whose, and builds the admin page's table of people."
+purpose = "Counts the questions each reader asks and works out what they have left, keeps the two question limits the owner sets, remembers whose chat is whose, and builds the owner's table of people, asking costs what each has cost."
 role = "Decides how many questions each reader may still ask. It listens to membership to know who the readers are."
 leaf = true
 
@@ -6,6 +6,7 @@ leaf = true
 requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", about = "Count a question, ask what a reader has left, read or set the free-question and questions-a-day limits, record or forget whose chat is whose, list people and who was recently active" }
 allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Conversations asks whether a reader may ask another question, and afterwards reports each question asked and what it cost" }
 question_costs = { dir = "out", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
+cost_totals = { dir = "requires", request = "CostRequest", reply = "PeopleReply", about = "Asks costs what each reader has cost over a stretch of days, to put beside their questions in the owner's table of people" }
 account_events = { dir = "in", type = "AccountEvent", about = "Account changes: who exists, their status, their own limit, when they were approved and last seen" }
 
 [[contract]]
@@ -43,3 +44,7 @@ test = "a_reader_with_none_left_is_refused"
 [[contract]]
 text = "A question conversations reports as asked is counted once against its reader, and its cost is passed on once."
 test = "reported_questions_are_counted_once"
+
+[[contract]]
+text = "The owner's table of people gives each person with their questions and what they have cost over the days asked. Usage asks costs for the money and adds none up itself; if costs refuses, as it does anyone but the owner, the refusal is passed on in its words."
+test = "the_table_of_people_has_what_each_has_cost"

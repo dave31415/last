@@ -35,6 +35,7 @@ pub enum PeopleAnswer {
     Allowance(Allowance),
     ChatUsers(Vec<(String, u64)>),
     People(Vec<Person>),
+    Roster(Vec<crate::RosterLine>),
     Active(Vec<ActivePerson>),
     Costs(Vec<CostLine>),
 }

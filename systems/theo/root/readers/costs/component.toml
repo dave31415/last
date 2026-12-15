@@ -3,7 +3,7 @@ role = "The one place money is added up. Usage tells it what each answer cost; c
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids" }
+requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", many = true, about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids. Asked from outside, and by usage for the owner's table of people" }
 question_costs = { dir = "in", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
 writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
 

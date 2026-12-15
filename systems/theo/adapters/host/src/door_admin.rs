@@ -77,16 +77,15 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
         ["people"] if get => {
             let trial = match usage(theo, UsageOp::Limit("trial_questions".into()))? { PeopleAnswer::Number(n) => n, _ => 0 };
             let default_limit = match usage(theo, UsageOp::Limit("daily_questions".into())) { Ok(PeopleAnswer::Number(n)) => json!(n), _ => Value::Null };
-            // What each person's questions cost over the last 30 days.
-            let asking = reader.clone();
-            let costs = match people(theo, |id, now| RootIn::CostRequests(CostRequest { id, now, reader: asking, op: CostOp::Totals { days: 30 } })) { Ok(PeopleAnswer::Costs(lines)) => lines, _ => Vec::new() };
-            let all = everyone(theo)?;
+            // Each person with their questions and what they have cost over the last 30 days. Usage
+            // puts the two together inside Theo; the door only lays the answer out.
+            let table = match usage(theo, UsageOp::Roster { reader: reader.clone(), days: 30 })? { PeopleAnswer::Roster(table) => table, _ => return Err(wrong()) };
             Ok(ok(json!({
                 "trial_questions": trial,
-                "people": all.iter().map(|p| { let a = &p.account; json!({
+                "people": table.iter().map(|line| { let (p, a) = (&line.person, &line.person.account); json!({
                     "id": a.id, "username": a.username, "name": a.name, "role": if a.is_owner() { "owner" } else { "friend" }, "status": if a.status == Status::Trial { "trial" } else { "approved" },
                     "disabled": a.disabled, "abroad": a.abroad, "created": moment(a.created), "last_seen": a.last_seen.map(moment), "daily_limit": a.own_limit, "default_limit": default_limit,
-                    "today": p.today, "total": p.total, "cost_30d": costs.iter().filter(|l| l.reader == Some(a.id)).map(|l| l.cost_micros).sum::<u64>() as f64 / 1e6, "waiting": p.waiting,
+                    "today": p.today, "total": p.total, "cost_30d": line.cost_micros as f64 / 1e6, "waiting": p.waiting,
                 }) }).collect::<Vec<_>>(),
             })))
         }

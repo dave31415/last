@@ -7,6 +7,8 @@ pub enum In {
     Requests(shared::UsageRequest),
     /// Conversations asks whether a reader may ask another question, and afterwards reports each question asked and what it cost
     Allowance(shared::AllowanceRequest),
+    /// The reply to cost_totals
+    CostTotalsReply(shared::PeopleReply),
     /// Account changes: who exists, their status, their own limit, when they were approved and last seen
     AccountEvents(shared::AccountEvent),
 }
@@ -20,4 +22,6 @@ pub enum Out {
     AllowanceReply(shared::AllowanceReply),
     /// Each question a reader asked, and what the AI agent charged for its answer
     QuestionCosts(shared::QuestionCost),
+    /// Asks costs what each reader has cost over a stretch of days, to put beside their questions in the owner's table of people
+    CostTotals(shared::CostRequest),
 }

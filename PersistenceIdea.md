@@ -44,6 +44,10 @@ Added 2026-12-15, after step 1 of the plan was built and judged. David agreed to
 - **One moment.** A reader sees the owner's data as it stood when the current outside message arrived. Several parts run in turn for one outside message, and the store is written only when the message has been handled to the end; so what the store holds during a message is exactly that moment, for every owner at once. The count of messages is the version. (Databases call this a snapshot read.)
 - **The meaning is still the message version.** Asking the owner and being answered is the reference; the direct read is the same thing done faster, and a test requires the two to agree.
 
+**The yardstick (David, 2026-12-15).** What all of this is for: a local change must not have a surprising effect far away, outside what the person or agent making it has in view. That is the load on understanding the project sets out to remove. Judge every persistence idea by it: when this is changed, what else can change, and can all of it be seen from one view?
+
+**A join lives on the path between its owners** (found in step 3). The join the edge did was people with what they cost: `usage` keeps the questions, `costs` the money, and the two were already wired. A new part that asked both would have closed a triangle, a loop in the view. In a tree two parts have exactly one path between them, so a third part wired to both makes a loop whenever they are already connected. The join therefore belongs to one of the two, or to a part already between them. Here `usage` asks `costs` along the wire they share. The same holds for a granted read: a grant from `costs` to `usage` runs along an edge that is there, while a grant of both to a third part would be the triangle again. This narrows rule 5 below: the lowest shared parent is where the relationship is *declared*, but what carries it out sits on the path.
+
 **One rule, several mechanisms.** The three-part rule is the same everywhere; it is what a reader of the diagram relies on. How data is kept varies with the kind of data, and no one way fits all of it:
 
 - **Small state** (settings, sessions, counters): kept whole. Most parts need nothing more.
@@ -164,7 +168,8 @@ The first fault found when Theo was tried in a browser is the example. Every par
 - **A part's data is kept under a name, not a place** (step 2, 2026-12-15). The name is the part's path unless its manifest says another, so a part that is renamed or moved finds what it held.
 - **Layout is declared apart from the parts** (step 2). `pow.toml` says how a part's table is laid out in the store: a row at a time in the common table, a row at a time in a table of its own, or as one piece. The store records which layout its file is in and moves the data when the declaration changes. No part changes.
 - **Not built:** published views, declared relationships, joins compiled to SQL, bundles of tables, a loop count for the schema, store marks and reference-data badges in the viewer, and the edge's deciding as parts.
-- **Known breaks of the rule at the edge:** the AI program's own memory of a chat has no owner on the tree; and one merge of two owners' data is done by the edge, not by a part.
+- **A join across two owners, by messages** (step 3, 2026-12-15): the owner's table of people. `usage` asks `costs` and combines; the edge no longer merges anything. The direct, granted read is not built.
+- **Known break of the rule at the edge:** the AI program's own memory of a chat has no owner on the tree.
 
 ## Open questions
 

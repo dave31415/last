@@ -1,4 +1,4 @@
-use c_readers__costs::{step, In, Out, State, MOST_DAYS};
+use c_readers__costs::{step, Caller, In, Out, State, MOST_DAYS};
 use shared::*;
 
 const T: u64 = 1_800_000_000;
@@ -8,8 +8,9 @@ fn answer(at: u64, reader: u64, cost: Option<u64>) -> In { In::QuestionCosts(Que
 fn wrote(at: u64, reader: Option<u64>, kind: WritingKind, cost: u64) -> In { In::WritingUsage(UsageReport { at, reader, kind, cost_micros: cost }) }
 fn run(msgs: Vec<In>) -> State { msgs.into_iter().fold(State::default(), |s, m| step(s, m).0) }
 fn totals(state: State, reader: Reader, now: u64, days: u32) -> (State, Result<Vec<CostLine>, String>) {
-    let (state, out) = step(state, In::Requests(CostRequest { id: 5, now, reader, op: CostOp::Totals { days } }));
-    let [Out::RequestsReply(reply)] = &out[..] else { panic!("{out:?}") };
+    let (state, out) = step(state, In::Requests(Caller(3), CostRequest { id: 5, now, reader, op: CostOp::Totals { days } }));
+    // The reply goes back to whoever asked.
+    let [Out::RequestsReply(Caller(3), reply)] = &out[..] else { panic!("{out:?}") };
     assert_eq!(reply.id, 5);
     (state, reply.result.clone().map(|a| match a { PeopleAnswer::Costs(lines) => lines, other => panic!("{other:?}") }))
 }

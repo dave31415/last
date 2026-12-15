@@ -75,6 +75,11 @@ to = "costs.question_costs"
 why = "When usage is told a question was asked, it passes on what the answer cost. Usage counts questions; costs counts money. Neither does the other's sum."
 
 [[wires]]
+from = "usage.cost_totals"
+to = "costs.requests"
+why = "The owner's table of people sets each person's questions beside what they have cost. Usage keeps the questions and costs keeps the money, and the two already talk, so usage asks costs along the way and neither holds a copy of the other's sums."
+
+[[wires]]
 from = "self.writing_usage"
 to = "costs.writing_usage"
 why = "What the small AI model costs for study aids and short versions goes into the same account as the answers."
