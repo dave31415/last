@@ -4,6 +4,9 @@ resolver = "3"
 members = [
     "shared",
     "generated/system",
+    "generated/groups/conversations__saved",
+    "generated/groups/conversations__answering",
+    "generated/groups/conversations",
     "root/readers",
     "root/conversations/answering/questions",
     "root/conversations/answering/chats",
@@ -24,4 +27,5 @@ members = [
     "root/browsing/bible",
     "root/browsing/names",
     "root/browsing/search",
+    "acceptance",
 ]

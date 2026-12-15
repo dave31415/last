@@ -424,70 +424,83 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         write(c.dir / "Cargo.toml", GEN_TOML + f'[package]\nname = "{c.crate}"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies]\nshared = {{ path = "{rel(c.dir, shared)}" }}\n\n[lints.rust]\nunsafe_code = "forbid"\n')
         write(c.dir / "src" / "ports.rs", gen_ports(c))
 
-    sysdir = system / "generated" / "system"
-    deps = "".join(f'{c.crate} = {{ path = "{rel(sysdir, c.dir)}" }}\n' for c in leaves)
-    write(sysdir / "Cargo.toml", GEN_TOML + f'[package]\nname = "system"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies]\nshared = {{ path = "{rel(sysdir, shared)}" }}\n{deps}')
+    def emit(root, sysdir, pkg):
+        """Write a crate that runs `root` and everything inside it as one deterministic function.
+        `root` is the whole system, or one group treated as if it were the whole system: then the
+        group's own border is the outside, and a test plays whatever lies beyond it."""
+        leaves = [c for c in walk(root) if c.leaf]
+        deps = "".join(f'{c.crate} = {{ path = "{rel(sysdir, c.dir)}" }}\n' for c in leaves)
+        write(sysdir / "Cargo.toml", GEN_TOML + f'[package]\nname = "{pkg}"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies]\nshared = {{ path = "{rel(sysdir, shared)}" }}\n{deps}')
 
-    idx = {c.path: i for i, c in enumerate(leaves)}
-    # A caller token names the place a reply must return to: a leaf's reply port, or one of the root's.
-    tokens = {}
-    def token(comp, port): return tokens.setdefault((comp.path, port), len(tokens) + 1)
-    def variant(enum, port, spec, bind): return f"{enum}::{camel(port)}" + (f"({bind})" if spec["type"] else "")
-    def sends(src_label, comp, port, spec, indent, who=None):
-        """Code that passes value `v` from (comp, port) to everything it is wired to.
-        `who`: the name of a caller token in scope, when this is the reply of a port with several callers."""
-        lines = []
-        for kind, owner, p in resolve(root, dests, comp, port):
-            dst = f"{owner.label}.{p}" if kind == "leaf" else f"(outside).{p}"
-            tgt = owner.ports[p]
-            body = [f'self.trace.push(format!("{src_label} -> {dst}: {{:?}}", v));' if spec["type"] else f'self.trace.push(String::from("{src_label} -> {dst}"));']
-            payload = "v.clone()" if spec["type"] else ""
-            if tgt["many"] and tgt["of"] == p:          # a request arriving at a port with several callers: say who is asking
-                back = token(comp, comp.ports[port]["of"] + "_reply")
-                payload = (f"{owner.crate}::Caller({back})" if kind == "leaf" else f"Caller({back})") + ", " + payload
-            if kind == "leaf": body.append(f"q.push_back(Task::L{idx[owner.path]}({variant(owner.crate + '::In', p, spec, payload)}));")
-            else: body.append(f"out.push({variant('RootOut', p, spec, payload)});")
-            if who:                                      # a reply: only the caller named by the token receives it
-                t = token(owner if kind == "leaf" else root, p)
-                lines.append(f"if {who}.0 == {t} {{")
-                lines += ["    " + x for x in body]
-                lines.append("}")
-            else: lines += body
-        return "".join(" " * indent + l + "\n" for l in lines) or " " * indent + "let _ = &v;\n" * bool(spec["type"])
-    def is_reply_of_many(spec, p): return spec["many"] and spec["of"] != p
+        idx = {c.path: i for i, c in enumerate(leaves)}
+        # A caller token names the place a reply must return to: a leaf's reply port, or one of the root's.
+        tokens = {}
+        def token(comp, port): return tokens.setdefault((comp.path, port), len(tokens) + 1)
+        def variant(enum, port, spec, bind): return f"{enum}::{camel(port)}" + (f"({bind})" if spec["type"] else "")
+        def sends(src_label, comp, port, spec, indent, who=None):
+            """Code that passes value `v` from (comp, port) to everything it is wired to.
+            `who`: the name of a caller token in scope, when this is the reply of a port with several callers."""
+            lines = []
+            for kind, owner, p in resolve(root, dests, comp, port):
+                dst = f"{owner.label}.{p}" if kind == "leaf" else f"(outside).{p}"
+                tgt = owner.ports[p]
+                body = [f'self.trace.push(format!("{src_label} -> {dst}: {{:?}}", v));' if spec["type"] else f'self.trace.push(String::from("{src_label} -> {dst}"));']
+                payload = "v.clone()" if spec["type"] else ""
+                if tgt["many"] and tgt["of"] == p:          # a request arriving at a port with several callers: say who is asking
+                    back = token(comp, comp.ports[port]["of"] + "_reply")
+                    payload = (f"{owner.crate}::Caller({back})" if kind == "leaf" else f"Caller({back})") + ", " + payload
+                if kind == "leaf": body.append(f"q.push_back(Task::L{idx[owner.path]}({variant(owner.crate + '::In', p, spec, payload)}));")
+                else: body.append(f"out.push({variant('RootOut', p, spec, payload)});")
+                if who:                                      # a reply: only the caller named by the token receives it
+                    t = token(owner if kind == "leaf" else root, p)
+                    lines.append(f"if {who}.0 == {t} {{")
+                    lines += ["    " + x for x in body]
+                    lines.append("}")
+                else: lines += body
+            return "".join(" " * indent + l + "\n" for l in lines) or " " * indent + "let _ = &v;\n" * bool(spec["type"])
+        def is_reply_of_many(spec, p): return spec["many"] and spec["of"] != p
 
-    L = [GEN.replace("component.toml", "the component manifests"), "//! The whole system as one deterministic function: deliver a message, get the replies.\n\nuse std::collections::VecDeque;\n\n"]
-    if any(s["many"] for s in root.ports.values()):
-        L.append("/// Says which part inside sent a request out. Hand it back unchanged with the reply.\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]\npub struct Caller(pub u32);\n\n")
-    def enum(name, d):
-        vs = [f"    {camel(p)}" + (f"({'Caller, ' * (s['many'] and root.decl[s['of']]['dir'] == 'requires')}shared::{s['type']})" if s["type"] else "") + ",\n" for p, s in root.ports.items() if s["dir"] == d]
-        return f"#[derive(Debug, Clone)]\npub enum {name} {{\n{''.join(vs)}}}\n\n"
-    L += [enum("RootIn", "in"), enum("RootOut", "out")]
-    L.append("enum Task {\n" + "".join(f"    L{i}({c.crate}::In),\n" for i, c in enumerate(leaves)) + "}\n\n")
-    refs = [r for r in (cfg.get("reference") or {}) if any(r in c.reads for c in leaves)]
-    L.append("/// Holds every component's state value between messages.\n" + "#[derive(Default)]\n" * (not refs) + "pub struct System {\n" + "".join(f"    s{i}: {c.crate}::State, // {c.label}\n" for i, c in enumerate(leaves))
-             + "".join(f"    /// Reference data: lent, read-only, to the parts that read it.\n    r_{r}: Box<dyn shared::{camel(r)}>,\n" for r in refs) + "    /// Every message delivered so far, in order.\n    pub trace: Vec<String>,\n}\n\n")
-    new = ("    pub fn new() -> Self { Self::default() }" if not refs else
-           "    /// The reference data is supplied from outside, once, and never changes.\n    pub fn new(" + ", ".join(f"{r}: Box<dyn shared::{camel(r)}>" for r in refs) + ") -> Self {\n        Self { "
-           + "".join(f"s{i}: Default::default(), " for i in range(len(leaves))) + "".join(f"r_{r}: {r}, " for r in refs) + "trace: Vec::new() }\n    }")
-    L.append("impl System {\n" + new + "\n\n    pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {\n        let mut q: VecDeque<Task> = VecDeque::new();\n        let mut out: Vec<RootOut> = Vec::new();\n        let mut budget: u32 = " + str(cfg.get("max_deliveries", 100000)) + ";\n        match msg {\n")
-    for p, s in root.ports.items():
-        if s["dir"] != "in": continue
-        many_reply = is_reply_of_many(s, p) and root.decl[s["of"]]["dir"] == "requires"
-        bind = ("who, v" if many_reply else "v")
-        L.append(f"            {variant('RootIn', p, s, bind)} => {{\n" + sends(f"(outside).{p}", root, p, s, 16, "who" if many_reply else None) + "            }\n")
-    L.append("        }\n        while let Some(task) = q.pop_front() {\n            budget = budget.checked_sub(1).expect(\"message loop: delivery budget exhausted\");\n            match task {\n")
-    for i, c in enumerate(leaves):
-        L.append(f"                Task::L{i}(m) => {{\n                    let state = std::mem::take(&mut self.s{i});\n                    let (state, outs): ({c.crate}::State, Vec<{c.crate}::Out>) = {c.crate}::step(state, m{"".join(f", &*self.r_{r}" for r in c.reads)});\n                    self.s{i} = state;\n                    for o in outs {{\n                        match o {{\n")
-        for p, s in c.ports.items():
-            if s["dir"] != "out": continue
-            many_reply = is_reply_of_many(s, p)
-            L.append(f"                            {variant(c.crate + '::Out', p, s, 'who, v' if many_reply else 'v')} => {{\n" + sends(f"{c.label}.{p}", c, p, s, 32, "who" if many_reply else None) + "                            }\n")
-        L.append("                        }\n                    }\n                }\n")
-    L.append("            }\n        }\n        out\n    }\n}\n")
-    write(sysdir / "src" / "lib.rs", "".join(L))
+        L = [GEN.replace("component.toml", "the component manifests"), "//! The whole system as one deterministic function: deliver a message, get the replies.\n\nuse std::collections::VecDeque;\n\n"]
+        if any(s["many"] for s in root.ports.values()):
+            L.append("/// Says which part inside sent a request out. Hand it back unchanged with the reply.\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]\npub struct Caller(pub u32);\n\n")
+        def enum(name, d):
+            vs = [f"    {camel(p)}" + (f"({'Caller, ' * (s['many'] and root.decl[s['of']]['dir'] == 'requires')}shared::{s['type']})" if s["type"] else "") + ",\n" for p, s in root.ports.items() if s["dir"] == d]
+            return f"#[derive(Debug, Clone)]\npub enum {name} {{\n{''.join(vs)}}}\n\n"
+        L += [enum("RootIn", "in"), enum("RootOut", "out")]
+        L.append("enum Task {\n" + "".join(f"    L{i}({c.crate}::In),\n" for i, c in enumerate(leaves)) + "}\n\n")
+        refs = [r for r in (cfg.get("reference") or {}) if any(r in c.reads for c in leaves)]
+        L.append("/// Holds every component's state value between messages.\n" + "#[derive(Default)]\n" * (not refs) + "pub struct System {\n" + "".join(f"    s{i}: {c.crate}::State, // {c.label}\n" for i, c in enumerate(leaves))
+                 + "".join(f"    /// Reference data: lent, read-only, to the parts that read it.\n    r_{r}: Box<dyn shared::{camel(r)}>,\n" for r in refs) + "    /// Every message delivered so far, in order.\n    pub trace: Vec<String>,\n}\n\n")
+        new = ("    pub fn new() -> Self { Self::default() }" if not refs else
+               "    /// The reference data is supplied from outside, once, and never changes.\n    pub fn new(" + ", ".join(f"{r}: Box<dyn shared::{camel(r)}>" for r in refs) + ") -> Self {\n        Self { "
+               + "".join(f"s{i}: Default::default(), " for i in range(len(leaves))) + "".join(f"r_{r}: {r}, " for r in refs) + "trace: Vec::new() }\n    }")
+        L.append("impl System {\n" + new + "\n\n    pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {\n        let mut q: VecDeque<Task> = VecDeque::new();\n        let mut out: Vec<RootOut> = Vec::new();\n        let mut budget: u32 = " + str(cfg.get("max_deliveries", 100000)) + ";\n        match msg {\n")
+        for p, s in root.ports.items():
+            if s["dir"] != "in": continue
+            many_reply = is_reply_of_many(s, p) and root.decl[s["of"]]["dir"] == "requires"
+            bind = ("who, v" if many_reply else "v")
+            L.append(f"            {variant('RootIn', p, s, bind)} => {{\n" + sends(f"(outside).{p}", root, p, s, 16, "who" if many_reply else None) + "            }\n")
+        L.append("        }\n        while let Some(task) = q.pop_front() {\n            budget = budget.checked_sub(1).expect(\"message loop: delivery budget exhausted\");\n            match task {\n")
+        for i, c in enumerate(leaves):
+            L.append(f"                Task::L{i}(m) => {{\n                    let state = std::mem::take(&mut self.s{i});\n                    let (state, outs): ({c.crate}::State, Vec<{c.crate}::Out>) = {c.crate}::step(state, m{"".join(f", &*self.r_{r}" for r in c.reads)});\n                    self.s{i} = state;\n                    for o in outs {{\n                        match o {{\n")
+            for p, s in c.ports.items():
+                if s["dir"] != "out": continue
+                many_reply = is_reply_of_many(s, p)
+                L.append(f"                            {variant(c.crate + '::Out', p, s, 'who, v' if many_reply else 'v')} => {{\n" + sends(f"{c.label}.{p}", c, p, s, 32, "who" if many_reply else None) + "                            }\n")
+            L.append("                        }\n                    }\n                }\n")
+        L.append("            }\n        }\n        out\n    }\n}\n")
+        write(sysdir / "src" / "lib.rs", "".join(L))
 
-    members = ["shared", "generated/system"] + [rel(system, c.dir) for c in leaves] + [m for m in cfg.get("extra_members", []) if (system / m).exists()]
+    emit(root, system / "generated" / "system", "system")
+    groups = []
+    for g in cfg.get("groups", []):
+        top = next((c for c in walk(root) if "/".join(c.path) == g and not c.leaf), None)
+        if top is None: print(f"warning  pow.toml: groups: '{g}' is not a parent in this system; skipped"); continue
+        gdir = system / "generated" / "groups" / "__".join(top.path)
+        emit(top, gdir, "g_" + "__".join(top.path))
+        groups.append(rel(system, gdir))
+
+    members = ["shared", "generated/system"] + groups + [rel(system, c.dir) for c in leaves] + [m for m in cfg.get("extra_members", []) if (system / m).exists()]
     write(system / "Cargo.toml", GEN_TOML + '[workspace]\nresolver = "3"\nmembers = [\n' + "".join(f'    "{m}",\n' for m in members) + "]\n")
 
 

@@ -186,6 +186,16 @@ pub fn step(state: State, msg: In, library: &dyn shared::Library) -> (State, Vec
 - The real thing behind the trait is supplied from outside when the system is made (`System::new(library)`). In a contract test, write a small stand-in that implements the trait.
 - Keep a leaf's own rules in the leaf. The trait is for finding things; who may see what was found, what is kept and what is refused belong to the part.
 
+## Testing a group on its own
+
+A parent can be run as if it were the whole system. List it in `pow.toml`:
+
+```toml
+groups = ["conversations/saved"]
+```
+
+The tool then writes a crate `generated/groups/<path>` (named `g_` plus the path joined by double underscores) with the group's own border as `RootIn` and `RootOut`. A test in `acceptance/tests/` drives it and plays everything beyond that border. Use this to check that the parts of a group work together through their real wiring before the rest of the system exists. Nothing is wired by hand in such a test: if the wiring is wrong, the test shows it.
+
 ## Explanations for the reader
 
 The person reading the diagram does not read code. Everything they see when they hover or click comes from text you write, so the checker requires all of it. Write for someone who knows the product but not software: plain words, full sentences, no type names or jargon unless the glossary explains them.

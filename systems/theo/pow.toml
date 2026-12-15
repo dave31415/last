@@ -1,6 +1,9 @@
 name = "Theo (top-level sketch)"
 max_children = 6
 max_ports = 8
+extra_members = ["acceptance"]
+# Groups that can be run on their own, as if each were the whole system, for tests in acceptance/.
+groups = ["conversations/saved", "conversations/answering", "conversations"]
 
 [reference]
 library = "The collection of Bibles, confessions, theology books, commentaries and sermons, with its search index. It is built beforehand by a separate program. Theo reads it and never changes it."

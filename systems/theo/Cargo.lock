@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "acceptance"
+version = "0.0.0"
+dependencies = [
+ "g_conversations",
+ "g_conversations__answering",
+ "g_conversations__saved",
+ "shared",
+ "system",
+]
+
+[[package]]
 name = "c_bible_reader__book_introductions"
 version = "0.0.0"
 dependencies = [
@@ -139,6 +150,44 @@ dependencies = [
 name = "c_readers"
 version = "0.0.0"
 dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "g_conversations"
+version = "0.0.0"
+dependencies = [
+ "c_conversations__answering__chats",
+ "c_conversations__answering__delivery",
+ "c_conversations__answering__directing",
+ "c_conversations__answering__questions",
+ "c_conversations__feedback",
+ "c_conversations__public_links",
+ "c_conversations__saved__export",
+ "c_conversations__saved__record",
+ "c_conversations__saved__search",
+ "c_conversations__short_versions",
+ "shared",
+]
+
+[[package]]
+name = "g_conversations__answering"
+version = "0.0.0"
+dependencies = [
+ "c_conversations__answering__chats",
+ "c_conversations__answering__delivery",
+ "c_conversations__answering__directing",
+ "c_conversations__answering__questions",
+ "shared",
+]
+
+[[package]]
+name = "g_conversations__saved"
+version = "0.0.0"
+dependencies = [
+ "c_conversations__saved__export",
+ "c_conversations__saved__record",
+ "c_conversations__saved__search",
  "shared",
 ]
 

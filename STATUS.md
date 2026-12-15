@@ -255,6 +255,24 @@ Left out on purpose: the feedback triage file for developers, the owner's "needs
 
 The decision inside this, for David to judge: **the index and the code that queries it are outside the system, behind the trait.** Searching by meaning, finding what is written on a passage and reading a reference forgivingly are about 3,000 lines in the original. Here they are lookups in fixed data, so by the model's own rule they are not parts and have no wires. The consequence is that `browsing`'s four parts will be thin: mostly "ask the library, apply the copyright rule, reply". The diagram will then say truthfully that browsing is the library speaking, but a large body of code sits where the diagram does not look. The people, places and events records are loose (ready-made text) for now.
 
+### The written parts verified together (2026-12-14)
+
+David asked that the nine parts be shown to work together before more are written. Done, in this order:
+
+1. **The tool can run one group on its own.** `groups = [...]` in `pow.toml` makes a crate per listed parent, with that parent's border as the outside. Tests in `acceptance/tests/` drive it and play whatever lies beyond. Until now only single leaves and the whole system could be run.
+2. **`saved` as a group**: 8 tests through its real wiring, all passing on the first run.
+3. **`directing` written** (by the coordinator, alone): 191 lines plus 193 of pure text helpers (plain labels for lookups, which passages were read, linking sources), 11 tests. It ends every answer exactly once, including one a second question would otherwise overwrite; it shows a restoring question only as a note; and it tells the reader when a restore is stopped or fails. Those were the duties the other agents had put on it.
+4. **`answering` as a group**: 8 tests. A question goes from the browser through the allowance, to the agent, back as numbered pieces, out to be kept, and is counted once. Also: refusal by readers, privacy of a chat and its pieces, answers at once, stop, a fresh answer with its restoring steps, continue and let go, and idle sleep.
+5. **`conversations` as a group**: 7 tests. An answer asked in a chat is then listed, opened, searched and exported from saved; go deeper is folded in; a saved conversation is continued; delete waits for the answer and has the agent forget; a short version is written, counted and kept; a fresh answer saves the new conversation whole.
+
+Totals: 88 tests pass (65 on single parts, 23 on groups). The self-test is 35 of 35.
+
+What this found: nothing wrong in the parts. Every group test passed as soon as it compiled; the one failure was a wrong expectation in a test. The two fixes made earlier from reading the agents' reports (the `step` field, and the gap during a fresh answer) are both exercised here and hold.
+
+What it does not cover: `public_links` (a stub; the group tests go round it), anything that reads the library for real (the tests use an empty library, except `directing`'s own), `readers` (played by the test), and the adapters outside (agent, small model).
+
+`directing` is over the size aim, like `export` and `search`, and for the same reason: text handling. Three parts now carry about 700 lines of pure text functions between them. They belong in the shared crate or in a split.
+
 ### `readers` implemented (`systems/readers`)
 
 `pow.py check systems/readers` passes. 57 tests pass, 9 of them end-to-end. 39 contract clauses, each with a test.
