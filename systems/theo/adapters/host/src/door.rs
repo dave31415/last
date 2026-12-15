@@ -423,7 +423,7 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             let marks: Vec<String> = words.split_whitespace().map(|w| w.trim_matches('"').to_string()).filter(|w| !w.is_empty()).collect();
             match other(theo, |id, now| RootIn::SearchRequests(SearchRequest { id, now, reader, words, questions_only, from, to }))? {
                 Answer::Saved(SavedAnswer::Found(found)) => Ok(ok(json!(found.iter().map(|m| json!({
-                    "name": m.conversation, "title": m.title, "date": day(m.started), "turn": m.turn, "question": m.question, "snippet": m.snippet.replace(['\u{2}', '\u{3}'], ""), "marks": marks,
+                    "name": m.conversation, "title": m.title, "date": day(m.started), "turn": m.turn, "question": m.question, "snippet": m.snippet, "marks": marks,
                 })).collect::<Vec<_>>()))),
                 _ => Err(wrong()),
             }
