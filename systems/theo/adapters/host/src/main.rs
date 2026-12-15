@@ -12,6 +12,7 @@ mod core;
 mod outside;
 mod st;
 mod door;
+mod door_admin;
 mod door_library;
 mod http;
 mod own_page;

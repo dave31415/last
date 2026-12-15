@@ -25,7 +25,8 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
    - **An honesty flag.** For a map and a timeline the `reading` part now does little but drop blank names, refuse an empty request and pass the library's answer on: Scripture's own facts carry no marks, so there is nothing to withhold. That is the "passes a lookup straight through" pattern section 6 warns of. It is truthful (browsing is the library speaking) but the part's contract says little about these two.
 5. **Done 2026-12-15: storage.** David agreed to it ("yes, start on storage"), in its simplest form: each part's state saved whole. See "Storage" below.
 6. **Done 2026-12-15, in a first form: the web layer, with one real question end to end.** David asked for it ("Let's finish the web layer and then have a look at the whole thing"). See "The web layer" below.
-7. Next, at David's word: look at the whole thing and see what needs to be improved about the approach. The findings so far are gathered under "For the review of the approach" below.
+7. **Under way 2026-12-15: finishing the rewrite** (David: "I'd like to finish the rewrite"; the review of the approach waits). The order agreed: (a) the original's addresses, so that its front end runs on the new Theo: **done in a first form, see "The original's addresses" below**; (b) bring the real data across from the original's database; (c) bring the agent up to the original's instructions and lookups; (d) loose ends, then go live. He also asked to try it on this server when ready.
+8. Later, at David's word: look at the whole thing and see what needs to be improved about the approach. The findings so far are gathered under "For the review of the approach" below.
 
 **The web layer (2026-12-15).** `systems/theo/adapters/host`, crate `theo_host`, program `theo`. `README.md` says how to run it. Four files:
 - `core.rs`: the one thread where Theo runs. Messages are delivered one at a time in the order they arrive; after each the store keeps what changed; only then does anything go out. If keeping fails the program stops.
@@ -40,8 +41,7 @@ What was done for real, against the real library and the real models, on 2026-12
 - An automated test (`host/tests/door.rs`) does the same through the real program, the real library and a real state file, with a stand-in for the Claude program, so no model is called. 1 passes.
 
 What this first form is not:
-- **Not the original's door.** 14 addresses, not the original's whole set: no invitations or sign-up, no preferences, no usage limits or costs pages, no public links, no export, no feedback, no study aids, no names, maps or library search. Each is a route to add in `web.rs`; the parts behind them exist and are tested.
-- **Not the original's front end.** `page.html` is mine and plain. **Nobody has looked at it in a browser**: it was exercised only by asking its addresses directly. The original's pages expect the original's addresses.
+- **Not the original's door or front end**: true of the first form; replaced the same day, see "The original's addresses" below.
 - **Not the original's agent.** The standing orders in `st.rs` are a short text of mine, not the original's study instructions and skills. Seven lookups, by words only (no search by meaning, no topics).
 - **This machine only** (`127.0.0.1`), plain HTTP, no limit on sign-in attempts.
 
@@ -51,7 +51,7 @@ What this first form is not:
 - **Ordering lives in the host and was easy there.** Sign-in is two messages (check the password, begin a session); the web thread sends the second when the first replies. No part needed to know.
 - **Waiting is invisible in the diagram.** A request for a shorter version does not reply until a model has written; a question replies at once and its answer comes as pieces. Nothing a reader of the diagram sees tells the two apart, and the host has to know (its patience, its threads).
 - **A part reads another program's wording.** `directing` describes lookups by parsing the agent's command text. The agent's tool therefore had to copy the original's command line. That is a wire the diagram does not show.
-- **A gap in a contract showed only from a browser.** A chat's pieces are numbered afresh for each answer, and until the new answer's first piece is made, asking for pieces gives the earlier answer again. The page works round it by comparing text. A run number on each piece would close it; the part's contract does not mention it.
+- **A gap in a contract showed only from a browser.** A chat's pieces are numbered afresh for each answer, and until the new answer's first piece is made, asking for pieces gives the earlier answer again. The page worked round it by comparing text. **Closed 2026-12-15**: every piece now carries the number of its answer, with a clause and a test in `delivery`'s contract.
 - **Adapters are most of the new code and none of the diagram.** Library, store and host are about 3,100 lines of ordinary Rust against 25 parts a person can read. The comparison in `figures/` should count them.
 - **What held:** no part changed to gain storage or a web door (only `stored!` lines); the first real question worked on the first try after the host compiled; a restart mid-conversation lost nothing.
 
@@ -121,6 +121,41 @@ Things noticed in the real data, for step 4:
 **How David works.** He reads the diagram (`systems/theo/generated/view.html`; click a box to open it) and plain text, not code. Ask before every commit and push; each yes covers that round only. Ask before spawning agents. He runs `caffeinate -s`, which only holds on mains power; the machine slept once mid-run.
 
 Sections 9 to 11 below were written on 2026-12-13 and are out of date where they conflict with this section or with section 6.
+
+### The original's addresses (2026-12-15)
+
+The host's door now answers at the original Theo's addresses, in the shapes its pages read, so the original front end (its built `web/dist`, served with `--web`) runs on the new Theo. My own page and addresses are gone, except a small page for making the owner's account in a new Theo (`/api/setup`, which the original does not have: its owner is made from the command line). The door is `host/src/door.rs` (sign-in, chats, saved conversations), `door_library.rs` (library, Bible, study aids, feedback, costs), `door_admin.rs` (the owner's pages) and `http.rs` (requests, files, streams).
+
+**Nobody has looked at the pages in a browser.** Every address below was called directly and its JSON compared by eye with the types in the original's `web/src/api.ts`. A page may still fail on a shape I misread. This is the first thing to check.
+
+Checked: the host's test (real program, real library, stand-in for the AI) goes through setting up, sign-in, settings, two streamed answers in one chat, saved conversations, search of them, a shorter version, the library, a chapter, the owner's people and limits, a stop and start, deleting and signing out: 1 passes. By hand with the real AI: a question streamed in 62 pieces with six lookups, a follow-up, reconnecting part-way.
+
+Answered as the original does:
+- `/api/me`, `/api/login`, `/api/logout`, `PUT /api/prefs`, `/api/signup` (both), `/api/invitations` (make, look, accept).
+- `/api/sessions` and under it `messages`, `deeper`, `refresh`, `interrupt`, `events?after=`: answers streamed as lines, a blank line every 15 seconds, the stream ended in-band.
+- `/api/conversations` (list, one, delete, search), `/api/summarize`, `/api/export/{name}`.
+- `/api/shelves`, `/api/bible/books`, `/api/bible/outline`, `/api/bible`, `/api/bible/find`, `/api/search` for a reference and for the Bible.
+- `/api/feedback`, `/api/answer-feedback`, `/api/my-feedback`.
+- `/api/admin/people` (and changing one, and a new password), `/api/admin/settings`, `/api/admin/signup`, `/api/admin/events`.
+
+Answered roughly, because Theo's parts reply with plain lines (place, title, detail) where the pages expect more. Each needs a tighter reply type inside the diagram, not more code in the door:
+- `/api/library`: no year, tradition or word count for a work, and an author's many works are not gathered into one entry.
+- `/api/node/{id}`: no path to the passage, no neighbours; a whole work's outline has no word counts.
+- `/api/search` in the library: no author, year or path for a hit, and nothing to find the sentence on the page by.
+- `/api/glossary` and one term: no other names, groups or related terms, and no term is underlined in answers.
+- `/api/commentary`: no author or kind (everything is called a commentary). `/api/chapter-names`: no counts, no kinds of place.
+- `/api/summary`, `/api/explain`, `/api/intro`: the text arrives whole, not as it is written; a source is one line, not author, work and span.
+- `/api/costs`: totals only, no figure for each day. `/api/admin/attention`: counts people waiting only; what the owner has already seen is not kept. `/api/public/featured`, `/api/public/mine`: listed, without counts of questions or views.
+- A chat's settings under an answer show the setting's short name ("student"), not the Settings page's wording.
+- The session in `/api/conversations` is the conversation's own name.
+
+Not answered yet (the door says 501, "not in the new version yet"):
+- People, places and events: `/api/names`, `/api/people`, `/api/person/...`, `/api/places`, `/api/place/...`, `/api/events`, `/api/event/...`, `/api/cited`. The parts exist (`NamesOp`); the pages want much more than they give.
+- Public links: making one, taking one down, the preview, the page itself (`/pub/{key}`) and its pictures.
+- The owner's `/api/admin/costs`, `/api/admin/now`, `/api/admin/answers`, `/api/admin/feedback`, `/api/admin/public`, `/api/admin/seen` (accepted, changes nothing).
+- `/api/typical-times` answers with nothing.
+
+Also still true: the agent is not the original's (short instructions of mine, search by words only); this machine only, plain HTTP; the data is not the original's (no accounts or conversations brought across).
 
 ## 1. What this project is
 

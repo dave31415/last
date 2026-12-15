@@ -115,7 +115,7 @@ fn sign_in(theo: &Arc<Theo>, account: &Account) -> Out {
 }
 
 /// A chat's settings, in the words shown under each answer, from what the page sent with a new chat.
-fn settings_from(prefs: &Value) -> Settings {
+pub fn settings_from(prefs: &Value) -> Settings {
     let mut rows = Vec::new();
     for (label, key) in [("About you", "audience"), ("Background", "tradition"), ("Perspective", "lens"), ("Bible", "bible")] {
         if let Some(value) = prefs[key].as_str().filter(|v| !v.is_empty()) {
@@ -259,6 +259,8 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
     // ---- before anyone is signed in
     match path {
         ["health"] if get => return Ok(ok(json!({ "ok": true }))),
+        // The one page that is the host's own: making the owner's account in a new Theo.
+        ["setup"] if get => return Ok(Out::Text { body: crate::own_page::PAGE.to_string(), kind: "text/html; charset=utf-8" }),
         ["setup"] if post => {
             // A new Theo has no owner; the first person to arrive becomes it. Never twice.
             match people(theo, |id, now| RootIn::AccountRequests(AccountRequest { id, now, random: vec![], op: AccountOp::Owner }))? {
@@ -317,6 +319,15 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
                 _ => Err(wrong()),
             };
         }
+        // The front page, before signing in: the examples the owner chose, and the library as
+        // anyone may see it.
+        ["public", "featured"] if get => {
+            return match other(theo, |id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: LinkOp::Examples }))? {
+                Answer::Link(LinkAnswer::Links(links)) => Ok(ok(json!({ "pages": links.iter().map(|l| json!({ "key": l.key, "question": l.title, "questions": 1 })).collect::<Vec<_>>() }))),
+                _ => Err(wrong()),
+            };
+        }
+        ["library", "public"] if get => return crate::door_library::library(theo, &Reader { id: 0, owner: false }),
         _ => {}
     }
 
@@ -452,6 +463,7 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             }
         }
 
+        ["admin", rest @ ..] => crate::door_admin::answer(theo, asked, rest, &reader, get, post, put),
         _ => crate::door_library::answer(theo, asked, path, &account, reader, get, post, put, delete),
     }
 }

@@ -1,0 +1,19 @@
+# The new Theo as a service on the development server: starts with the server, starts again if
+# it stops. It listens on this machine only (127.0.0.1:8088); reach it from a laptop by
+# forwarding the port (deploy/README.md).
+[Unit]
+Description=Theo (the rewrite, from code/last)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/code/last
+# The Claude program, signed in as ubuntu, is how Theo reaches the AI models.
+Environment=HOME=/home/ubuntu
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/ubuntu/code/last/systems/theo/adapters/target/release/theo serve --data /home/ubuntu/code/last/data --state /home/ubuntu/code/last/state --web /home/ubuntu/code/theology/web/dist --listen 127.0.0.1:8088
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

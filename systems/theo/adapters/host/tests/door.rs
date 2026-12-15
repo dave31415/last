@@ -109,6 +109,9 @@ fn the_originals_addresses_carry_a_reader_from_setting_up_to_a_saved_answer_and_
     // Nothing is given to someone who has not signed in; the reason is where the pages look for it.
     assert_eq!(host.get("/api/me"), (401, json!({ "detail": "Please sign in." })));
     assert_eq!(host.get("/api/conversations").0, 401);
+    assert_eq!(host.get("/api/admin/people").0, 401);
+    // The front page's list of the library is for anyone.
+    assert_eq!(host.get("/api/library/public").0, 200);
 
     // The first person makes the owner's account and is signed in. Nobody can do that twice.
     let (status, me) = host.post("/api/setup", json!({ "username": "david", "name": "David Smith", "password": "correct horse battery" }));
@@ -148,6 +151,17 @@ fn the_originals_addresses_carry_a_reader_from_setting_up_to_a_saved_answer_and_
     // A shorter version comes from the small model (the stand-in); a passage and the shelves from the real library.
     assert_eq!(host.post("/api/summarize", json!({ "text": "Grace is unmerited favour, freely given.", "audience": "" })).1["text"], "Favour.");
     assert!(!host.get("/api/shelves").1.as_array().unwrap().is_empty());
+    assert!(!host.get("/api/library").1["shelves"].as_array().unwrap().is_empty());
+    let (_, chapter) = host.get("/api/bible?ref=John+3:16");
+    assert_eq!((&chapter["book"], &chapter["highlight"], &chapter["next"]), (&json!("John"), &json!([16]), &json!("John 4")));
+    assert_eq!(host.get("/api/search?q=John+3:16").1, json!({ "kind": "reference", "query": "John 3:16", "ref": "John 3:16" }));
+    assert_eq!(host.get("/api/node/no.such.place").0, 404);
+
+    // The owner's pages: everyone with an account, and the limits, which can be changed.
+    assert_eq!(host.get("/api/admin/people").1["people"].as_array().unwrap().len(), 1);
+    let (_, changed) = host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "daily_questions": 12, "max_active": 4 } })));
+    let value = |key: &str| changed["limits"].as_array().unwrap().iter().find(|l| l["key"] == key).unwrap()["value"].clone();
+    assert_eq!((value("daily_questions"), value("max_active")), (json!(12), json!(4)));
 
     // The front end's addresses that are not the door's get no JSON; an unknown door address says so.
     assert_eq!(host.get("/api/no-such-thing").0, 501);
