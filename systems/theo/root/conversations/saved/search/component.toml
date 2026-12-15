@@ -1,0 +1,19 @@
+purpose = "Finds a word or phrase in a reader's saved conversations and shows where: which question, with a few words around each match. The reader may search only the questions, or limit the search to conversations started between two dates."
+role = "A helper beside the record. It remembers nothing between searches; it asks the record for the reader's conversations each time."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "SearchRequest", reply = "Reply", about = "Find a word or phrase in a reader's own saved conversations" }
+turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires the record to give all of the searching reader's conversations" }
+
+[[contract]]
+text = "A search finds a word wherever it appears in the reader's own conversations: in a question, in any version of an answer, or in its sources."
+test = "search_covers_every_version"
+
+[[contract]]
+text = "A search of questions only finds nothing in the answers."
+test = "questions_only_skips_answers"
+
+[[contract]]
+text = "It asks the record only for the conversations of the reader who is searching."
+test = "asks_only_for_the_searcher"

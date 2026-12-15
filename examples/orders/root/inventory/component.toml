@@ -1,0 +1,17 @@
+purpose = "Keeps the count of each item in stock and sets stock aside for orders, all or nothing."
+role = "Answers the coordinator's question: can this order's stock be set aside?"
+leaf = true
+
+[ports]
+restock = { dir = "in", type = "Restock", about = "New stock arriving" }
+reserve = { dir = "provides", request = "Order", reply = "StockAnswer", about = "Sets stock aside for an order, or says what is missing" }
+
+[[contract]]
+text = "Stock is taken for a whole order or not at all."
+test = "all_or_nothing"
+[[contract]]
+text = "A count never goes below zero."
+test = "never_negative"
+[[contract]]
+text = "Every reserve request gets exactly one answer."
+test = "one_answer_per_request"

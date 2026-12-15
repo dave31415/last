@@ -1,0 +1,11 @@
+purpose = "Looking around the library without the AI: the works on each shelf, a passage for the side panel, a chapter of the Bible, what the library has on a passage, and search by meaning or exact words. It keeps recent searches."
+role = "Stands alone. It reads the library and answers; nothing else here depends on it and it depends on nothing here."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "BrowseRequest", reply = "Reply", about = "The shelves, a passage, a Bible chapter, what is written on a passage, a search" }
+
+[[contract]]
+text = "The text of a work still in copyright is shown only to the owner."
+test = "copyright_text_is_for_the_owner_only"

@@ -1,0 +1,126 @@
+purpose = "The chats. It takes a reader's question, directs the AI agent that researches and writes the answer, passes the answer to the browser as it arrives, and keeps the finished conversation. Around the saved conversations it offers searching, exporting, continuing, deleting, public links, short versions of answers, and readers' feedback."
+role = "The main thing readers come for. It depends on readers to know whether a question is allowed, and on the AI agent outside to answer it."
+children = ["answering", "saved", "public_links", "short_versions", "feedback"]
+
+[ports]
+chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
+ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
+missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
+chat_events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece" }
+allowance = { dir = "requires", request = "AllowanceRequest", reply = "AllowanceReply", about = "Requires readers to say whether this reader may ask, and to record the question and its cost" }
+agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent: begin a chat, here is a question, stop, sleep, forget a conversation" }
+agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works" }
+saved_requests = { dir = "provides", request = "SavedRequest", reply = "Reply", about = "List, open, continue or delete a reader's saved conversations" }
+search_requests = { dir = "provides", request = "SearchRequest", reply = "Reply", about = "Find a word or phrase in a reader's own saved conversations" }
+export_requests = { dir = "provides", request = "ExportRequest", reply = "Reply", about = "Make a document of one answer or a whole conversation, for the reader to download or print" }
+link_requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Make a public link, list or take down links, choose the front page's examples, and show a page to a visitor" }
+summary_requests = { dir = "provides", request = "SummaryRequest", reply = "Reply", about = "Shorten an answer into a brief summary" }
+summarizer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to shorten an answer" }
+summary_usage = { dir = "out", type = "UsageReport", about = "Reports each short version written: for whom, and what it cost" }
+feedback_requests = { dir = "provides", request = "FeedbackRequest", reply = "Reply", about = "Send a message or a note on an answer, see what you sent, and (the owner) review what everyone sent" }
+
+[bundles]
+asking = { ports = ["chat_requests", "ask_requests", "missed_requests", "chat_events"], about = "A chat as the reader's browser sees it: requests going in, and each answer coming back piece by piece" }
+saved = { ports = ["saved_requests", "search_requests", "export_requests"], about = "What a reader does with their saved conversations: look through them, search them, and take a copy away" }
+agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
+summary_writing = { ports = ["summarizer", "summary_usage"], about = "The paid work behind a short version: the request to the small AI model, and the report of what it cost" }
+
+[[wires]]
+from = "self.chat_requests"
+to = "answering.chat_requests"
+why = "Answering keeps the open chats, so opening one goes to it."
+
+[[wires]]
+from = "self.ask_requests"
+to = "answering.question_requests"
+why = "Answering runs the open chats, so every question asked in one goes to it."
+
+[[wires]]
+from = "self.missed_requests"
+to = "answering.missed_requests"
+why = "Answering has the pieces of each answer in progress, so a browser that lost some asks it for them."
+
+[[wires]]
+from = "answering.events"
+to = "self.chat_events"
+why = "The browser shows an answer while it is being written, so answering passes each piece on as it comes."
+
+[[wires]]
+from = "answering.allowance"
+to = "self.allowance"
+why = "Answering is the only part that spends a reader's questions, so it is the only part that asks readers whether one is allowed."
+
+[[wires]]
+from = "answering.agent_commands"
+to = "self.agent_commands"
+why = "Answering is the only part that directs the AI agent."
+
+[[wires]]
+from = "self.agent_events"
+to = "answering.agent_events"
+why = "Answering turns the agent's reports into what the reader sees."
+
+[[wires]]
+from = "self.saved_requests"
+to = "saved.requests"
+why = "Saved keeps the finished conversations, so every request about them goes to it."
+
+[[wires]]
+from = "self.search_requests"
+to = "saved.search_requests"
+why = "The words to be searched are the ones saved keeps."
+
+[[wires]]
+from = "self.export_requests"
+to = "saved.export_requests"
+why = "A document is made from a conversation saved keeps."
+
+[[wires]]
+from = "self.link_requests"
+to = "public_links.requests"
+why = "Public links keeps the published pages."
+
+[[wires]]
+from = "self.summary_requests"
+to = "short_versions.requests"
+why = "Short versions is the part that has answers shortened."
+
+[[wires]]
+from = "short_versions.summarizer"
+to = "self.summarizer"
+why = "The shortening itself is written by a small AI model outside."
+
+[[wires]]
+from = "short_versions.usage"
+to = "self.summary_usage"
+why = "Each short version costs something to write, and readers keeps the account of what Theo has cost."
+
+[[wires]]
+from = "self.feedback_requests"
+to = "feedback.requests"
+why = "Feedback keeps what readers have sent."
+
+[[wires]]
+from = "answering.finished"
+to = "saved.finished"
+why = "When an answer ends, answering hands the question and answer to saved, which keeps them. Answering itself remembers only the chats that are open."
+
+[[wires]]
+from = "saved.live_chats"
+to = "answering.saved_chats"
+why = "Two things about a saved conversation need the open chats. To continue one, saved first checks that it belongs to the reader and then asks answering to open a chat on it. To delete one, saved asks answering to let go of it, and answering refuses while an answer is being written in it."
+
+[[wires]]
+from = "public_links.turns"
+to = "saved.turns"
+why = "A public page is made only from what saved holds, never from text a browser sends. So public links asks saved for the questions and answers, and saved gives them only to the reader they belong to."
+
+[[wires]]
+from = "saved.removed"
+to = "public_links.removed"
+why = "When a conversation is deleted, the pages published from it must lose its words too, so saved tells public links."
+
+[[wires]]
+from = "short_versions.kept"
+to = "saved.short_versions"
+why = "A short version belongs with the answer it shortens, so that it is still there when the conversation is opened again. Saved keeps it, and drops it when the conversation is deleted."

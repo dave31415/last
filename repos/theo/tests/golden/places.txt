@@ -1,0 +1,5 @@
+$ st places Luke 24
+exit status: 0
+- `emmaus` Emmaus (settlement) — possible at Qalunya (31.793, 35.164) · v. 24:13, 24:28, 24:35
+
+Places: OpenBible.info (CC BY 4.0)

@@ -1,0 +1,12 @@
+$ st read spurgeon_mtp.v3.s159 -m 200
+exit status: 0
+# Vol. 3 › No. 159. The True Christian’s Blessedness (Romans 8:28)
+Cite as: Spurgeon, NPSP 3, No. 159, pdf p. 1  ·  file: data/books/sermons/spurgeon_mtp/01-v3/01-s159-the-true-christians-blessedness-romans-8-28.md#spurgeon_mtp.v3.s159
+
+*Delivered on Sabbath morning, October 18, 1857 by the Rev. C. H. Spurgeon at the Music Hall, Royal Surrey Gardens.*
+
+> “We know that all things work together for good to them that love God, to them who are the called according to his purpose.” — Romans 8:28
+
+[288 words in all — too long to show whole. Read a child:]
+- `spurgeon_mtp.v3.s159.i` I. WE have here the description of a true Christian and a declaration of that Christian’s blessedness (120w)
+- `spurgeon_mtp.v3.s159.ii` II. We shall take the words one by one and try to explain them (120w)

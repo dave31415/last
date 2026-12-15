@@ -1,0 +1,254 @@
+//! The whole of readers, driven from outside. The test plays the outside world: it stamps the time
+//! and random bytes on each request, and stands in for the password hasher.
+
+use shared::*;
+use system::{RootIn, RootOut, System};
+
+const GOOD: &str = "correct horse battery";
+const T: u64 = 1_000 * DAY;
+
+struct World {
+    sys: System,
+    now: u64,
+    last_id: u64,
+    seed: u8,
+    hasher_calls: u32,
+}
+
+impl World {
+    fn new() -> Self {
+        World { sys: System::new(), now: T, last_id: 0, seed: 0, hasher_calls: 0 }
+    }
+    fn id(&mut self) -> u64 {
+        self.last_id += 1;
+        self.last_id
+    }
+    fn random(&mut self) -> Vec<u8> {
+        self.seed = self.seed.wrapping_add(17);
+        (0..32u8).map(|i| i.wrapping_mul(31).wrapping_add(self.seed)).collect()
+    }
+    /// Delivers one request and returns its reply, answering the hasher along the way.
+    fn send(&mut self, id: u64, msg: RootIn) -> Result<Answer, String> {
+        let mut pending = self.sys.deliver(msg);
+        let mut replies = Vec::new();
+        while let Some(out) = pending.pop() {
+            match out {
+                RootOut::Hasher(req) => {
+                    self.hasher_calls += 1;
+                    let result = match req.op {
+                        HashOp::Hash { password } => HashResult::Hash(format!("hashed<{password}>")),
+                        HashOp::Verify { hash, password } => HashResult::Matches(hash == format!("hashed<{password}>")),
+                    };
+                    pending.extend(self.sys.deliver(RootIn::HasherReply(HasherAnswer { id: req.id, result })));
+                }
+                RootOut::AccountRequestsReply(r) | RootOut::SessionRequestsReply(r) | RootOut::JoiningRequestsReply(r) | RootOut::PreferenceRequestsReply(r)
+                | RootOut::SettingsRequestsReply(r) | RootOut::UsageRequestsReply(r) | RootOut::LogRequestsReply(r) => replies.push(r),
+            }
+        }
+        assert_eq!(replies.len(), 1, "every request gets exactly one reply");
+        assert_eq!(replies[0].id, id, "and the reply carries the request's number");
+        replies.remove(0).result
+    }
+    fn account(&mut self, op: AccountOp) -> Result<Answer, String> {
+        let (id, now, random) = (self.id(), self.now, self.random());
+        self.send(id, RootIn::AccountRequests(AccountRequest { id, now, random, op }))
+    }
+    fn session(&mut self, op: SessionOp) -> Result<Answer, String> {
+        let (id, now, random) = (self.id(), self.now, self.random());
+        self.send(id, RootIn::SessionRequests(SessionRequest { id, now, random, op }))
+    }
+    fn join(&mut self, op: JoinOp) -> Result<Answer, String> {
+        let (id, now, random) = (self.id(), self.now, self.random());
+        self.send(id, RootIn::JoiningRequests(JoinRequest { id, now, random, op }))
+    }
+    fn usage(&mut self, op: UsageOp) -> Result<Answer, String> {
+        let (id, now) = (self.id(), self.now);
+        self.send(id, RootIn::UsageRequests(UsageRequest { id, now, op }))
+    }
+    fn prefs(&mut self, op: PrefOp) -> Result<Answer, String> {
+        let (id, now) = (self.id(), self.now);
+        self.send(id, RootIn::PreferenceRequests(PreferenceRequest { id, now, op }))
+    }
+    fn log(&mut self, op: LogOp) -> Result<Answer, String> {
+        let (id, now) = (self.id(), self.now);
+        self.send(id, RootIn::LogRequests(LogRequest { id, now, op }))
+    }
+    fn site(&mut self, op: SiteOp) -> Result<Answer, String> {
+        let (id, now) = (self.id(), self.now);
+        self.send(id, RootIn::SettingsRequests(SiteRequest { id, now, op }))
+    }
+
+    // What the web pages would do, in terms of the above.
+    fn create(&mut self, username: &str, role: Role, status: Status) -> Account {
+        match self.account(AccountOp::Create { username: username.into(), name: "Some Person".into(), password: GOOD.into(), role, status }) {
+            Ok(Answer::Account(a)) => a,
+            other => panic!("{other:?}"),
+        }
+    }
+    /// Check the password, then start a session: the two steps the sign-in page takes.
+    fn sign_in(&mut self, username: &str, password: &str) -> Option<String> {
+        let Ok(Answer::MaybeAccount(Some(account))) = self.account(AccountOp::Authenticate { username: username.into(), password: password.into() }) else { return None };
+        match self.session(SessionOp::SignIn { user: account.id }) {
+            Ok(Answer::Text(token)) => Some(token),
+            other => panic!("{other:?}"),
+        }
+    }
+    fn whose(&mut self, token: &str) -> Option<Account> {
+        match self.session(SessionOp::UserFor { token: token.into() }) {
+            Ok(Answer::MaybeAccount(a)) => a,
+            other => panic!("{other:?}"),
+        }
+    }
+    fn allowance(&mut self, user: u64) -> Allowance {
+        match self.usage(UsageOp::Allowance { user }) {
+            Ok(Answer::Allowance(a)) => a,
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[test]
+fn an_invitation_becomes_an_account_that_can_sign_in() {
+    let mut w = World::new();
+    let Ok(Answer::Text(code)) = w.join(JoinOp::Invite { role: Role::Friend, note: "for Ann".into(), days: None }) else { panic!() };
+    let Ok(Answer::Account(ann)) = w.join(JoinOp::Accept { code: code.to_lowercase(), username: "ann".into(), name: "Ann  Lee".into(), password: GOOD.into() }) else { panic!() };
+    assert_eq!((ann.name.as_str(), ann.status, ann.role), ("Ann Lee", Status::Approved, Role::Friend));
+    assert_eq!(w.join(JoinOp::Invitation { code: code.clone() }), Ok(Answer::Invitation(None)), "the invitation is used up");
+    assert!(w.join(JoinOp::Accept { code, username: "bea".into(), name: "Bea".into(), password: GOOD.into() }).is_err());
+
+    assert_eq!(w.sign_in("ann", "wrong password"), None);
+    let token = w.sign_in("ann", GOOD).expect("signs in");
+    assert_eq!(w.whose(&token).map(|a| a.username), Some("ann".into()));
+    // Usage learned of the new account without being asked to look it up.
+    assert_eq!(w.allowance(ann.id), Allowance { kind: AllowanceKind::Daily, used: 0, limit: Some(10) });
+}
+
+#[test]
+fn an_accept_that_fails_leaves_the_invitation_usable() {
+    let mut w = World::new();
+    w.create("ann", Role::Friend, Status::Approved);
+    let Ok(Answer::Text(code)) = w.join(JoinOp::Invite { role: Role::Friend, note: String::new(), days: None }) else { panic!() };
+    let taken = w.join(JoinOp::Accept { code: code.clone(), username: "ann".into(), name: "Other Ann".into(), password: GOOD.into() });
+    assert_eq!(taken, Err("That username is taken.".into()));
+    let weak = w.join(JoinOp::Accept { code: code.clone(), username: "bea".into(), name: "Bea".into(), password: "password12345".into() });
+    assert_eq!(weak, Err(TOO_EASY.into()));
+    assert!(matches!(w.join(JoinOp::Invitation { code: code.clone() }), Ok(Answer::Invitation(Some(_)))));
+    assert!(w.join(JoinOp::Accept { code, username: "bea".into(), name: "Bea".into(), password: GOOD.into() }).is_ok());
+}
+
+#[test]
+fn a_new_password_signs_out_every_device() {
+    let mut w = World::new();
+    w.create("ann", Role::Friend, Status::Approved);
+    w.create("bea", Role::Friend, Status::Approved);
+    let phone = w.sign_in("ann", GOOD).unwrap();
+    let laptop = w.sign_in("ann", GOOD).unwrap();
+    let other = w.sign_in("bea", GOOD).unwrap();
+    assert_eq!(w.account(AccountOp::SetPassword { username: "ann".into(), password: "another fine phrase".into() }), Ok(Answer::Done));
+    assert!(w.whose(&phone).is_none() && w.whose(&laptop).is_none(), "both of Ann's devices are signed out");
+    assert!(w.whose(&other).is_some(), "Bea is not");
+    assert_eq!(w.sign_in("ann", GOOD), None, "the old password no longer works");
+    assert!(w.sign_in("ann", "another fine phrase").is_some());
+}
+
+#[test]
+fn a_disabled_account_is_signed_out_and_cannot_sign_in() {
+    let mut w = World::new();
+    w.create("ann", Role::Friend, Status::Approved);
+    let token = w.sign_in("ann", GOOD).unwrap();
+    assert_eq!(w.account(AccountOp::SetDisabled { username: "ann".into(), disabled: true }), Ok(Answer::Done));
+    assert!(w.whose(&token).is_none());
+    assert_eq!(w.sign_in("ann", GOOD), None);
+    w.account(AccountOp::SetDisabled { username: "ann".into(), disabled: false }).unwrap();
+    assert!(w.whose(&token).is_none(), "enabling the account again does not bring old sign-ins back");
+    assert!(w.sign_in("ann", GOOD).is_some());
+}
+
+#[test]
+fn sign_up_gives_a_trial_and_approval_starts_the_daily_allowance() {
+    let mut w = World::new();
+    w.create("dave", Role::Owner, Status::Approved);
+    w.join(JoinOp::SetQuestion { question: String::new(), answer: "Main Street".into() }).unwrap();
+    w.usage(UsageOp::SetLimits(vec![("trial_questions".into(), 2), ("daily_questions".into(), 5)])).unwrap();
+    let Ok(Answer::Account(bea)) = w.join(JoinOp::SignUp { email: "Bea@Example.org".into(), name: "Bea".into(), password: GOOD.into(), answer: "99 main st".into() }) else { panic!() };
+    assert_eq!((bea.username.as_str(), bea.status), ("bea@example.org", Status::Trial));
+    assert_eq!(w.join(JoinOp::SignUp { email: "bea@example.org".into(), name: "Bea".into(), password: GOOD.into(), answer: "main".into() }), Err("There's already an account with that email address. Sign in instead.".into()));
+
+    for _ in 0..2 {
+        w.usage(UsageOp::UseQuestion { user: bea.id, kind: "answer".into() }).unwrap();
+    }
+    assert_eq!(w.allowance(bea.id), Allowance { kind: AllowanceKind::Trial, used: 2, limit: Some(2) });
+    let Ok(Answer::People(people)) = w.usage(UsageOp::People) else { panic!() };
+    assert_eq!(people.iter().filter(|p| p.waiting).map(|p| p.account.username.as_str()).collect::<Vec<_>>(), ["bea@example.org"], "she is shown as waiting for the owner");
+
+    w.now += 60;
+    w.account(AccountOp::SetStatus { user: bea.id, status: Status::Approved }).unwrap();
+    w.now += 60;
+    assert_eq!(w.allowance(bea.id), Allowance { kind: AllowanceKind::Daily, used: 0, limit: Some(5) }, "the free questions do not count against her first day");
+    w.account(AccountOp::SetLimit { user: bea.id, limit: Some(1) }).unwrap();
+    assert_eq!(w.allowance(bea.id).limit, Some(1), "her own limit replaces the default");
+    assert_eq!(w.allowance(1), Allowance { kind: AllowanceKind::None, used: 0, limit: None }, "the owner has no limit");
+}
+
+#[test]
+fn being_active_is_noticed_and_reaches_the_admin_list() {
+    let mut w = World::new();
+    let ann = w.create("ann", Role::Friend, Status::Approved);
+    w.create("bea", Role::Friend, Status::Approved);
+    let token = w.sign_in("ann", GOOD).unwrap();
+    w.now += 500;
+    assert!(w.whose(&token).is_some());
+    let Ok(Answer::Active(active)) = w.usage(UsageOp::RecentlyActive { hours: 24 }) else { panic!() };
+    assert_eq!(active.iter().map(|p| (p.account.id, p.account.last_seen)).collect::<Vec<_>>(), [(ann.id, Some(T + 500))], "only Ann was seen, and when");
+    let Ok(Answer::Accounts(all)) = w.account(AccountOp::Users) else { panic!() };
+    assert_eq!(all[0].last_seen, Some(T + 500));
+}
+
+#[test]
+fn settings_follow_the_reader_and_old_accounts_adopt_once() {
+    let mut w = World::new();
+    let old = w.create("old", Role::Friend, Status::Approved);
+    w.now += 100;
+    w.prefs(PrefOp::MarkMoved).unwrap();
+    w.now += 100;
+    let new = w.create("new", Role::Friend, Status::Approved);
+    assert_eq!(w.prefs(PrefOp::Adopts { user: old.id }), Ok(Answer::Flag(true)));
+    assert_eq!(w.prefs(PrefOp::Adopts { user: new.id }), Ok(Answer::Flag(false)));
+    w.prefs(PrefOp::Set { user: old.id, value: vec![Pref { key: "answer".into(), value: "{}".into() }, Pref { key: "theme".into(), value: "dark".into() }] }).unwrap();
+    assert_eq!(w.prefs(PrefOp::Get { user: old.id }), Ok(Answer::Prefs(Some(vec![Pref { key: "answer".into(), value: "{}".into() }]))));
+    assert_eq!(w.prefs(PrefOp::Adopts { user: old.id }), Ok(Answer::Flag(false)));
+}
+
+#[test]
+fn checking_a_password_always_costs_the_hasher_one_call() {
+    let mut w = World::new();
+    w.create("ann", Role::Friend, Status::Approved);
+    for (username, password) in [("ann", GOOD), ("ann", "wrong"), ("nobody", GOOD)] {
+        let before = w.hasher_calls;
+        w.account(AccountOp::Authenticate { username: username.into(), password: password.into() }).unwrap();
+        assert_eq!(w.hasher_calls - before, 1, "{username}");
+    }
+}
+
+/// The diagram says site and log each stand alone, and that only membership reaches usage.
+/// The trace of delivered messages shows the same thing.
+#[test]
+fn messages_travel_only_along_the_drawn_wires() {
+    let mut w = World::new();
+    w.create("ann", Role::Friend, Status::Approved);
+    let mark = w.sys.trace.len();
+    w.log(LogOp::Record { kind: EventKind::SignUp, address: "1.2.3.4".into(), who: "ann".into(), detail: String::new() }).unwrap();
+    w.site(SiteOp::SetLimits(vec![("max_active".into(), 9)])).unwrap();
+    let lines = &w.sys.trace[mark..];
+    assert_eq!(lines.len(), 4, "each request went to one part and its reply came straight back: {lines:#?}");
+    assert!(lines.iter().all(|l| l.contains("log.") || l.contains("site.")));
+
+    // Creating an account reaches joining's neighbours by announcement, and nothing reaches site or log.
+    let mark = w.sys.trace.len();
+    w.create("bea", Role::Friend, Status::Approved);
+    let lines = w.sys.trace[mark..].join("\n");
+    for expected in ["membership/accounts.account_events -> usage.account_events", "membership/accounts.account_events -> membership/sessions.account_events", "membership/accounts.account_events -> membership/preferences.account_events", "membership/accounts.hasher -> (outside).hasher"] {
+        assert!(lines.contains(expected), "missing {expected} in:\n{lines}");
+    }
+    assert!(!lines.contains("site.") && !lines.contains("log."), "{lines}");
+}

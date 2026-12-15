@@ -1,0 +1,136 @@
+════ theology/systematic/book/01-x2-preface.md
+# Preface {#book.x2}
+<!-- node {"level": "Book", "number": "", "title": "Preface", "pages": ["i", "i"], "kind": "front_matter"} -->
+
+Why I wrote it.[^1]
+
+[^1]: For my students.
+
+════ theology/systematic/book/02-b1-of-the-knowledge-of-god.md
+# Book 1. Of the Knowledge of God {#book.b1}
+<!-- node {"level": "Book", "number": "Book 1", "title": "Of the Knowledge of God", "pages": ["i", "9"]} -->
+
+<!-- p.1 -->
+
+**Book First. Of the Knowledge of God**
+
+An opening *word* before the chapters.
+
+## Chapter 1. The Connection {#book.b1.ch1}
+<!-- node {"level": "Chapter", "number": "Chapter 1", "title": "The Connection", "pages": ["1", "3"]} -->
+
+Our wisdom consists of two parts.[^1] They are joined by many ties.
+
+<!-- p.2 -->
+
+> Know thyself.
+>
+> And know God.
+
+- first
+- second *thing*
+
+**A Lesser Heading**
+
+Text <!-- p.3 --> across a page.[^2]
+
+[^1]: Calvin, Inst. 1.1.1.
+[^2]: A second note.
+
+### I. The First Point {#book.b1.ch1.n1}
+<!-- node {"level": "Section", "number": "I", "title": "The First Point", "pages": ["3", "3"]} -->
+
+Point one.
+
+### II. The second point {#book.b1.ch1.n2}
+<!-- node {"level": "Section", "number": "II", "title": "The second point", "pages": ["3", "3"]} -->
+
+Point two.
+
+### An unnumbered aside {#book.b1.ch1.x3}
+<!-- node {"level": "Section", "number": "", "title": "An unnumbered aside", "pages": ["3", "3"]} -->
+
+Aside.
+
+## Chapter 2. What it is to Know God {#book.b1.ch2}
+<!-- node {"level": "Chapter", "number": "Chapter 2", "title": "What it is to Know God", "pages": ["3", "3"]} -->
+
+Lead text of the chapter.
+
+### I. First Head {#book.b1.ch2.s1}
+<!-- node {"level": "Section", "number": "I", "title": "First Head", "pages": ["3", "3"]} -->
+
+Under the first head.[^1]
+
+[^1]: Note under a head.
+
+### II. Second Head {#book.b1.ch2.s2}
+<!-- node {"level": "Section", "number": "II", "title": "Second Head", "pages": ["3", "3"]} -->
+
+Under the second head.
+
+## Chapter 2. A repeated number {#book.b1.x3}
+<!-- node {"level": "Chapter", "number": "Chapter 2", "title": "A repeated number", "pages": ["3", "3"]} -->
+
+Same number again.
+
+## Chapter 4. Rightly Titled {#book.b1.ch4}
+<!-- node {"level": "Chapter", "number": "Chapter 4", "title": "Rightly Titled", "pages": ["3", "3"]} -->
+
+Retitled by its id.
+
+════ theology/systematic/book/03-l4-on-prayer.md
+# Lecture IV. On Prayer {#book.l4}
+<!-- node {"level": "Lecture", "number": "Lecture IV", "title": "On Prayer", "pages": ["9", "10"]} -->
+
+Inside a plain wrapper.
+
+<!-- p.10 -->
+
+Next page.
+
+════ theology/systematic/book/04-x5-first-things.md
+# first things {#book.x5}
+<!-- node {"level": "Book", "number": "", "title": "first things", "pages": ["10", "10"]} -->
+
+A bare ordinal word is not a number.
+
+════ theology/systematic/book/05-a.md
+# A {#book.a}
+<!-- node {"level": "Book", "number": "", "title": "A", "pages": ["10", "10"]} -->
+
+## Aaron {#book.a.aaron}
+<!-- node {"level": "Entry", "number": "", "title": "Aaron", "pages": ["10", "10"]} -->
+
+Brother of Moses.[^1]
+
+The first high priest.
+
+[^1]: Exod. 4:14.
+
+## Aaron {#book.a.aaron_2}
+<!-- node {"level": "Entry", "number": "", "title": "Aaron", "pages": ["10", "10"]} -->
+
+A second entry of the same name.
+
+## 1 Chronicles {#book.a.e1_chronicles}
+<!-- node {"level": "Entry", "number": "", "title": "1 Chronicles", "pages": ["10", "10"]} -->
+
+A book.
+
+════ theology/systematic/book/_book.yaml
+id: book
+author: An Author
+title: A Book
+year: 1850
+tradition: Reformed
+levels:
+- Book
+- Chapter
+- Section
+file_level: Top
+page_note: Print pages from CCEL page breaks.
+category: theology/systematic
+short: Book
+tags: []
+

@@ -1,0 +1,5 @@
+$ st bible-search love -k 3 -v kjv
+exit status: 0
+- Romans 9:13 (KJV): As it is written, Jacob have I loved, but Esau have I hated.
+- Romans 8:37 (KJV): Nay, in all these things we are more than conquerors through him that loved us.
+- Philippians 1:17 (KJV): But the other of love, knowing that I am set for the defence of the gospel.

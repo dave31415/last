@@ -1,0 +1,37 @@
+purpose = "Public links: a conversation up to one of its answers, published as a page that anyone with the link can read without signing in. Each page is a snapshot that never changes. The reader who made it, or the owner, can take it down, and the owner chooses which pages appear as examples on the front page. A visitor may also look at the maps, family trees and timelines a page names, and at nothing else in the library."
+role = "The only part that serves people who have not signed in. It gets a page's words from saved and from nowhere else."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Preview or make a public link, list or take down links, choose the front page's examples, and show a page to a visitor" }
+turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires saved to give the questions and answers to publish" }
+removed = { dir = "in", type = "ConversationRemoved", about = "News that a conversation was deleted, so its pages must be emptied" }
+
+[[contract]]
+text = "A page holds only words that saved gave, never words sent by a browser."
+test = "pages_come_only_from_saved"
+
+[[contract]]
+text = "A page never changes after it is made, except to be emptied or taken down."
+test = "pages_do_not_change"
+
+[[contract]]
+text = "When a conversation is deleted, every page made from it still opens but holds none of its words, and leaves the front page."
+test = "deleted_pages_are_emptied"
+
+[[contract]]
+text = "Only the reader who made a page, or the owner, can take it down."
+test = "only_maker_or_owner_takes_down"
+
+[[contract]]
+text = "A page shows no name or account."
+test = "pages_are_anonymous"
+
+[[contract]]
+text = "A reader who publishes the same answers twice gets the same link."
+test = "same_answers_same_link"
+
+[[contract]]
+text = "A visitor can look up only the places, people and events that the page's own pictures name."
+test = "visitors_see_only_what_the_page_names"

@@ -1,0 +1,7 @@
+[types]
+Label = "The name to put on a new document."
+NumberRequest = "A request for the next unused document number."
+Number = "A document number."
+TimeRequest = "A request for the current time."
+Time = "The current time, as a count of seconds."
+Document = "A finished document: its kind, its name, its number and when it was made."

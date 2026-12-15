@@ -1,0 +1,4 @@
+$ st event exodus
+exit status: 0
+No event 'exodus'. Did you mean:
+- `exodus-from-egypt` Exodus from Egypt — c. 1491 BC

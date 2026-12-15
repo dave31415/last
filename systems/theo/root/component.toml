@@ -1,0 +1,138 @@
+purpose = "Theo's back end: a web service through which invited readers ask questions of a theological library, read the Bible with study aids, and browse the books. This is a design sketch with no code. Conversations is drawn one level down; the other three boxes are placeholders for designs still to be made (readers is built separately)."
+children = ["readers", "conversations", "bible_reader", "browsing"]
+
+[ports]
+sign_in_requests = { dir = "provides", request = "SignInRequest", reply = "Reply", about = "Sign in or out, sign up, accept an invitation, and say whose a sign-in token is" }
+people_requests = { dir = "provides", request = "PeopleRequest", reply = "Reply", about = "A reader's own settings, and everything the owner manages: accounts, invitations, limits, the sign-in log and what Theo has cost" }
+chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
+ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
+missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
+saved_requests = { dir = "provides", request = "SavedRequest", reply = "Reply", about = "List, open, continue or delete a reader's saved conversations" }
+search_requests = { dir = "provides", request = "SearchRequest", reply = "Reply", about = "Find a word or phrase in a reader's own saved conversations" }
+export_requests = { dir = "provides", request = "ExportRequest", reply = "Reply", about = "Make a document of one answer or a whole conversation, for the reader to download or print" }
+link_requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Make a public link, list or take down links, choose the front page's examples, and show a page to a visitor" }
+summary_requests = { dir = "provides", request = "SummaryRequest", reply = "Reply", about = "Shorten an answer into a brief summary" }
+feedback_requests = { dir = "provides", request = "FeedbackRequest", reply = "Reply", about = "Send a message or a note on an answer, see what you sent, and (the owner) review what everyone sent" }
+chat_events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece, for the browser to show" }
+study_requests = { dir = "provides", request = "StudyRequest", reply = "Reply", about = "The Bible reader's study aids: find a passage from a description, summarize the commentaries on a chapter, explain a verse, introduce a book" }
+browse_requests = { dir = "provides", request = "BrowseRequest", reply = "Reply", about = "Look around the library: the shelves, a passage, a Bible chapter, a search" }
+hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
+agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent that researches and writes each answer: start, here is a question, stop" }
+agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: what it looked up, the words of its answer, and when it has finished" }
+summarizer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to shorten an answer into a brief summary" }
+writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to write a study aid from passages of the library" }
+
+[bundles]
+people = { ports = ["sign_in_requests", "people_requests"], about = "Everything about who the readers are and what they may do" }
+chat = { ports = ["chat_requests", "ask_requests", "missed_requests", "saved_requests", "search_requests", "export_requests", "link_requests", "summary_requests", "feedback_requests", "chat_events"], about = "Everything a browser does with the chats: asking, the saved conversations, public links, short versions and feedback going in, and each answer coming back piece by piece" }
+agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
+
+[[wires]]
+from = "self.sign_in_requests"
+to = "readers.sign_in_requests"
+why = "Readers is the part that knows who the people are, so signing in and joining go to it."
+
+[[wires]]
+from = "self.people_requests"
+to = "readers.people_requests"
+why = "Readers keeps everything about the people and what they may do, so managing them goes to it."
+
+[[wires]]
+from = "self.chat_requests"
+to = "conversations.chat_requests"
+why = "Conversations keeps the open chats."
+
+[[wires]]
+from = "self.ask_requests"
+to = "conversations.ask_requests"
+why = "Conversations runs the chats."
+
+[[wires]]
+from = "self.missed_requests"
+to = "conversations.missed_requests"
+why = "Conversations has the pieces of each answer in progress."
+
+[[wires]]
+from = "self.search_requests"
+to = "conversations.search_requests"
+why = "The saved conversations are the thing searched."
+
+[[wires]]
+from = "self.export_requests"
+to = "conversations.export_requests"
+why = "A document is made from a saved conversation."
+
+[[wires]]
+from = "self.saved_requests"
+to = "conversations.saved_requests"
+why = "Conversations keeps the saved conversations."
+
+[[wires]]
+from = "self.link_requests"
+to = "conversations.link_requests"
+why = "A public link is made from a saved conversation, so conversations keeps the links too."
+
+[[wires]]
+from = "self.summary_requests"
+to = "conversations.summary_requests"
+why = "A short version is made from an answer, so conversations has it made."
+
+[[wires]]
+from = "self.feedback_requests"
+to = "conversations.feedback_requests"
+why = "Most feedback is a note on an answer, so conversations keeps what readers send."
+
+[[wires]]
+from = "conversations.chat_events"
+to = "self.chat_events"
+why = "The browser shows an answer while it is being written, so conversations passes each piece on as it comes."
+
+[[wires]]
+from = "self.study_requests"
+to = "bible_reader.requests"
+why = "The study aids belong to the Bible reader."
+
+[[wires]]
+from = "self.browse_requests"
+to = "browsing.requests"
+why = "Browsing answers every request to look around the library."
+
+[[wires]]
+from = "readers.hasher"
+to = "self.hasher"
+why = "Readers is the only part that handles passwords."
+
+[[wires]]
+from = "conversations.agent_commands"
+to = "self.agent_commands"
+why = "Conversations is the only part that directs the AI agent."
+
+[[wires]]
+from = "self.agent_events"
+to = "conversations.agent_events"
+why = "Conversations turns the agent's reports into what the reader sees, and saves the finished answer."
+
+[[wires]]
+from = "conversations.summarizer"
+to = "self.summarizer"
+why = "A short version of an answer is written by a small AI model outside."
+
+[[wires]]
+from = "bible_reader.writer"
+to = "self.writer"
+why = "Each study aid is written by a small AI model outside."
+
+[[wires]]
+from = "conversations.allowance"
+to = "readers.chat_allowance"
+why = "Before a question is put to the agent, conversations must know whether this reader has any questions left. Afterwards it reports the question and what it cost, so the count stays right."
+
+[[wires]]
+from = "bible_reader.usage"
+to = "readers.writing_usage"
+why = "Each study aid costs something to write. The Bible reader reports it so that readers can keep the full account of what Theo has cost and for whom."
+
+[[wires]]
+from = "conversations.summary_usage"
+to = "readers.writing_usage"
+why = "Each short version of an answer costs something to write. Conversations reports it so that readers can keep the full account of what Theo has cost and for whom."

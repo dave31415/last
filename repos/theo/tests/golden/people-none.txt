@@ -1,0 +1,3 @@
+$ st people Psalm 23
+exit status: 0
+No people are named in Psalm 23.

@@ -1,0 +1,5 @@
+$ st person Joseph
+exit status: 0
+Several people match 'Joseph' (most named first):
+- `joseph_1715` Joseph (Mary's Husband), 5 verses
+- `joseph_1710` Joseph (son of Jacob) (also Zaphnath-paaneah), 0 verses

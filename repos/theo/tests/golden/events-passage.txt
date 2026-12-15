@@ -1,0 +1,14 @@
+$ st events 1 Kings 12
+exit status: 0
+Events for 1 Kings 12:
+
+- `reign-of-rehoboam` Reign of Rehoboam — 975–958 BC
+- `northern-kingdom-israel` Northern Kingdom (Israel) — 975–721 BC
+- `reign-of-jeroboam-i` Reign of Jeroboam I — 975–953 BC
+- `kingdom-divided` The kingdom divided — 975 BC (disputed: 975 BC, Ussher and Jones; 931 BC, Thiele)
+
+Periods: `united-monarchy` The united kingdom (1095–975 BC); `divided-kingdom` The divided kingdom (975–721 BC)
+
+Theographic's biblical dates follow one chronology, Ussher's as revised by Floyd Nolen Jones (creation in 4004 BC, the Exodus in 1491 BC, Solomon's death in 975 BC); others date many events differently, and the disputed ones show each proposal.
+
+Events: Theographic Bible Metadata (CC BY-SA 4.0)

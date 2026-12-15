@@ -1,0 +1,25 @@
+purpose = "Short versions of answers. It sends an answer to a small AI model to be rewritten as one brief paragraph, then checks the result: every citation in the short version must appear in the original, and any that do not are reported."
+role = "A helper beside the chats. It passes each short version to saved to be kept with its answer, and reports what the writing cost."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "SummaryRequest", reply = "Reply", about = "Shorten this answer; optionally, which saved answer it is, so the short version can be kept with it" }
+summarizer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to do the shortening" }
+usage = { dir = "out", type = "UsageReport", about = "Reports each short version written: for whom, and what it cost" }
+kept = { dir = "out", type = "ShortVersion", about = "A short version, to be kept with the answer it shortens" }
+
+[[contract]]
+text = "Every citation in a short version that is not in the original answer is reported with it."
+test = "unknown_citations_are_reported"
+
+[[contract]]
+text = "Each short version written is reported once, with its cost and the reader it was for."
+test = "cost_is_reported_once"
+
+[[contract]]
+text = "A short version is passed on to be kept only when the request says which saved answer it belongs to."
+test = "kept_only_when_the_answer_is_named"
+
+[[contract]]
+text = "An empty answer is refused without asking the model."
+test = "nothing_to_shorten_is_refused"

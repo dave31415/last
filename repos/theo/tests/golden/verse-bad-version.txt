@@ -1,0 +1,4 @@
+$ st verse Rom 8:28 -v niv
+exit status: 1
+**Romans 8:28**
+Unknown version(s) ['niv']; choose from kjv, asv, bsb, svv, tr, wlc, rv, geneva, web, sblgnt, lxx, lxx_en

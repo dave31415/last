@@ -1,0 +1,1995 @@
+{
+"translation": "KJV: King James Version (1769) with Strongs Numbers and Morphology and CatchWords",
+"books": [
+{
+"name": "Genesis",
+"chapters": [
+{
+"chapter": 1,
+"verses": [
+{
+"verse": 1,
+"text": "In the beginning God created the heaven and the earth."
+},
+{
+"verse": 2,
+"text": "And the earth was without form and void; and darkness was upon the face of the deep. And the Spirit of God moved upon the face of the waters."
+},
+{
+"verse": 3,
+"text": "And God said, Let there be light: and there was light."
+},
+{
+"verse": 4,
+"text": "And God saw the light, that it was good: and God divided the light from the darkness."
+},
+{
+"verse": 5,
+"text": "And God called the light Day, and the darkness he called Night. And the evening and the morning were the first day."
+},
+{
+"verse": 6,
+"text": "And God said, Let there be a firmament in the midst of the waters, and let it divide the waters from the waters."
+},
+{
+"verse": 7,
+"text": "And God made the firmament, and divided the waters which were under the firmament from the waters which were above the firmament: and it was so."
+},
+{
+"verse": 8,
+"text": "And God called the firmament Heaven. And the evening and the morning were the second day."
+},
+{
+"verse": 9,
+"text": "And God said, Let the waters under the heaven be gathered together unto one place, and let the dry land appear: and it was so."
+},
+{
+"verse": 10,
+"text": "And God called the dry land Earth; and the gathering together of the waters called he Seas: and God saw that it was good."
+},
+{
+"verse": 11,
+"text": "And God said, Let the earth bring forth grass, the herb yielding seed, and the fruit tree yielding fruit after his kind, whose seed is in itself, upon the earth: and it was so."
+},
+{
+"verse": 12,
+"text": "And the earth brought forth grass, and herb yielding seed after his kind, and the tree yielding fruit, whose seed was in itself, after his kind: and God saw that it was good."
+},
+{
+"verse": 13,
+"text": "And the evening and the morning were the third day."
+},
+{
+"verse": 14,
+"text": "And God said, Let there be lights in the firmament of the heaven to divide the day from the night; and let them be for signs, and for seasons, and for days, and years:"
+},
+{
+"verse": 15,
+"text": "And let them be for lights in the firmament of the heaven to give light upon the earth: and it was so."
+},
+{
+"verse": 16,
+"text": "And God made two great lights; the greater light to rule the day, and the lesser light to rule the night: he made the stars also."
+},
+{
+"verse": 17,
+"text": "And God set them in the firmament of the heaven to give light upon the earth,"
+},
+{
+"verse": 18,
+"text": "And to rule over the day and over the night, and to divide the light from the darkness: and God saw that it was good."
+},
+{
+"verse": 19,
+"text": "And the evening and the morning were the fourth day."
+},
+{
+"verse": 20,
+"text": "And God said, Let the waters bring forth abundantly the moving creature that hath life, and fowl that may fly above the earth in the open firmament of heaven."
+},
+{
+"verse": 21,
+"text": "And God created great whales, and every living creature that moveth, which the waters brought forth abundantly, after their kind, and every winged fowl after his kind: and God saw that it was good."
+},
+{
+"verse": 22,
+"text": "And God blessed them, saying, Be fruitful, and multiply, and fill the waters in the seas, and let fowl multiply in the earth."
+},
+{
+"verse": 23,
+"text": "And the evening and the morning were the fifth day."
+},
+{
+"verse": 24,
+"text": "And God said, Let the earth bring forth the living creature after his kind, cattle, and creeping thing, and beast of the earth after his kind: and it was so."
+},
+{
+"verse": 25,
+"text": "And God made the beast of the earth after his kind, and cattle after their kind, and every thing that creepeth upon the earth after his kind: and God saw that it was good."
+},
+{
+"verse": 26,
+"text": "And God said, Let us make man in our image, after our likeness: and let them have dominion over the fish of the sea, and over the fowl of the air, and over the cattle, and over all the earth, and over every creeping thing that creepeth upon the earth."
+},
+{
+"verse": 27,
+"text": "So God created man in his own image, in the image of God created he him; male and female created he them."
+},
+{
+"verse": 28,
+"text": "And God blessed them, and God said unto them, Be fruitful, and multiply, and replenish the earth, and subdue it: and have dominion over the fish of the sea, and over the fowl of the air, and over every living thing that moveth upon the earth."
+},
+{
+"verse": 29,
+"text": "And God said, Behold, I have given you every herb bearing seed, which is upon the face of all the earth, and every tree, in the which is the fruit of a tree yielding seed; to you it shall be for meat."
+},
+{
+"verse": 30,
+"text": "And to every beast of the earth, and to every fowl of the air, and to every thing that creepeth upon the earth, wherein there is life, I have given every green herb for meat: and it was so."
+},
+{
+"verse": 31,
+"text": "And God saw every thing that he had made, and, behold, it was very good. And the evening and the morning were the sixth day."
+}
+]
+}
+]
+},
+{
+"name": "Exodus",
+"chapters": [
+{
+"chapter": 12,
+"verses": [
+{
+"verse": 1,
+"text": "And the Lord spake unto Moses and Aaron in the land of Egypt, saying,"
+},
+{
+"verse": 2,
+"text": "This month shall be unto you the beginning of months: it shall be the first month of the year to you."
+},
+{
+"verse": 3,
+"text": "Speak ye unto all the congregation of Israel, saying, In the tenth day of this month they shall take to them every man a lamb, according to the house of their fathers, a lamb for an house:"
+},
+{
+"verse": 4,
+"text": "And if the household be too little for the lamb, let him and his neighbour next unto his house take it according to the number of the souls; every man according to his eating shall make your count for the lamb."
+},
+{
+"verse": 5,
+"text": "Your lamb shall be without blemish, a male of the first year: ye shall take it out from the sheep, or from the goats:"
+},
+{
+"verse": 6,
+"text": "And ye shall keep it up until the fourteenth day of the same month: and the whole assembly of the congregation of Israel shall kill it in the evening."
+},
+{
+"verse": 7,
+"text": "And they shall take of the blood, and strike it on the two side posts and on the upper door post of the houses, wherein they shall eat it."
+},
+{
+"verse": 8,
+"text": "And they shall eat the flesh in that night, roast with fire, and unleavened bread; and with bitter herbs they shall eat it."
+},
+{
+"verse": 9,
+"text": "Eat not of it raw, nor sodden at all with water, but roast with fire; his head with his legs, and with the purtenance thereof."
+},
+{
+"verse": 10,
+"text": "And ye shall let nothing of it remain until the morning; and that which remaineth of it until the morning ye shall burn with fire."
+},
+{
+"verse": 11,
+"text": "And thus shall ye eat it; with your loins girded, your shoes on your feet, and your staff in your hand; and ye shall eat it in haste: it is the Lord’s passover."
+},
+{
+"verse": 12,
+"text": "For I will pass through the land of Egypt this night, and will smite all the firstborn in the land of Egypt, both man and beast; and against all the gods of Egypt I will execute judgment: I am the Lord."
+},
+{
+"verse": 13,
+"text": "And the blood shall be to you for a token upon the houses where ye are: and when I see the blood, I will pass over you, and the plague shall not be upon you to destroy you, when I smite the land of Egypt."
+},
+{
+"verse": 14,
+"text": "And this day shall be unto you for a memorial; and ye shall keep it a feast to the Lord throughout your generations; ye shall keep it a feast by an ordinance for ever."
+},
+{
+"verse": 15,
+"text": "Seven days shall ye eat unleavened bread; even the first day ye shall put away leaven out of your houses: for whosoever eateth leavened bread from the first day until the seventh day, that soul shall be cut off from Israel."
+},
+{
+"verse": 16,
+"text": "And in the first day there shall be an holy convocation, and in the seventh day there shall be an holy convocation to you; no manner of work shall be done in them, save that which every man must eat, that only may be done of you."
+},
+{
+"verse": 17,
+"text": "And ye shall observe the feast of unleavened bread; for in this selfsame day have I brought your armies out of the land of Egypt: therefore shall ye observe this day in your generations by an ordinance for ever."
+},
+{
+"verse": 18,
+"text": "In the first month, on the fourteenth day of the month at even, ye shall eat unleavened bread, until the one and twentieth day of the month at even."
+},
+{
+"verse": 19,
+"text": "Seven days shall there be no leaven found in your houses: for whosoever eateth that which is leavened, even that soul shall be cut off from the congregation of Israel, whether he be a stranger, or born in the land."
+},
+{
+"verse": 20,
+"text": "Ye shall eat nothing leavened; in all your habitations shall ye eat unleavened bread."
+},
+{
+"verse": 21,
+"text": "Then Moses called for all the elders of Israel, and said unto them, Draw out and take you a lamb according to your families, and kill the passover."
+},
+{
+"verse": 22,
+"text": "And ye shall take a bunch of hyssop, and dip it in the blood that is in the bason, and strike the lintel and the two side posts with the blood that is in the bason; and none of you shall go out at the door of his house until the morning."
+},
+{
+"verse": 23,
+"text": "For the Lord will pass through to smite the Egyptians; and when he seeth the blood upon the lintel, and on the two side posts, the Lord will pass over the door, and will not suffer the destroyer to come in unto your houses to smite you."
+},
+{
+"verse": 24,
+"text": "And ye shall observe this thing for an ordinance to thee and to thy sons for ever."
+},
+{
+"verse": 25,
+"text": "And it shall come to pass, when ye be come to the land which the Lord will give you, according as he hath promised, that ye shall keep this service."
+},
+{
+"verse": 26,
+"text": "And it shall come to pass, when your children shall say unto you, What mean ye by this service?"
+},
+{
+"verse": 27,
+"text": "That ye shall say, It is the sacrifice of the Lord’s passover, who passed over the houses of the children of Israel in Egypt, when he smote the Egyptians, and delivered our houses. And the people bowed the head and worshipped."
+},
+{
+"verse": 28,
+"text": "And the children of Israel went away, and did as the Lord had commanded Moses and Aaron, so did they."
+},
+{
+"verse": 29,
+"text": "And it came to pass, that at midnight the Lord smote all the firstborn in the land of Egypt, from the firstborn of Pharaoh that sat on his throne unto the firstborn of the captive that was in the dungeon; and all the firstborn of cattle."
+},
+{
+"verse": 30,
+"text": "And Pharaoh rose up in the night, he, and all his servants, and all the Egyptians; and there was a great cry in Egypt; for there was not a house where there was not one dead."
+},
+{
+"verse": 31,
+"text": "And he called for Moses and Aaron by night, and said, Rise up, and get you forth from among my people, both ye and the children of Israel; and go, serve the Lord, as ye have said."
+},
+{
+"verse": 32,
+"text": "Also take your flocks and your herds, as ye have said, and be gone; and bless me also."
+},
+{
+"verse": 33,
+"text": "And the Egyptians were urgent upon the people, that they might send them out of the land in haste; for they said, We be all dead men."
+},
+{
+"verse": 34,
+"text": "And the people took their dough before it was leavened, their kneadingtroughs being bound up in their clothes upon their shoulders."
+},
+{
+"verse": 35,
+"text": "And the children of Israel did according to the word of Moses; and they borrowed of the Egyptians jewels of silver, and jewels of gold, and raiment:"
+},
+{
+"verse": 36,
+"text": "And the Lord gave the people favour in the sight of the Egyptians, so that they lent unto them such things as they required. And they spoiled the Egyptians."
+},
+{
+"verse": 37,
+"text": "And the children of Israel journeyed from Rameses to Succoth, about six hundred thousand on foot that were men, beside children."
+},
+{
+"verse": 38,
+"text": "And a mixed multitude went up also with them; and flocks, and herds, even very much cattle."
+},
+{
+"verse": 39,
+"text": "And they baked unleavened cakes of the dough which they brought forth out of Egypt, for it was not leavened; because they were thrust out of Egypt, and could not tarry, neither had they prepared for themselves any victual."
+},
+{
+"verse": 40,
+"text": "Now the sojourning of the children of Israel, who dwelt in Egypt, was four hundred and thirty years."
+},
+{
+"verse": 41,
+"text": "And it came to pass at the end of the four hundred and thirty years, even the selfsame day it came to pass, that all the hosts of the Lord went out from the land of Egypt."
+},
+{
+"verse": 42,
+"text": "It is a night to be much observed unto the Lord for bringing them out from the land of Egypt: this is that night of the Lord to be observed of all the children of Israel in their generations."
+},
+{
+"verse": 43,
+"text": "And the Lord said unto Moses and Aaron, This is the ordinance of the passover: There shall no stranger eat thereof:"
+},
+{
+"verse": 44,
+"text": "But every man’s servant that is bought for money, when thou hast circumcised him, then shall he eat thereof."
+},
+{
+"verse": 45,
+"text": "A foreigner and an hired servant shall not eat thereof."
+},
+{
+"verse": 46,
+"text": "In one house shall it be eaten; thou shalt not carry forth ought of the flesh abroad out of the house; neither shall ye break a bone thereof."
+},
+{
+"verse": 47,
+"text": "All the congregation of Israel shall keep it."
+},
+{
+"verse": 48,
+"text": "And when a stranger shall sojourn with thee, and will keep the passover to the Lord, let all his males be circumcised, and then let him come near and keep it; and he shall be as one that is born in the land: for no uncircumcised person shall eat thereof."
+},
+{
+"verse": 49,
+"text": "One law shall be to him that is homeborn, and unto the stranger that sojourneth among you."
+},
+{
+"verse": 50,
+"text": "Thus did all the children of Israel; as the Lord commanded Moses and Aaron, so did they."
+},
+{
+"verse": 51,
+"text": "And it came to pass the selfsame day, that the Lord did bring the children of Israel out of the land of Egypt by their armies."
+}
+]
+}
+]
+},
+{
+"name": "I Kings",
+"chapters": [
+{
+"chapter": 12,
+"verses": [
+{
+"verse": 1,
+"text": "And Rehoboam went to Shechem: for all Israel were come to Shechem to make him king."
+},
+{
+"verse": 2,
+"text": "And it came to pass, when Jeroboam the son of Nebat, who was yet in Egypt, heard of it, (for he was fled from the presence of king Solomon, and Jeroboam dwelt in Egypt;)"
+},
+{
+"verse": 3,
+"text": "That they sent and called him. And Jeroboam and all the congregation of Israel came, and spake unto Rehoboam, saying,"
+},
+{
+"verse": 4,
+"text": "Thy father made our yoke grievous: now therefore make thou the grievous service of thy father, and his heavy yoke which he put upon us, lighter, and we will serve thee."
+},
+{
+"verse": 5,
+"text": "And he said unto them, Depart yet for three days, then come again to me. And the people departed."
+},
+{
+"verse": 6,
+"text": "And king Rehoboam consulted with the old men, that stood before Solomon his father while he yet lived, and said, How do ye advise that I may answer this people?"
+},
+{
+"verse": 7,
+"text": "And they spake unto him, saying, If thou wilt be a servant unto this people this day, and wilt serve them, and answer them, and speak good words to them, then they will be thy servants for ever."
+},
+{
+"verse": 8,
+"text": "But he forsook the counsel of the old men, which they had given him, and consulted with the young men that were grown up with him, and which stood before him:"
+},
+{
+"verse": 9,
+"text": "And he said unto them, What counsel give ye that we may answer this people, who have spoken to me, saying, Make the yoke which thy father did put upon us lighter?"
+},
+{
+"verse": 10,
+"text": "And the young men that were grown up with him spake unto him, saying, Thus shalt thou speak unto this people that spake unto thee, saying, Thy father made our yoke heavy, but make thou it lighter unto us; thus shalt thou say unto them, My little finger shall be thicker than my father’s loins."
+},
+{
+"verse": 11,
+"text": "And now whereas my father did lade you with a heavy yoke, I will add to your yoke: my father hath chastised you with whips, but I will chastise you with scorpions."
+},
+{
+"verse": 12,
+"text": "So Jeroboam and all the people came to Rehoboam the third day, as the king had appointed, saying, Come to me again the third day."
+},
+{
+"verse": 13,
+"text": "And the king answered the people roughly, and forsook the old men’s counsel that they gave him;"
+},
+{
+"verse": 14,
+"text": "And spake to them after the counsel of the young men, saying, My father made your yoke heavy, and I will add to your yoke: my father also chastised you with whips, but I will chastise you with scorpions."
+},
+{
+"verse": 15,
+"text": "Wherefore the king hearkened not unto the people; for the cause was from the Lord, that he might perform his saying, which the Lord spake by Ahijah the Shilonite unto Jeroboam the son of Nebat."
+},
+{
+"verse": 16,
+"text": "So when all Israel saw that the king hearkened not unto them, the people answered the king, saying, What portion have we in David? neither have we inheritance in the son of Jesse: to your tents, O Israel: now see to thine own house, David. So Israel departed unto their tents."
+},
+{
+"verse": 17,
+"text": "But as for the children of Israel which dwelt in the cities of Judah, Rehoboam reigned over them."
+},
+{
+"verse": 18,
+"text": "Then king Rehoboam sent Adoram, who was over the tribute; and all Israel stoned him with stones, that he died. Therefore king Rehoboam made speed to get him up to his chariot, to flee to Jerusalem."
+},
+{
+"verse": 19,
+"text": "So Israel rebelled against the house of David unto this day."
+},
+{
+"verse": 20,
+"text": "And it came to pass, when all Israel heard that Jeroboam was come again, that they sent and called him unto the congregation, and made him king over all Israel: there was none that followed the house of David, but the tribe of Judah only."
+},
+{
+"verse": 21,
+"text": "And when Rehoboam was come to Jerusalem, he assembled all the house of Judah, with the tribe of Benjamin, an hundred and fourscore thousand chosen men, which were warriors, to fight against the house of Israel, to bring the kingdom again to Rehoboam the son of Solomon."
+},
+{
+"verse": 22,
+"text": "But the word of God came unto Shemaiah the man of God, saying,"
+},
+{
+"verse": 23,
+"text": "Speak unto Rehoboam, the son of Solomon, king of Judah, and unto all the house of Judah and Benjamin, and to the remnant of the people, saying,"
+},
+{
+"verse": 24,
+"text": "Thus saith the Lord, Ye shall not go up, nor fight against your brethren the children of Israel: return every man to his house; for this thing is from me. They hearkened therefore to the word of the Lord, and returned to depart, according to the word of the Lord."
+},
+{
+"verse": 25,
+"text": "Then Jeroboam built Shechem in mount Ephraim, and dwelt therein; and went out from thence, and built Penuel."
+},
+{
+"verse": 26,
+"text": "And Jeroboam said in his heart, Now shall the kingdom return to the house of David:"
+},
+{
+"verse": 27,
+"text": "If this people go up to do sacrifice in the house of the Lord at Jerusalem, then shall the heart of this people turn again unto their lord, even unto Rehoboam king of Judah, and they shall kill me, and go again to Rehoboam king of Judah."
+},
+{
+"verse": 28,
+"text": "Whereupon the king took counsel, and made two calves of gold, and said unto them, It is too much for you to go up to Jerusalem: behold thy gods, O Israel, which brought thee up out of the land of Egypt."
+},
+{
+"verse": 29,
+"text": "And he set the one in Beth–el, and the other put he in Dan."
+},
+{
+"verse": 30,
+"text": "And this thing became a sin: for the people went to worship before the one, even unto Dan."
+},
+{
+"verse": 31,
+"text": "And he made an house of high places, and made priests of the lowest of the people, which were not of the sons of Levi."
+},
+{
+"verse": 32,
+"text": "And Jeroboam ordained a feast in the eighth month, on the fifteenth day of the month, like unto the feast that is in Judah, and he offered upon the altar. So did he in Beth–el, sacrificing unto the calves that he had made: and he placed in Beth–el the priests of the high places which he had made."
+},
+{
+"verse": 33,
+"text": "So he offered upon the altar which he had made in Beth–el the fifteenth day of the eighth month, even in the month which he had devised of his own heart; and ordained a feast unto the children of Israel: and he offered upon the altar, and burnt incense."
+}
+]
+}
+]
+},
+{
+"name": "Psalms",
+"chapters": [
+{
+"chapter": 23,
+"verses": [
+{
+"verse": 1,
+"text": "A Psalm of David. The Lord is my shepherd; I shall not want."
+},
+{
+"verse": 2,
+"text": "He maketh me to lie down in green pastures: he leadeth me beside the still waters."
+},
+{
+"verse": 3,
+"text": "He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake."
+},
+{
+"verse": 4,
+"text": "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."
+},
+{
+"verse": 5,
+"text": "Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over."
+},
+{
+"verse": 6,
+"text": "Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the Lord for ever."
+}
+]
+}
+]
+},
+{
+"name": "Malachi",
+"chapters": [
+{
+"chapter": 4,
+"verses": [
+{
+"verse": 1,
+"text": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the Lord of hosts, that it shall leave them neither root nor branch."
+},
+{
+"verse": 2,
+"text": "But unto you that fear my name shall the Sun of righteousness arise with healing in his wings; and ye shall go forth, and grow up as calves of the stall."
+},
+{
+"verse": 3,
+"text": "And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the Lord of hosts."
+},
+{
+"verse": 4,
+"text": "Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments."
+},
+{
+"verse": 5,
+"text": "Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the Lord:"
+},
+{
+"verse": 6,
+"text": "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."
+}
+]
+}
+]
+},
+{
+"name": "Matthew",
+"chapters": [
+{
+"chapter": 1,
+"verses": [
+{
+"verse": 1,
+"text": "The book of the generation of Jesus Christ, the son of David, the son of Abraham."
+},
+{
+"verse": 2,
+"text": "Abraham begat Isaac; and Isaac begat Jacob; and Jacob begat Judas and his brethren;"
+},
+{
+"verse": 3,
+"text": "And Judas begat Phares and Zara of Thamar; and Phares begat Esrom; and Esrom begat Aram;"
+},
+{
+"verse": 4,
+"text": "And Aram begat Aminadab; and Aminadab begat Naasson; and Naasson begat Salmon;"
+},
+{
+"verse": 5,
+"text": "And Salmon begat Booz of Rachab; and Booz begat Obed of Ruth; and Obed begat Jesse;"
+},
+{
+"verse": 6,
+"text": "And Jesse begat David the king; and David the king begat Solomon of her that had been the wife of Urias;"
+},
+{
+"verse": 7,
+"text": "And Solomon begat Roboam; and Roboam begat Abia; and Abia begat Asa;"
+},
+{
+"verse": 8,
+"text": "And Asa begat Josaphat; and Josaphat begat Joram; and Joram begat Ozias;"
+},
+{
+"verse": 9,
+"text": "And Ozias begat Joatham; and Joatham begat Achaz; and Achaz begat Ezekias;"
+},
+{
+"verse": 10,
+"text": "And Ezekias begat Manasses; and Manasses begat Amon; and Amon begat Josias;"
+},
+{
+"verse": 11,
+"text": "And Josias begat Jechonias and his brethren, about the time they were carried away to Babylon:"
+},
+{
+"verse": 12,
+"text": "And after they were brought to Babylon, Jechonias begat Salathiel; and Salathiel begat Zorobabel;"
+},
+{
+"verse": 13,
+"text": "And Zorobabel begat Abiud; and Abiud begat Eliakim; and Eliakim begat Azor;"
+},
+{
+"verse": 14,
+"text": "And Azor begat Sadoc; and Sadoc begat Achim; and Achim begat Eliud;"
+},
+{
+"verse": 15,
+"text": "And Eliud begat Eleazar; and Eleazar begat Matthan; and Matthan begat Jacob;"
+},
+{
+"verse": 16,
+"text": "And Jacob begat Joseph the husband of Mary, of whom was born Jesus, who is called Christ."
+},
+{
+"verse": 17,
+"text": "So all the generations from Abraham to David are fourteen generations; and from David until the carrying away into Babylon are fourteen generations; and from the carrying away into Babylon unto Christ are fourteen generations."
+},
+{
+"verse": 18,
+"text": "Now the birth of Jesus Christ was on this wise: When as his mother Mary was espoused to Joseph, before they came together, she was found with child of the Holy Ghost."
+},
+{
+"verse": 19,
+"text": "Then Joseph her husband, being a just man, and not willing to make her a publick example, was minded to put her away privily."
+},
+{
+"verse": 20,
+"text": "But while he thought on these things, behold, the angel of the Lord appeared unto him in a dream, saying, Joseph, thou son of David, fear not to take unto thee Mary thy wife: for that which is conceived in her is of the Holy Ghost."
+},
+{
+"verse": 21,
+"text": "And she shall bring forth a son, and thou shalt call his name JESUS: for he shall save his people from their sins."
+},
+{
+"verse": 22,
+"text": "Now all this was done, that it might be fulfilled which was spoken of the Lord by the prophet, saying,"
+},
+{
+"verse": 23,
+"text": "Behold, a virgin shall be with child, and shall bring forth a son, and they shall call his name Emmanuel, which being interpreted is, God with us."
+},
+{
+"verse": 24,
+"text": "Then Joseph being raised from sleep did as the angel of the Lord had bidden him, and took unto him his wife:"
+},
+{
+"verse": 25,
+"text": "And knew her not till she had brought forth her firstborn son: and he called his name JESUS."
+}
+]
+}
+]
+},
+{
+"name": "John",
+"chapters": [
+{
+"chapter": 3,
+"verses": [
+{
+"verse": 1,
+"text": "There was a man of the Pharisees, named Nicodemus, a ruler of the Jews:"
+},
+{
+"verse": 2,
+"text": "The same came to Jesus by night, and said unto him, Rabbi, we know that thou art a teacher come from God: for no man can do these miracles that thou doest, except God be with him."
+},
+{
+"verse": 3,
+"text": "Jesus answered and said unto him, Verily, verily, I say unto thee, Except a man be born again, he cannot see the kingdom of God."
+},
+{
+"verse": 4,
+"text": "Nicodemus saith unto him, How can a man be born when he is old? can he enter the second time into his mother’s womb, and be born?"
+},
+{
+"verse": 5,
+"text": "Jesus answered, Verily, verily, I say unto thee, Except a man be born of water and of the Spirit, he cannot enter into the kingdom of God."
+},
+{
+"verse": 6,
+"text": "That which is born of the flesh is flesh; and that which is born of the Spirit is spirit."
+},
+{
+"verse": 7,
+"text": "Marvel not that I said unto thee, Ye must be born again."
+},
+{
+"verse": 8,
+"text": "The wind bloweth where it listeth, and thou hearest the sound thereof, but canst not tell whence it cometh, and whither it goeth: so is every one that is born of the Spirit."
+},
+{
+"verse": 9,
+"text": "Nicodemus answered and said unto him, How can these things be?"
+},
+{
+"verse": 10,
+"text": "Jesus answered and said unto him, Art thou a master of Israel, and knowest not these things?"
+},
+{
+"verse": 11,
+"text": "Verily, verily, I say unto thee, We speak that we do know, and testify that we have seen; and ye receive not our witness."
+},
+{
+"verse": 12,
+"text": "If I have told you earthly things, and ye believe not, how shall ye believe, if I tell you of heavenly things?"
+},
+{
+"verse": 13,
+"text": "And no man hath ascended up to heaven, but he that came down from heaven, even the Son of man which is in heaven."
+},
+{
+"verse": 14,
+"text": "And as Moses lifted up the serpent in the wilderness, even so must the Son of man be lifted up:"
+},
+{
+"verse": 15,
+"text": "That whosoever believeth in him should not perish, but have eternal life."
+},
+{
+"verse": 16,
+"text": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+},
+{
+"verse": 17,
+"text": "For God sent not his Son into the world to condemn the world; but that the world through him might be saved."
+},
+{
+"verse": 18,
+"text": "He that believeth on him is not condemned: but he that believeth not is condemned already, because he hath not believed in the name of the only begotten Son of God."
+},
+{
+"verse": 19,
+"text": "And this is the condemnation, that light is come into the world, and men loved darkness rather than light, because their deeds were evil."
+},
+{
+"verse": 20,
+"text": "For every one that doeth evil hateth the light, neither cometh to the light, lest his deeds should be reproved."
+},
+{
+"verse": 21,
+"text": "But he that doeth truth cometh to the light, that his deeds may be made manifest, that they are wrought in God."
+},
+{
+"verse": 22,
+"text": "After these things came Jesus and his disciples into the land of Judea; and there he tarried with them, and baptized."
+},
+{
+"verse": 23,
+"text": "And John also was baptizing in Ænon near to Salim, because there was much water there: and they came, and were baptized."
+},
+{
+"verse": 24,
+"text": "For John was not yet cast into prison."
+},
+{
+"verse": 25,
+"text": "Then there arose a question between some of John’s disciples and the Jews about purifying."
+},
+{
+"verse": 26,
+"text": "And they came unto John, and said unto him, Rabbi, he that was with thee beyond Jordan, to whom thou barest witness, behold, the same baptizeth, and all men come to him."
+},
+{
+"verse": 27,
+"text": "John answered and said, A man can receive nothing, except it be given him from heaven."
+},
+{
+"verse": 28,
+"text": "Ye yourselves bear me witness, that I said, I am not the Christ, but that I am sent before him."
+},
+{
+"verse": 29,
+"text": "He that hath the bride is the bridegroom: but the friend of the bridegroom, which standeth and heareth him, rejoiceth greatly because of the bridegroom’s voice: this my joy therefore is fulfilled."
+},
+{
+"verse": 30,
+"text": "He must increase, but I must decrease."
+},
+{
+"verse": 31,
+"text": "He that cometh from above is above all: he that is of the earth is earthly, and speaketh of the earth: he that cometh from heaven is above all."
+},
+{
+"verse": 32,
+"text": "And what he hath seen and heard, that he testifieth; and no man receiveth his testimony."
+},
+{
+"verse": 33,
+"text": "He that hath received his testimony hath set to his seal that God is true."
+},
+{
+"verse": 34,
+"text": "For he whom God hath sent speaketh the words of God: for God giveth not the Spirit by measure unto him."
+},
+{
+"verse": 35,
+"text": "The Father loveth the Son, and hath given all things into his hand."
+},
+{
+"verse": 36,
+"text": "He that believeth on the Son hath everlasting life: and he that believeth not the Son shall not see life; but the wrath of God abideth on him."
+}
+]
+}
+]
+},
+{
+"name": "Acts",
+"chapters": [
+{
+"chapter": 4,
+"verses": [
+{
+"verse": 1,
+"text": "And as they spake unto the people, the priests, and the captain of the temple, and the Sadducees, came upon them,"
+},
+{
+"verse": 2,
+"text": "Being grieved that they taught the people, and preached through Jesus the resurrection from the dead."
+},
+{
+"verse": 3,
+"text": "And they laid hands on them, and put them in hold unto the next day: for it was now eventide."
+},
+{
+"verse": 4,
+"text": "Howbeit many of them which heard the word believed; and the number of the men was about five thousand."
+},
+{
+"verse": 5,
+"text": "And it came to pass on the morrow, that their rulers, and elders, and scribes,"
+},
+{
+"verse": 6,
+"text": "And Annas the high priest, and Caiaphas, and John, and Alexander, and as many as were of the kindred of the high priest, were gathered together at Jerusalem."
+},
+{
+"verse": 7,
+"text": "And when they had set them in the midst, they asked, By what power, or by what name, have ye done this?"
+},
+{
+"verse": 8,
+"text": "Then Peter, filled with the Holy Ghost, said unto them, Ye rulers of the people, and elders of Israel,"
+},
+{
+"verse": 9,
+"text": "If we this day be examined of the good deed done to the impotent man, by what means he is made whole;"
+},
+{
+"verse": 10,
+"text": "Be it known unto you all, and to all the people of Israel, that by the name of Jesus Christ of Nazareth, whom ye crucified, whom God raised from the dead, even by him doth this man stand here before you whole."
+},
+{
+"verse": 11,
+"text": "This is the stone which was set at nought of you builders, which is become the head of the corner."
+},
+{
+"verse": 12,
+"text": "Neither is there salvation in any other: for there is none other name under heaven given among men, whereby we must be saved."
+},
+{
+"verse": 13,
+"text": "Now when they saw the boldness of Peter and John, and perceived that they were unlearned and ignorant men, they marvelled; and they took knowledge of them, that they had been with Jesus."
+},
+{
+"verse": 14,
+"text": "And beholding the man which was healed standing with them, they could say nothing against it."
+},
+{
+"verse": 15,
+"text": "But when they had commanded them to go aside out of the council, they conferred among themselves,"
+},
+{
+"verse": 16,
+"text": "Saying, What shall we do to these men? for that indeed a notable miracle hath been done by them is manifest to all them that dwell in Jerusalem; and we cannot deny it."
+},
+{
+"verse": 17,
+"text": "But that it spread no further among the people, let us straitly threaten them, that they speak henceforth to no man in this name."
+},
+{
+"verse": 18,
+"text": "And they called them, and commanded them not to speak at all nor teach in the name of Jesus."
+},
+{
+"verse": 19,
+"text": "But Peter and John answered and said unto them, Whether it be right in the sight of God to hearken unto you more than unto God, judge ye."
+},
+{
+"verse": 20,
+"text": "For we cannot but speak the things which we have seen and heard."
+},
+{
+"verse": 21,
+"text": "So when they had further threatened them, they let them go, finding nothing how they might punish them, because of the people: for all men glorified God for that which was done."
+},
+{
+"verse": 22,
+"text": "For the man was above forty years old, on whom this miracle of healing was shewed."
+},
+{
+"verse": 23,
+"text": "And being let go, they went to their own company, and reported all that the chief priests and elders had said unto them."
+},
+{
+"verse": 24,
+"text": "And when they heard that, they lifted up their voice to God with one accord, and said, Lord, thou art God, which hast made heaven, and earth, and the sea, and all that in them is:"
+},
+{
+"verse": 25,
+"text": "Who by the mouth of thy servant David hast said, Why did the heathen rage, and the people imagine vain things?"
+},
+{
+"verse": 26,
+"text": "The kings of the earth stood up, and the rulers were gathered together against the Lord, and against his Christ."
+},
+{
+"verse": 27,
+"text": "For of a truth against thy holy child Jesus, whom thou hast anointed, both Herod, and Pontius Pilate, with the Gentiles, and the people of Israel, were gathered together,"
+},
+{
+"verse": 28,
+"text": "For to do whatsoever thy hand and thy counsel determined before to be done."
+},
+{
+"verse": 29,
+"text": "And now, Lord, behold their threatenings: and grant unto thy servants, that with all boldness they may speak thy word,"
+},
+{
+"verse": 30,
+"text": "By stretching forth thine hand to heal; and that signs and wonders may be done by the name of thy holy child Jesus."
+},
+{
+"verse": 31,
+"text": "And when they had prayed, the place was shaken where they were assembled together; and they were all filled with the Holy Ghost, and they spake the word of God with boldness."
+},
+{
+"verse": 32,
+"text": "And the multitude of them that believed were of one heart and of one soul: neither said any of them that ought of the things which he possessed was his own; but they had all things common."
+},
+{
+"verse": 33,
+"text": "And with great power gave the apostles witness of the resurrection of the Lord Jesus: and great grace was upon them all."
+},
+{
+"verse": 34,
+"text": "Neither was there any among them that lacked: for as many as were possessors of lands or houses sold them, and brought the prices of the things that were sold,"
+},
+{
+"verse": 35,
+"text": "And laid them down at the apostles’ feet: and distribution was made unto every man according as he had need."
+},
+{
+"verse": 36,
+"text": "And Joses, who by the apostles was surnamed Barnabas, (which is, being interpreted, The son of consolation,) a Levite, and of the country of Cyprus,"
+},
+{
+"verse": 37,
+"text": "Having land, sold it, and brought the money, and laid it at the apostles’ feet."
+}
+]
+},
+{
+"chapter": 13,
+"verses": [
+{
+"verse": 1,
+"text": "Now there were in the church that was at Antioch certain prophets and teachers; as Barnabas, and Simeon that was called Niger, and Lucius of Cyrene, and Manaen, which had been brought up with Herod the tetrarch, and Saul."
+},
+{
+"verse": 2,
+"text": "As they ministered to the Lord, and fasted, the Holy Ghost said, Separate me Barnabas and Saul for the work whereunto I have called them."
+},
+{
+"verse": 3,
+"text": "And when they had fasted and prayed, and laid their hands on them, they sent them away."
+},
+{
+"verse": 4,
+"text": "So they, being sent forth by the Holy Ghost, departed unto Seleucia; and from thence they sailed to Cyprus."
+},
+{
+"verse": 5,
+"text": "And when they were at Salamis, they preached the word of God in the synagogues of the Jews: and they had also John to their minister."
+},
+{
+"verse": 6,
+"text": "And when they had gone through the isle unto Paphos, they found a certain sorcerer, a false prophet, a Jew, whose name was Bar–jesus:"
+},
+{
+"verse": 7,
+"text": "Which was with the deputy of the country, Sergius Paulus, a prudent man; who called for Barnabas and Saul, and desired to hear the word of God."
+},
+{
+"verse": 8,
+"text": "But Elymas the sorcerer (for so is his name by interpretation) withstood them, seeking to turn away the deputy from the faith."
+},
+{
+"verse": 9,
+"text": "Then Saul, (who also is called Paul,) filled with the Holy Ghost, set his eyes on him,"
+},
+{
+"verse": 10,
+"text": "And said, O full of all subtilty and all mischief, thou child of the devil, thou enemy of all righteousness, wilt thou not cease to pervert the right ways of the Lord?"
+},
+{
+"verse": 11,
+"text": "And now, behold, the hand of the Lord is upon thee, and thou shalt be blind, not seeing the sun for a season. And immediately there fell on him a mist and a darkness; and he went about seeking some to lead him by the hand."
+},
+{
+"verse": 12,
+"text": "Then the deputy, when he saw what was done, believed, being astonished at the doctrine of the Lord."
+},
+{
+"verse": 13,
+"text": "Now when Paul and his company loosed from Paphos, they came to Perga in Pamphylia: and John departing from them returned to Jerusalem."
+},
+{
+"verse": 14,
+"text": "But when they departed from Perga, they came to Antioch in Pisidia, and went into the synagogue on the sabbath day, and sat down."
+},
+{
+"verse": 15,
+"text": "And after the reading of the law and the prophets the rulers of the synagogue sent unto them, saying, Ye men and brethren, if ye have any word of exhortation for the people, say on."
+},
+{
+"verse": 16,
+"text": "Then Paul stood up, and beckoning with his hand said, Men of Israel, and ye that fear God, give audience."
+},
+{
+"verse": 17,
+"text": "The God of this people of Israel chose our fathers, and exalted the people when they dwelt as strangers in the land of Egypt, and with an high arm brought he them out of it."
+},
+{
+"verse": 18,
+"text": "And about the time of forty years suffered he their manners in the wilderness."
+},
+{
+"verse": 19,
+"text": "And when he had destroyed seven nations in the land of Chanaan, he divided their land to them by lot."
+},
+{
+"verse": 20,
+"text": "And after that he gave unto them judges about the space of four hundred and fifty years, until Samuel the prophet."
+},
+{
+"verse": 21,
+"text": "And afterward they desired a king: and God gave unto them Saul the son of Cis, a man of the tribe of Benjamin, by the space of forty years."
+},
+{
+"verse": 22,
+"text": "And when he had removed him, he raised up unto them David to be their king; to whom also he gave testimony, and said, I have found David the son of Jesse, a man after mine own heart, which shall fulfil all my will."
+},
+{
+"verse": 23,
+"text": "Of this man’s seed hath God according to his promise raised unto Israel a Saviour, Jesus:"
+},
+{
+"verse": 24,
+"text": "When John had first preached before his coming the baptism of repentance to all the people of Israel."
+},
+{
+"verse": 25,
+"text": "And as John fulfilled his course, he said, Whom think ye that I am? I am not he. But, behold, there cometh one after me, whose shoes of his feet I am not worthy to loose."
+},
+{
+"verse": 26,
+"text": "Men and brethren, children of the stock of Abraham, and whosoever among you feareth God, to you is the word of this salvation sent."
+},
+{
+"verse": 27,
+"text": "For they that dwell at Jerusalem, and their rulers, because they knew him not, nor yet the voices of the prophets which are read every sabbath day, they have fulfilled them in condemning him."
+},
+{
+"verse": 28,
+"text": "And though they found no cause of death in him, yet desired they Pilate that he should be slain."
+},
+{
+"verse": 29,
+"text": "And when they had fulfilled all that was written of him, they took him down from the tree, and laid him in a sepulchre."
+},
+{
+"verse": 30,
+"text": "But God raised him from the dead:"
+},
+{
+"verse": 31,
+"text": "And he was seen many days of them which came up with him from Galilee to Jerusalem, who are his witnesses unto the people."
+},
+{
+"verse": 32,
+"text": "And we declare unto you glad tidings, how that the promise which was made unto the fathers,"
+},
+{
+"verse": 33,
+"text": "God hath fulfilled the same unto us their children, in that he hath raised up Jesus again; as it is also written in the second psalm, Thou art my Son, this day have I begotten thee."
+},
+{
+"verse": 34,
+"text": "And as concerning that he raised him up from the dead, now no more to return to corruption, he said on this wise, I will give you the sure mercies of David."
+},
+{
+"verse": 35,
+"text": "Wherefore he saith also in another psalm, Thou shalt not suffer thine Holy One to see corruption."
+},
+{
+"verse": 36,
+"text": "For David, after he had served his own generation by the will of God, fell on sleep, and was laid unto his fathers, and saw corruption:"
+},
+{
+"verse": 37,
+"text": "But he, whom God raised again, saw no corruption."
+},
+{
+"verse": 38,
+"text": "Be it known unto you therefore, men and brethren, that through this man is preached unto you the forgiveness of sins:"
+},
+{
+"verse": 39,
+"text": "And by him all that believe are justified from all things, from which ye could not be justified by the law of Moses."
+},
+{
+"verse": 40,
+"text": "Beware therefore, lest that come upon you, which is spoken of in the prophets;"
+},
+{
+"verse": 41,
+"text": "Behold, ye despisers, and wonder, and perish: for I work a work in your days, a work which ye shall in no wise believe, though a man declare it unto you."
+},
+{
+"verse": 42,
+"text": "And when the Jews were gone out of the synagogue, the Gentiles besought that these words might be preached to them the next sabbath."
+},
+{
+"verse": 43,
+"text": "Now when the congregation was broken up, many of the Jews and religious proselytes followed Paul and Barnabas: who, speaking to them, persuaded them to continue in the grace of God."
+},
+{
+"verse": 44,
+"text": "And the next sabbath day came almost the whole city together to hear the word of God."
+},
+{
+"verse": 45,
+"text": "But when the Jews saw the multitudes, they were filled with envy, and spake against those things which were spoken by Paul, contradicting and blaspheming."
+},
+{
+"verse": 46,
+"text": "Then Paul and Barnabas waxed bold, and said, It was necessary that the word of God should first have been spoken to you: but seeing ye put it from you, and judge yourselves unworthy of everlasting life, lo, we turn to the Gentiles."
+},
+{
+"verse": 47,
+"text": "For so hath the Lord commanded us, saying, I have set thee to be a light of the Gentiles, that thou shouldest be for salvation unto the ends of the earth."
+},
+{
+"verse": 48,
+"text": "And when the Gentiles heard this, they were glad, and glorified the word of the Lord: and as many as were ordained to eternal life believed."
+},
+{
+"verse": 49,
+"text": "And the word of the Lord was published throughout all the region."
+},
+{
+"verse": 50,
+"text": "But the Jews stirred up the devout and honourable women, and the chief men of the city, and raised persecution against Paul and Barnabas, and expelled them out of their coasts."
+},
+{
+"verse": 51,
+"text": "But they shook off the dust of their feet against them, and came unto Iconium."
+},
+{
+"verse": 52,
+"text": "And the disciples were filled with joy, and with the Holy Ghost."
+}
+]
+},
+{
+"chapter": 16,
+"verses": [
+{
+"verse": 1,
+"text": "Then came he to Derbe and Lystra: and, behold, a certain disciple was there, named Timotheus, the son of a certain woman, which was a Jewess, and believed; but his father was a Greek:"
+},
+{
+"verse": 2,
+"text": "Which was well reported of by the brethren that were at Lystra and Iconium."
+},
+{
+"verse": 3,
+"text": "Him would Paul have to go forth with him; and took and circumcised him because of the Jews which were in those quarters: for they knew all that his father was a Greek."
+},
+{
+"verse": 4,
+"text": "And as they went through the cities, they delivered them the decrees for to keep, that were ordained of the apostles and elders which were at Jerusalem."
+},
+{
+"verse": 5,
+"text": "And so were the churches established in the faith, and increased in number daily."
+},
+{
+"verse": 6,
+"text": "Now when they had gone throughout Phrygia and the region of Galatia, and were forbidden of the Holy Ghost to preach the word in Asia,"
+},
+{
+"verse": 7,
+"text": "After they were come to Mysia, they assayed to go into Bithynia: but the Spirit suffered them not."
+},
+{
+"verse": 8,
+"text": "And they passing by Mysia came down to Troas."
+},
+{
+"verse": 9,
+"text": "And a vision appeared to Paul in the night; There stood a man of Macedonia, and prayed him, saying, Come over into Macedonia, and help us."
+},
+{
+"verse": 10,
+"text": "And after he had seen the vision, immediately we endeavoured to go into Macedonia, assuredly gathering that the Lord had called us for to preach the gospel unto them."
+},
+{
+"verse": 11,
+"text": "Therefore loosing from Troas, we came with a straight course to Samothracia, and the next day to Neapolis;"
+},
+{
+"verse": 12,
+"text": "And from thence to Philippi, which is the chief city of that part of Macedonia, and a colony: and we were in that city abiding certain days."
+},
+{
+"verse": 13,
+"text": "And on the sabbath we went out of the city by a river side, where prayer was wont to be made; and we sat down, and spake unto the women which resorted thither."
+},
+{
+"verse": 14,
+"text": "And a certain woman named Lydia, a seller of purple, of the city of Thyatira, which worshipped God, heard us: whose heart the Lord opened, that she attended unto the things which were spoken of Paul."
+},
+{
+"verse": 15,
+"text": "And when she was baptized, and her household, she besought us, saying, If ye have judged me to be faithful to the Lord, come into my house, and abide there. And she constrained us."
+},
+{
+"verse": 16,
+"text": "And it came to pass, as we went to prayer, a certain damsel possessed with a spirit of divination met us, which brought her masters much gain by soothsaying:"
+},
+{
+"verse": 17,
+"text": "The same followed Paul and us, and cried, saying, These men are the servants of the most high God, which shew unto us the way of salvation."
+},
+{
+"verse": 18,
+"text": "And this did she many days. But Paul, being grieved, turned and said to the spirit, I command thee in the name of Jesus Christ to come out of her. And he came out the same hour."
+},
+{
+"verse": 19,
+"text": "And when her masters saw that the hope of their gains was gone, they caught Paul and Silas, and drew them into the marketplace unto the rulers,"
+},
+{
+"verse": 20,
+"text": "And brought them to the magistrates, saying, These men, being Jews, do exceedingly trouble our city,"
+},
+{
+"verse": 21,
+"text": "And teach customs, which are not lawful for us to receive, neither to observe, being Romans."
+},
+{
+"verse": 22,
+"text": "And the multitude rose up together against them: and the magistrates rent off their clothes, and commanded to beat them."
+},
+{
+"verse": 23,
+"text": "And when they had laid many stripes upon them, they cast them into prison, charging the jailor to keep them safely:"
+},
+{
+"verse": 24,
+"text": "Who, having received such a charge, thrust them into the inner prison, and made their feet fast in the stocks."
+},
+{
+"verse": 25,
+"text": "And at midnight Paul and Silas prayed, and sang praises unto God: and the prisoners heard them."
+},
+{
+"verse": 26,
+"text": "And suddenly there was a great earthquake, so that the foundations of the prison were shaken: and immediately all the doors were opened, and every one’s bands were loosed."
+},
+{
+"verse": 27,
+"text": "And the keeper of the prison awaking out of his sleep, and seeing the prison doors open, he drew out his sword, and would have killed himself, supposing that the prisoners had been fled."
+},
+{
+"verse": 28,
+"text": "But Paul cried with a loud voice, saying, Do thyself no harm: for we are all here."
+},
+{
+"verse": 29,
+"text": "Then he called for a light, and sprang in, and came trembling, and fell down before Paul and Silas,"
+},
+{
+"verse": 30,
+"text": "And brought them out, and said, Sirs, what must I do to be saved?"
+},
+{
+"verse": 31,
+"text": "And they said, Believe on the Lord Jesus Christ, and thou shalt be saved, and thy house."
+},
+{
+"verse": 32,
+"text": "And they spake unto him the word of the Lord, and to all that were in his house."
+},
+{
+"verse": 33,
+"text": "And he took them the same hour of the night, and washed their stripes; and was baptized, he and all his, straightway."
+},
+{
+"verse": 34,
+"text": "And when he had brought them into his house, he set meat before them, and rejoiced, believing in God with all his house."
+},
+{
+"verse": 35,
+"text": "And when it was day, the magistrates sent the serjeants, saying, Let those men go."
+},
+{
+"verse": 36,
+"text": "And the keeper of the prison told this saying to Paul, The magistrates have sent to let you go: now therefore depart, and go in peace."
+},
+{
+"verse": 37,
+"text": "But Paul said unto them, They have beaten us openly uncondemned, being Romans, and have cast us into prison; and now do they thrust us out privily? nay verily; but let them come themselves and fetch us out."
+},
+{
+"verse": 38,
+"text": "And the serjeants told these words unto the magistrates: and they feared, when they heard that they were Romans."
+},
+{
+"verse": 39,
+"text": "And they came and besought them, and brought them out, and desired them to depart out of the city."
+},
+{
+"verse": 40,
+"text": "And they went out of the prison, and entered into the house of Lydia: and when they had seen the brethren, they comforted them, and departed."
+}
+]
+}
+]
+},
+{
+"name": "Romans",
+"chapters": [
+{
+"chapter": 7,
+"verses": [
+{
+"verse": 1,
+"text": "Know ye not, brethren, (for I speak to them that know the law,) how that the law hath dominion over a man as long as he liveth?"
+},
+{
+"verse": 2,
+"text": "For the woman which hath an husband is bound by the law to her husband so long as he liveth; but if the husband be dead, she is loosed from the law of her husband."
+},
+{
+"verse": 3,
+"text": "So then if, while her husband liveth, she be married to another man, she shall be called an adulteress: but if her husband be dead, she is free from that law; so that she is no adulteress, though she be married to another man."
+},
+{
+"verse": 4,
+"text": "Wherefore, my brethren, ye also are become dead to the law by the body of Christ; that ye should be married to another, even to him who is raised from the dead, that we should bring forth fruit unto God."
+},
+{
+"verse": 5,
+"text": "For when we were in the flesh, the motions of sins, which were by the law, did work in our members to bring forth fruit unto death."
+},
+{
+"verse": 6,
+"text": "But now we are delivered from the law, that being dead wherein we were held; that we should serve in newness of spirit, and not in the oldness of the letter."
+},
+{
+"verse": 7,
+"text": "What shall we say then? Is the law sin? God forbid. Nay, I had not known sin, but by the law: for I had not known lust, except the law had said, Thou shalt not covet."
+},
+{
+"verse": 8,
+"text": "But sin, taking occasion by the commandment, wrought in me all manner of concupiscence. For without the law sin was dead."
+},
+{
+"verse": 9,
+"text": "For I was alive without the law once: but when the commandment came, sin revived, and I died."
+},
+{
+"verse": 10,
+"text": "And the commandment, which was ordained to life, I found to be unto death."
+},
+{
+"verse": 11,
+"text": "For sin, taking occasion by the commandment, deceived me, and by it slew me."
+},
+{
+"verse": 12,
+"text": "Wherefore the law is holy, and the commandment holy, and just, and good."
+},
+{
+"verse": 13,
+"text": "Was then that which is good made death unto me? God forbid. But sin, that it might appear sin, working death in me by that which is good; that sin by the commandment might become exceeding sinful."
+},
+{
+"verse": 14,
+"text": "For we know that the law is spiritual: but I am carnal, sold under sin."
+},
+{
+"verse": 15,
+"text": "For that which I do I allow not: for what I would, that do I not; but what I hate, that do I."
+},
+{
+"verse": 16,
+"text": "If then I do that which I would not, I consent unto the law that it is good."
+},
+{
+"verse": 17,
+"text": "Now then it is no more I that do it, but sin that dwelleth in me."
+},
+{
+"verse": 18,
+"text": "For I know that in me (that is, in my flesh,) dwelleth no good thing: for to will is present with me; but how to perform that which is good I find not."
+},
+{
+"verse": 19,
+"text": "For the good that I would I do not: but the evil which I would not, that I do."
+},
+{
+"verse": 20,
+"text": "Now if I do that I would not, it is no more I that do it, but sin that dwelleth in me."
+},
+{
+"verse": 21,
+"text": "I find then a law, that, when I would do good, evil is present with me."
+},
+{
+"verse": 22,
+"text": "For I delight in the law of God after the inward man:"
+},
+{
+"verse": 23,
+"text": "But I see another law in my members, warring against the law of my mind, and bringing me into captivity to the law of sin which is in my members."
+},
+{
+"verse": 24,
+"text": "O wretched man that I am! who shall deliver me from the body of this death?"
+},
+{
+"verse": 25,
+"text": "I thank God through Jesus Christ our Lord. So then with the mind I myself serve the law of God; but with the flesh the law of sin."
+}
+]
+},
+{
+"chapter": 8,
+"verses": [
+{
+"verse": 1,
+"text": "There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit."
+},
+{
+"verse": 2,
+"text": "For the law of the Spirit of life in Christ Jesus hath made me free from the law of sin and death."
+},
+{
+"verse": 3,
+"text": "For what the law could not do, in that it was weak through the flesh, God sending his own Son in the likeness of sinful flesh, and for sin, condemned sin in the flesh:"
+},
+{
+"verse": 4,
+"text": "That the righteousness of the law might be fulfilled in us, who walk not after the flesh, but after the Spirit."
+},
+{
+"verse": 5,
+"text": "For they that are after the flesh do mind the things of the flesh; but they that are after the Spirit the things of the Spirit."
+},
+{
+"verse": 6,
+"text": "For to be carnally minded is death; but to be spiritually minded is life and peace."
+},
+{
+"verse": 7,
+"text": "Because the carnal mind is enmity against God: for it is not subject to the law of God, neither indeed can be."
+},
+{
+"verse": 8,
+"text": "So then they that are in the flesh cannot please God."
+},
+{
+"verse": 9,
+"text": "But ye are not in the flesh, but in the Spirit, if so be that the Spirit of God dwell in you. Now if any man have not the Spirit of Christ, he is none of his."
+},
+{
+"verse": 10,
+"text": "And if Christ be in you, the body is dead because of sin; but the Spirit is life because of righteousness."
+},
+{
+"verse": 11,
+"text": "But if the Spirit of him that raised up Jesus from the dead dwell in you, he that raised up Christ from the dead shall also quicken your mortal bodies by his Spirit that dwelleth in you."
+},
+{
+"verse": 12,
+"text": "Therefore, brethren, we are debtors, not to the flesh, to live after the flesh."
+},
+{
+"verse": 13,
+"text": "For if ye live after the flesh, ye shall die: but if ye through the Spirit do mortify the deeds of the body, ye shall live."
+},
+{
+"verse": 14,
+"text": "For as many as are led by the Spirit of God, they are the sons of God."
+},
+{
+"verse": 15,
+"text": "For ye have not received the spirit of bondage again to fear; but ye have received the Spirit of adoption, whereby we cry, Abba, Father."
+},
+{
+"verse": 16,
+"text": "The Spirit itself beareth witness with our spirit, that we are the children of God:"
+},
+{
+"verse": 17,
+"text": "And if children, then heirs; heirs of God, and joint-heirs with Christ; if so be that we suffer with him, that we may be also glorified together."
+},
+{
+"verse": 18,
+"text": "For I reckon that the sufferings of this present time are not worthy to be compared with the glory which shall be revealed in us."
+},
+{
+"verse": 19,
+"text": "For the earnest expectation of the creature waiteth for the manifestation of the sons of God."
+},
+{
+"verse": 20,
+"text": "For the creature was made subject to vanity, not willingly, but by reason of him who hath subjected the same in hope,"
+},
+{
+"verse": 21,
+"text": "Because the creature itself also shall be delivered from the bondage of corruption into the glorious liberty of the children of God."
+},
+{
+"verse": 22,
+"text": "For we know that the whole creation groaneth and travaileth in pain together until now."
+},
+{
+"verse": 23,
+"text": "And not only they, but ourselves also, which have the firstfruits of the Spirit, even we ourselves groan within ourselves, waiting for the adoption, to wit, the redemption of our body."
+},
+{
+"verse": 24,
+"text": "For we are saved by hope: but hope that is seen is not hope: for what a man seeth, why doth he yet hope for?"
+},
+{
+"verse": 25,
+"text": "But if we hope for that we see not, then do we with patience wait for it."
+},
+{
+"verse": 26,
+"text": "Likewise the Spirit also helpeth our infirmities: for we know not what we should pray for as we ought: but the Spirit itself maketh intercession for us with groanings which cannot be uttered."
+},
+{
+"verse": 27,
+"text": "And he that searcheth the hearts knoweth what is the mind of the Spirit, because he maketh intercession for the saints according to the will of God."
+},
+{
+"verse": 28,
+"text": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."
+},
+{
+"verse": 29,
+"text": "For whom he did foreknow, he also did predestinate to be conformed to the image of his Son, that he might be the firstborn among many brethren."
+},
+{
+"verse": 30,
+"text": "Moreover whom he did predestinate, them he also called: and whom he called, them he also justified: and whom he justified, them he also glorified."
+},
+{
+"verse": 31,
+"text": "What shall we then say to these things? If God be for us, who can be against us?"
+},
+{
+"verse": 32,
+"text": "He that spared not his own Son, but delivered him up for us all, how shall he not with him also freely give us all things?"
+},
+{
+"verse": 33,
+"text": "Who shall lay any thing to the charge of God’s elect? It is God that justifieth."
+},
+{
+"verse": 34,
+"text": "Who is he that condemneth? It is Christ that died, yea rather, that is risen again, who is even at the right hand of God, who also maketh intercession for us."
+},
+{
+"verse": 35,
+"text": "Who shall separate us from the love of Christ? shall tribulation, or distress, or persecution, or famine, or nakedness, or peril, or sword?"
+},
+{
+"verse": 36,
+"text": "As it is written, For thy sake we are killed all the day long; we are accounted as sheep for the slaughter."
+},
+{
+"verse": 37,
+"text": "Nay, in all these things we are more than conquerors through him that loved us."
+},
+{
+"verse": 38,
+"text": "For I am persuaded, that neither death, nor life, nor angels, nor principalities, nor powers, nor things present, nor things to come,"
+},
+{
+"verse": 39,
+"text": "Nor height, nor depth, nor any other creature, shall be able to separate us from the love of God, which is in Christ Jesus our Lord."
+}
+]
+},
+{
+"chapter": 9,
+"verses": [
+{
+"verse": 1,
+"text": "I say the truth in Christ, I lie not, my conscience also bearing me witness in the Holy Ghost,"
+},
+{
+"verse": 2,
+"text": "That I have great heaviness and continual sorrow in my heart."
+},
+{
+"verse": 3,
+"text": "For I could wish that myself were accursed from Christ for my brethren, my kinsmen according to the flesh:"
+},
+{
+"verse": 4,
+"text": "Who are Israelites; to whom pertaineth the adoption, and the glory, and the covenants, and the giving of the law, and the service of God, and the promises;"
+},
+{
+"verse": 5,
+"text": "Whose are the fathers, and of whom as concerning the flesh Christ came, who is over all, God blessed for ever. Amen."
+},
+{
+"verse": 6,
+"text": "Not as though the word of God hath taken none effect. For they are not all Israel, which are of Israel:"
+},
+{
+"verse": 7,
+"text": "Neither, because they are the seed of Abraham, are they all children: but, In Isaac shall thy seed be called."
+},
+{
+"verse": 8,
+"text": "That is, They which are the children of the flesh, these are not the children of God: but the children of the promise are counted for the seed."
+},
+{
+"verse": 9,
+"text": "For this is the word of promise, At this time will I come, and Sara shall have a son."
+},
+{
+"verse": 10,
+"text": "And not only this; but when Rebecca also had conceived by one, even by our father Isaac;"
+},
+{
+"verse": 11,
+"text": "(For the children being not yet born, neither having done any good or evil, that the purpose of God according to election might stand, not of works, but of him that calleth;)"
+},
+{
+"verse": 12,
+"text": "It was said unto her, The elder shall serve the younger."
+},
+{
+"verse": 13,
+"text": "As it is written, Jacob have I loved, but Esau have I hated."
+},
+{
+"verse": 14,
+"text": "What shall we say then? Is there unrighteousness with God? God forbid."
+},
+{
+"verse": 15,
+"text": "For he saith to Moses, I will have mercy on whom I will have mercy, and I will have compassion on whom I will have compassion."
+},
+{
+"verse": 16,
+"text": "So then it is not of him that willeth, nor of him that runneth, but of God that sheweth mercy."
+},
+{
+"verse": 17,
+"text": "For the scripture saith unto Pharaoh, Even for this same purpose have I raised thee up, that I might shew my power in thee, and that my name might be declared throughout all the earth."
+},
+{
+"verse": 18,
+"text": "Therefore hath he mercy on whom he will have mercy, and whom he will he hardeneth."
+},
+{
+"verse": 19,
+"text": "Thou wilt say then unto me, Why doth he yet find fault? For who hath resisted his will?"
+},
+{
+"verse": 20,
+"text": "Nay but, O man, who art thou that repliest against God? Shall the thing formed say to him that formed it, Why hast thou made me thus?"
+},
+{
+"verse": 21,
+"text": "Hath not the potter power over the clay, of the same lump to make one vessel unto honour, and another unto dishonour?"
+},
+{
+"verse": 22,
+"text": "What if God, willing to shew his wrath, and to make his power known, endured with much longsuffering the vessels of wrath fitted to destruction:"
+},
+{
+"verse": 23,
+"text": "And that he might make known the riches of his glory on the vessels of mercy, which he had afore prepared unto glory,"
+},
+{
+"verse": 24,
+"text": "Even us, whom he hath called, not of the Jews only, but also of the Gentiles?"
+},
+{
+"verse": 25,
+"text": "As he saith also in Osee, I will call them my people, which were not my people; and her beloved, which was not beloved."
+},
+{
+"verse": 26,
+"text": "And it shall come to pass, that in the place where it was said unto them, Ye are not my people; there shall they be called the children of the living God."
+},
+{
+"verse": 27,
+"text": "Esaias also crieth concerning Israel, Though the number of the children of Israel be as the sand of the sea, a remnant shall be saved:"
+},
+{
+"verse": 28,
+"text": "For he will finish the work, and cut it short in righteousness: because a short work will the Lord make upon the earth."
+},
+{
+"verse": 29,
+"text": "And as Esaias said before, Except the Lord of Sabaoth had left us a seed, we had been as Sodoma, and been made like unto Gomorrha."
+},
+{
+"verse": 30,
+"text": "What shall we say then? That the Gentiles, which followed not after righteousness, have attained to righteousness, even the righteousness which is of faith."
+},
+{
+"verse": 31,
+"text": "But Israel, which followed after the law of righteousness, hath not attained to the law of righteousness."
+},
+{
+"verse": 32,
+"text": "Wherefore? Because they sought it not by faith, but as it were by the works of the law. For they stumbled at that stumblingstone;"
+},
+{
+"verse": 33,
+"text": "As it is written, Behold, I lay in Sion a stumblingstone and rock of offence: and whosoever believeth on him shall not be ashamed."
+}
+]
+}
+]
+},
+{
+"name": "Philippians",
+"chapters": [
+{
+"chapter": 1,
+"verses": [
+{
+"verse": 1,
+"text": "Paul and Timotheus, the servants of Jesus Christ, to all the saints in Christ Jesus which are at Philippi, with the bishops and deacons:"
+},
+{
+"verse": 2,
+"text": "Grace be unto you, and peace, from God our Father, and from the Lord Jesus Christ."
+},
+{
+"verse": 3,
+"text": "I thank my God upon every remembrance of you,"
+},
+{
+"verse": 4,
+"text": "Always in every prayer of mine for you all making request with joy,"
+},
+{
+"verse": 5,
+"text": "For your fellowship in the gospel from the first day until now;"
+},
+{
+"verse": 6,
+"text": "Being confident of this very thing, that he which hath begun a good work in you will perform it until the day of Jesus Christ:"
+},
+{
+"verse": 7,
+"text": "Even as it is meet for me to think this of you all, because I have you in my heart; inasmuch as both in my bonds, and in the defence and confirmation of the gospel, ye all are partakers of my grace."
+},
+{
+"verse": 8,
+"text": "For God is my record, how greatly I long after you all in the bowels of Jesus Christ."
+},
+{
+"verse": 9,
+"text": "And this I pray, that your love may abound yet more and more in knowledge and in all judgment;"
+},
+{
+"verse": 10,
+"text": "That ye may approve things that are excellent; that ye may be sincere and without offence till the day of Christ;"
+},
+{
+"verse": 11,
+"text": "Being filled with the fruits of righteousness, which are by Jesus Christ, unto the glory and praise of God."
+},
+{
+"verse": 12,
+"text": "But I would ye should understand, brethren, that the things which happened unto me have fallen out rather unto the furtherance of the gospel;"
+},
+{
+"verse": 13,
+"text": "So that my bonds in Christ are manifest in all the palace, and in all other places;"
+},
+{
+"verse": 14,
+"text": "And many of the brethren in the Lord, waxing confident by my bonds, are much more bold to speak the word without fear."
+},
+{
+"verse": 15,
+"text": "Some indeed preach Christ even of envy and strife; and some also of good will:"
+},
+{
+"verse": 16,
+"text": "The one preach Christ of contention, not sincerely, supposing to add affliction to my bonds:"
+},
+{
+"verse": 17,
+"text": "But the other of love, knowing that I am set for the defence of the gospel."
+},
+{
+"verse": 18,
+"text": "What then? notwithstanding, every way, whether in pretence, or in truth, Christ is preached; and I therein do rejoice, yea, and will rejoice."
+},
+{
+"verse": 19,
+"text": "For I know that this shall turn to my salvation through your prayer, and the supply of the Spirit of Jesus Christ,"
+},
+{
+"verse": 20,
+"text": "According to my earnest expectation and my hope, that in nothing I shall be ashamed, but that with all boldness, as always, so now also Christ shall be magnified in my body, whether it be by life, or by death."
+},
+{
+"verse": 21,
+"text": "For to me to live is Christ, and to die is gain."
+},
+{
+"verse": 22,
+"text": "But if I live in the flesh, this is the fruit of my labour: yet what I shall choose I wot not."
+},
+{
+"verse": 23,
+"text": "For I am in a strait betwixt two, having a desire to depart, and to be with Christ; which is far better:"
+},
+{
+"verse": 24,
+"text": "Nevertheless to abide in the flesh is more needful for you."
+},
+{
+"verse": 25,
+"text": "And having this confidence, I know that I shall abide and continue with you all for your furtherance and joy of faith;"
+},
+{
+"verse": 26,
+"text": "That your rejoicing may be more abundant in Jesus Christ for me by my coming to you again."
+},
+{
+"verse": 27,
+"text": "Only let your conversation be as it becometh the gospel of Christ: that whether I come and see you, or else be absent, I may hear of your affairs, that ye stand fast in one spirit, with one mind striving together for the faith of the gospel;"
+},
+{
+"verse": 28,
+"text": "And in nothing terrified by your adversaries: which is to them an evident token of perdition, but to you of salvation, and that of God."
+},
+{
+"verse": 29,
+"text": "For unto you it is given in the behalf of Christ, not only to believe on him, but also to suffer for his sake;"
+},
+{
+"verse": 30,
+"text": "Having the same conflict which ye saw in me, and now hear to be in me."
+}
+]
+}
+]
+},
+{
+"name": "Revelation of John",
+"chapters": [
+{
+"chapter": 22,
+"verses": [
+{
+"verse": 1,
+"text": "And he shewed me a pure river of water of life, clear as crystal, proceeding out of the throne of God and of the Lamb."
+},
+{
+"verse": 2,
+"text": "In the midst of the street of it, and on either side of the river, was there the tree of life, which bare twelve manner of fruits, and yielded her fruit every month: and the leaves of the tree were for the healing of the nations."
+},
+{
+"verse": 3,
+"text": "And there shall be no more curse: but the throne of God and of the Lamb shall be in it; and his servants shall serve him:"
+},
+{
+"verse": 4,
+"text": "And they shall see his face; and his name shall be in their foreheads."
+},
+{
+"verse": 5,
+"text": "And there shall be no night there; and they need no candle, neither light of the sun; for the Lord God giveth them light: and they shall reign for ever and ever."
+},
+{
+"verse": 6,
+"text": "And he said unto me, These sayings are faithful and true: and the Lord God of the holy prophets sent his angel to shew unto his servants the things which must shortly be done."
+},
+{
+"verse": 7,
+"text": "Behold, I come quickly: blessed is he that keepeth the sayings of the prophecy of this book."
+},
+{
+"verse": 8,
+"text": "And I John saw these things, and heard them. And when I had heard and seen, I fell down to worship before the feet of the angel which shewed me these things."
+},
+{
+"verse": 9,
+"text": "Then saith he unto me, See thou do it not: for I am thy fellowservant, and of thy brethren the prophets, and of them which keep the sayings of this book: worship God."
+},
+{
+"verse": 10,
+"text": "And he saith unto me, Seal not the sayings of the prophecy of this book: for the time is at hand."
+},
+{
+"verse": 11,
+"text": "He that is unjust, let him be unjust still: and he which is filthy, let him be filthy still: and he that is righteous, let him be righteous still: and he that is holy, let him be holy still."
+},
+{
+"verse": 12,
+"text": "And, behold, I come quickly; and my reward is with me, to give every man according as his work shall be."
+},
+{
+"verse": 13,
+"text": "I am Alpha and Omega, the beginning and the end, the first and the last."
+},
+{
+"verse": 14,
+"text": "Blessed are they that do his commandments, that they may have right to the tree of life, and may enter in through the gates into the city."
+},
+{
+"verse": 15,
+"text": "For without are dogs, and sorcerers, and whoremongers, and murderers, and idolaters, and whosoever loveth and maketh a lie."
+},
+{
+"verse": 16,
+"text": "I Jesus have sent mine angel to testify unto you these things in the churches. I am the root and the offspring of David, and the bright and morning star."
+},
+{
+"verse": 17,
+"text": "And the Spirit and the bride say, Come. And let him that heareth say, Come. And let him that is athirst come. And whosoever will, let him take the water of life freely."
+},
+{
+"verse": 18,
+"text": "For I testify unto every man that heareth the words of the prophecy of this book, If any man shall add unto these things, God shall add unto him the plagues that are written in this book:"
+},
+{
+"verse": 19,
+"text": "And if any man shall take away from the words of the book of this prophecy, God shall take away his part out of the book of life, and out of the holy city, and from the things which are written in this book."
+},
+{
+"verse": 20,
+"text": "He which testifieth these things saith, Surely I come quickly. Amen. Even so, come, Lord Jesus."
+},
+{
+"verse": 21,
+"text": "The grace of our Lord Jesus Christ be with you all. Amen."
+}
+]
+}
+]
+}
+]
+}

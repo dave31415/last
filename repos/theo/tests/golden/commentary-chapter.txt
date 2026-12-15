@@ -1,0 +1,9 @@
+$ st commentary Romans 8 -k 1
+exit status: 0
+
+## Commentaries
+- `calvin_romans.ch8` (482w) — Calvin, Romans ch. 8 · on Romans 8
+- `henry_nt.x4.ch8` (360w) — Henry, Commentary "Romans" ch. VIII, p. 363 · on Romans 8
+
+## Sermons on the text
+- `spurgeon_mtp.v3.s159` (288w) — Spurgeon, NPSP 3, No. 159, pdf p. 1 · on Romans 8:28

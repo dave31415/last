@@ -1,0 +1,3 @@
+$ st people Hezekiah 3:1
+exit status: 1
+Unknown book: 'Hezekiah'

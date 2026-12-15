@@ -1,0 +1,19 @@
+purpose = "Keeps each person's saved answer settings, so they follow the reader to any device."
+role = "Keeps personal settings for membership. It only listens to accounts; nothing else in membership depends on it."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "PreferenceRequest", reply = "Reply", about = "Read a person's settings, save them, ask whether to take over the browser's, note when settings moved to the server" }
+account_events = { dir = "in", type = "AccountEvent", about = "Account changes, to know when each account was made" }
+
+[[contract]]
+text = "Only the two known kinds of setting are kept; anything else sent with them is dropped."
+test = "only_known_settings_are_kept"
+
+[[contract]]
+text = "Settings larger than 4000 bytes are refused."
+test = "oversized_settings_are_refused"
+
+[[contract]]
+text = "An account made before settings moved to the server takes over its browser's settings once; a newer account starts from the defaults."
+test = "old_accounts_adopt_browser_settings_once"

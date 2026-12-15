@@ -1,0 +1,49 @@
+════ theology/systematic/book/01-x1-translators-preface.md
+# Translator's Preface {#book.x1}
+<!-- node {"level": "Chapter", "number": "", "title": "Translator's Preface", "pages": [null, null], "kind": "front_matter"} -->
+
+Of the translation.
+
+════ theology/systematic/book/02-ch8.md
+# Chapter 8 {#book.ch8}
+<!-- node {"level": "Chapter", "number": "Chapter 8", "title": "", "pages": [null, null]} -->
+
+An introduction to the chapter.
+
+## Romans 8:28-30 {#book.ch8.x1}
+<!-- node {"level": "Section", "number": "", "title": "Romans 8:28-30", "pages": [null, null]} -->
+
+28. And we know that all things work together.
+
+On verse 28.[^1]
+
+On verses 29 and 30.
+
+On verse 28 again.
+
+Filed under the marker before it.
+
+On a whole chapter.
+
+[^1]: A note on it.
+
+## No passage {#book.ch8.x2}
+<!-- node {"level": "Section", "number": "", "title": "No passage", "pages": [null, null]} -->
+
+No reference: stays with the division.
+
+════ theology/systematic/book/_book.yaml
+id: book
+author: An Author
+title: A Book
+year: 1850
+tradition: Reformed
+levels:
+- Chapter
+- Section
+file_level: Top
+page_note: This CCEL edition has no page numbers; cite by division.
+category: theology/systematic
+short: Book
+tags: []
+

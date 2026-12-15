@@ -1,0 +1,5 @@
+$ st search justification --keyword
+exit status: 0
+- `hodge.vol3.part3.ch17.s2` (§, 120w) — Hodge, ST III Pt III ch. XVII § 2, p. 118
+  Volume III › Part III. Soteriology (continued) › Chapter XVII. Justification › § 2. Justification is a Forensic Act
+  > By this the Reformers intended, in the first place, to deny the Romish doctrine of subjective «justification». That is, that «justification» consists in an …

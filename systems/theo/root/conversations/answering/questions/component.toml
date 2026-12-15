@@ -1,0 +1,29 @@
+purpose = "Decides whether a question may be asked now. It checks that no more answers are being written than the owner allows, asks readers whether this reader has a question left, and only then hands the question on. When the answer ends it reports what it cost. It also runs the steps of answering a question again fresh: the chat's earlier questions are asked again in order, and then the chosen one."
+role = "The gate in front of the chats. Nothing is asked of the agent unless it has passed here."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
+allowance = { dir = "requires", request = "AllowanceRequest", reply = "AllowanceReply", about = "Requires readers to say whether this reader may ask, and to record the question and its cost" }
+chats = { dir = "requires", request = "PutRequest", reply = "PutReply", about = "Requires chats to put an allowed question to the agent in the reader's chat, to stop an answer, or to start a chat over for a fresh answer" }
+ended = { dir = "in", type = "AnswerEnded", about = "News that an answer has ended, how it ended and what it cost" }
+
+[[contract]]
+text = "No question is handed on unless readers has said the reader may ask it."
+test = "no_question_without_allowance"
+
+[[contract]]
+text = "No more answers are being written at once than the owner allows."
+test = "answers_at_once_is_enforced"
+
+[[contract]]
+text = "A question that is refused, here or by chats, is not counted against the reader."
+test = "refused_questions_cost_nothing"
+
+[[contract]]
+text = "The cost of every answer that ends, however it ends, is reported to readers once."
+test = "cost_is_reported_once"
+
+[[contract]]
+text = "To answer a question again fresh, the chat's earlier questions are asked again first, in order. If the reader presses stop before they are done, the fresh answer is not begun."
+test = "fresh_answer_restores_first"

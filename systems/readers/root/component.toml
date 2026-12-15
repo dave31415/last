@@ -1,0 +1,61 @@
+purpose = "Who may use Theo and how much they have used: accounts and sign-in, joining by invitation or sign-up, what the owner has set, each reader's question allowance, and the sign-in log. Every request gets exactly one reply."
+children = ["membership", "site", "usage", "log"]
+
+[ports]
+account_requests = { dir = "provides", request = "AccountRequest", reply = "Reply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts" }
+session_requests = { dir = "provides", request = "SessionRequest", reply = "Reply", about = "Sign a person in, say whose a sign-in token is, sign out" }
+joining_requests = { dir = "provides", request = "JoinRequest", reply = "Reply", about = "Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question" }
+preference_requests = { dir = "provides", request = "PreferenceRequest", reply = "Reply", about = "Read or save a person's answer settings" }
+settings_requests = { dir = "provides", request = "SiteRequest", reply = "Reply", about = "Read or change the site address and the limits that belong to no single part" }
+usage_requests = { dir = "provides", request = "UsageRequest", reply = "Reply", about = "Count a question, ask what a reader has left, set the question limits, record whose chat is whose, list people for the admin page" }
+log_requests = { dir = "provides", request = "LogRequest", reply = "Reply", about = "Record or list sign-ups and sign-in problems" }
+hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
+
+[bundles]
+people = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests about the people themselves: their accounts, signing in, joining and their own settings" }
+records = { ports = ["settings_requests", "usage_requests", "log_requests"], about = "Requests about what is kept on record: the owner's settings, how many questions each reader has asked, and what happened at sign-in" }
+
+[[wires]]
+from = "self.account_requests"
+to = "membership.account_requests"
+why = "Managing accounts and checking passwords is membership's job, so those requests go straight to it."
+
+[[wires]]
+from = "self.session_requests"
+to = "membership.session_requests"
+why = "Signing in and out is membership's job."
+
+[[wires]]
+from = "self.joining_requests"
+to = "membership.joining_requests"
+why = "Invitations and sign-up are membership's job."
+
+[[wires]]
+from = "self.preference_requests"
+to = "membership.preference_requests"
+why = "Each person's saved settings are kept inside membership, next to their account."
+
+[[wires]]
+from = "self.settings_requests"
+to = "site.requests"
+why = "Site keeps the owner's general settings, so every request about them goes there."
+
+[[wires]]
+from = "self.usage_requests"
+to = "usage.requests"
+why = "Usage keeps the question counts and limits, so every request about them goes there."
+
+[[wires]]
+from = "self.log_requests"
+to = "log.requests"
+why = "Log keeps the record of sign-ups and sign-in problems."
+
+[[wires]]
+from = "membership.hasher"
+to = "self.hasher"
+why = "Hashing a password is slow, deliberate work done outside the system. Membership is the only part that handles passwords, so it is the only part connected to the hasher."
+
+[[wires]]
+from = "membership.account_events"
+to = "usage.account_events"
+why = "Usage needs to know who exists, who is approved and each person's own limit, to work out what they have left. Instead of asking membership each time, it is told whenever an account changes and keeps its own copy."

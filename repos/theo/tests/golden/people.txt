@@ -1,0 +1,16 @@
+$ st people Genesis 25
+exit status: 0
+- `abraham_58` Abraham (also Abram), 51 verses · v. 25:1, 25:5, 25:6, 25:7, 25:8, 25:10 …
+- `keturah_1782` Keturah, 2 verses · v. 25:1, 25:4
+- `medan_1978` Medan, 1 verses · v. 25:2
+- `midian_2075` Midian (also Midianites, Midianitish), 2 verses · v. 25:2, 25:4
+- `isaac_616` Isaac, 16 verses · v. 25:5, 25:6, 25:9, 25:11, 25:19, 25:20 …
+- `ishmael_630` Ishmael (Son of Hagar), 8 verses · v. 25:9, 25:12, 25:13, 25:16, 25:17
+- `sarah_2473` Sarah (also Sarai), 22 verses · v. 25:10, 25:12
+- `god_1324` God (also LORD, Lord, Father, Almighty), 86 verses · v. 25:11, 25:21, 25:22, 25:23
+- `hagar_1348` Hagar (also Agar), 10 verses · v. 25:12
+- `rebekah_2401` Rebekah, 3 verses · v. 25:20, 25:21, 25:28
+- `esau_1216` Esau (Edom) (also Edom, Edomite), 8 verses · v. 25:25, 25:26, 25:27, 25:28, 25:29, 25:30 …
+- `israel_682` Jacob (Israel) (also Israel), 27 verses · v. 25:26, 25:27, 25:28, 25:29, 25:30, 25:31 …
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)

@@ -1,0 +1,5 @@
+$ st verse Rom 1:1 -v kjv
+exit status: 0
+**Romans 1:1**
+- KJV: (not in this version)
+

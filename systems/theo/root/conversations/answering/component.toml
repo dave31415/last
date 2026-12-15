@@ -1,0 +1,88 @@
+purpose = "The chats that are open now. It takes each question, checks that it may be asked, directs the AI agent, turns the agent's reports into the pieces the browser shows, and hands the finished answer on to be kept. It also puts idle chats to sleep, and owns the limit on how many answers may be written at once."
+role = "Where an answer is made. It is the only part that talks to the AI agent and the only part that spends a reader's questions. What it finishes, it hands to saved."
+children = ["questions", "chats", "directing", "delivery"]
+
+[ports]
+chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
+question_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
+missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
+events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece, each piece numbered" }
+allowance = { dir = "requires", request = "AllowanceRequest", reply = "AllowanceReply", about = "Requires readers to say whether this reader may ask, and to record the question and its cost" }
+agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent: here is a question, stop, sleep, forget a conversation" }
+agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: a lookup, some words of the answer, or that it has finished" }
+finished = { dir = "out", type = "FinishedAnswer", about = "Each answer when it ends, with its question, to be kept" }
+saved_chats = { dir = "provides", request = "LiveChatRequest", reply = "LiveChatReply", about = "Open a chat on a saved conversation so it can be continued, or let go of a conversation so it can be deleted" }
+
+[bundles]
+watching = { ports = ["events", "missed_requests"], about = "An answer as the browser watches it arrive: the pieces coming out, and the request for any it missed" }
+agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
+
+[[wires]]
+from = "self.chat_requests"
+to = "chats.requests"
+why = "Chats keeps the list of open chats, so opening one goes to it."
+
+[[wires]]
+from = "self.question_requests"
+to = "questions.requests"
+why = "Questions decides whether a question may be asked now, so every question comes to it first."
+
+[[wires]]
+from = "self.missed_requests"
+to = "delivery.missed"
+why = "Delivery keeps the pieces of each answer, so a browser that lost some asks it for them."
+
+[[wires]]
+from = "questions.allowance"
+to = "self.allowance"
+why = "Questions is the only part that spends a reader's questions, so it is the only part that asks readers whether one is allowed."
+
+[[wires]]
+from = "questions.chats"
+to = "chats.questions"
+why = "Once a question is allowed, questions hands it to chats to be put to the agent in the reader's chat. Chats refuses if the chat is not the reader's or is busy."
+
+[[wires]]
+from = "chats.ended"
+to = "questions.ended"
+why = "Questions must know when each answer ends: to count how many are being written, to report the cost, and to go on to the next step of answering a question again."
+
+[[wires]]
+from = "chats.orders"
+to = "directing.orders"
+why = "Chats knows which chat is whose and which conversation it continues. Directing knows how to speak to the agent. So chats says what is wanted and directing has the agent do it."
+
+[[wires]]
+from = "directing.ended"
+to = "chats.answer_ended"
+why = "When the agent finishes, the chat is free for its next question, so directing tells chats."
+
+[[wires]]
+from = "directing.agent_commands"
+to = "self.agent_commands"
+why = "Directing is the only part that speaks to the AI agent."
+
+[[wires]]
+from = "self.agent_events"
+to = "directing.agent_events"
+why = "Directing is the only part that hears from the AI agent."
+
+[[wires]]
+from = "directing.finished"
+to = "self.finished"
+why = "Directing has the whole answer when it ends, so it hands it on to be kept."
+
+[[wires]]
+from = "directing.pieces"
+to = "delivery.pieces"
+why = "Directing makes each piece the reader will see. Delivery numbers it, keeps it and sends it."
+
+[[wires]]
+from = "delivery.events"
+to = "self.events"
+why = "Everything a browser is shown of an answer leaves through delivery, so that the numbering has no gaps."
+
+[[wires]]
+from = "self.saved_chats"
+to = "chats.saved_chats"
+why = "Continuing a saved conversation opens a chat, and deleting one closes its chats. Both are changes to the list chats keeps."

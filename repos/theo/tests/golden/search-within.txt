@@ -1,0 +1,8 @@
+$ st search sins --within hc.ld1 -c all
+exit status: 0
+- `hc.ld1.q2` (Question, 65w) — HC Q. 2 (LD 1)
+  Lord’s Day 1 › Q. 2. How many things are necessary for thee to know, that thou, enjoying this comfort, mayest live and die happily?
+  > Three;[^q2a] the first, how great my «sins» and miseries are;[^q2b] the second, how I may be delivered from all my «sins» and …
+- `hc.ld1.q1` (Question, 120w) — HC Q. 1 (LD 1)
+  Lord’s Day 1 › Q. 1. What is thy only comfort in life and death?
+  > … who, with his precious blood, has fully satisfied for all my «sins»,[^q1d] and delivered me from all the power of the devil;[^q1e …

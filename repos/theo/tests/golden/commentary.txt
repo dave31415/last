@@ -1,0 +1,9 @@
+$ st commentary Rom 8:28
+exit status: 0
+
+## Commentaries
+- `calvin_romans.ch8.x9.v28` (120w) — Calvin on Romans 8:28 · on Romans 8:28
+- `henry_nt.x4.ch8.v26-28` (120w) — Henry on Romans 8:26–28, p. 363 · on Romans 8:26–28
+
+## Sermons on the text
+- `spurgeon_mtp.v3.s159` (288w) — Spurgeon, NPSP 3, No. 159, pdf p. 1 · on Romans 8:28

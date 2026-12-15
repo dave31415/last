@@ -1,0 +1,4 @@
+$ st near hc.ld1.q2
+exit status: 0
+- parent: `hc.ld1` Lord’s Day 1
+- previous: `hc.ld1.q1` Q. 1. What is thy only comfort in life and death? (120w)

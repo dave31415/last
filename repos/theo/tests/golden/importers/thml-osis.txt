@@ -1,0 +1,30 @@
+{
+ "Bible:Acts.1.1-Acts.1.5 Bible:Luke.6.20-Luke.6.26": [
+  "Acts 1:1–5",
+  "Luke 6:20–26"
+ ],
+ "Bible:Acts.1": [
+  "Acts 1"
+ ],
+ "Bible:Rom.1.1-5": [
+  "Romans 1:1–5"
+ ],
+ "Bible:Rom.8.31-Rom.9.2": [
+  "Romans 8:31–9:2"
+ ],
+ "Bible:Phlm.1.1": [
+  "Philemon 1:1"
+ ],
+ "Bible:Song.2": [
+  "Song of Solomon 2"
+ ],
+ "Bible:Rev.22.20": [
+  "Revelation 22:20"
+ ],
+ "Bible:1Cor.13.1": [
+  "1 Corinthians 13:1"
+ ],
+ "Bible:Nope.1.1": [],
+ "x.y": [],
+ "": []
+}

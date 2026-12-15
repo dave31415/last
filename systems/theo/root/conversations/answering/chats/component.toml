@@ -1,0 +1,31 @@
+purpose = "The list of chats that are open: whose each one is, which conversation it continues, the answer settings it was opened with, the questions asked in it, and whether it is answering, idle or asleep. It puts a chat to sleep when it has been idle for a while and closes it when it has been idle for half a day."
+role = "The middle of this picture. Questions hands it each allowed question, and it tells directing what the agent should do. Whether a chat is the reader's, and whether it is free, is decided here and nowhere else."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat with the reader's answer settings; and (the owner) see which chats are open, idle or asleep" }
+questions = { dir = "provides", request = "PutRequest", reply = "PutReply", about = "Put this question to the agent in this chat, stop the answer in it, or start the chat over for a fresh answer" }
+saved_chats = { dir = "provides", request = "LiveChatRequest", reply = "LiveChatReply", about = "Open a chat on a saved conversation so it can be continued, or let go of a conversation so it can be deleted" }
+orders = { dir = "out", type = "AgentOrder", about = "What the agent should do: answer this question in this chat, stop, sleep, or forget a conversation" }
+answer_ended = { dir = "in", type = "AnswerEnded", about = "News from directing that the answer in a chat has ended" }
+ended = { dir = "out", type = "AnswerEnded", about = "The same news, passed to questions once the chat has been marked free" }
+
+[[contract]]
+text = "A chat can be used only by the reader who opened it."
+test = "chats_are_private"
+
+[[contract]]
+text = "A chat answers one question at a time."
+test = "one_question_at_a_time"
+
+[[contract]]
+text = "A conversation is answered in one chat at a time. A second chat on it is refused while the first is answering; if the first is idle, it is put to sleep."
+test = "one_answer_per_conversation"
+
+[[contract]]
+text = "A chat is never put to sleep or closed while an answer is being written in it."
+test = "busy_chats_are_left_alone"
+
+[[contract]]
+text = "When asked to let go of a conversation, it refuses if an answer is being written in it; otherwise it closes every chat on it and orders the agent to forget it."
+test = "letting_go_closes_and_forgets"

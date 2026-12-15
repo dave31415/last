@@ -1,0 +1,5 @@
+$ st verse Romans 8 -v kjv -m 2
+exit status: 0
+**Romans 8**
+- KJV: [1] There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit. [2] For the law of the Spirit of life in Christ Jesus hath made me free from the law of sin and death. … [more verses; use -m]
+

@@ -1,0 +1,18 @@
+$ st person isaac_616
+exit status: 0
+# `isaac_616` Isaac, 16 verses
+
+Parents:
+- `abraham_58` Abraham — both named in Genesis 21:3; Genesis 21:4; Genesis 21:5; Genesis 21:8
+- `sarah_2473` Sarah — both named in Genesis 21:3; Genesis 21:5–6; Genesis 21:7–8; Genesis 21:8–9
+Spouses:
+- `rebekah_2401` Rebekah — both named in Genesis 25:20; Genesis 25:21; Genesis 25:28
+Children:
+- `israel_682` Jacob (Israel) (by Rebekah) — both named in Genesis 25:26; Genesis 25:28; Matthew 1:2
+- `esau_1216` Esau (Edom) (by Rebekah) — both named in Genesis 25:26; Genesis 25:28
+Siblings:
+- `ishmael_630` Ishmael (Son of Hagar) (half) — both named in Genesis 25:9; Genesis 25:11–12
+- `midian_2075` Midian (half) — both named in Genesis 25:4–5
+- `medan_1978` Medan (half) (through Abraham)
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)

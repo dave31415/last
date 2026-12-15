@@ -1,0 +1,14 @@
+purpose = "Adds up price times quantity over the lines of an order."
+role = "The first step of pricing: the total before tax."
+leaf = true
+
+[ports]
+order = { dir = "in", type = "Order", about = "The order to add up" }
+subtotal = { dir = "out", type = "Subtotal", about = "The total before tax" }
+
+[[contract]]
+text = "The subtotal is the sum of unit price times quantity for every line."
+test = "sums_every_line"
+[[contract]]
+text = "It keeps nothing between orders."
+test = "same_order_same_answer"

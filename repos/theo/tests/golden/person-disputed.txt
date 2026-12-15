@@ -1,0 +1,19 @@
+$ st person Jesus
+exit status: 0
+# `jesus_905` Jesus Christ (also Lord, Son, Lamb, Saviour), 60 verses
+
+Parents:
+- `joseph_1715` Joseph (Mary's Husband) — Matthew 1:16; Matthew 1:18–25; Luke 3:23
+  Note: Joseph's son in law only: Jesus was conceived by the Holy Spirit and born of the virgin Mary (Matt. 1:18–25; Luke 1:34–35), "being (as was supposed) the son of Joseph" (Luke 3:23).
+- `mary_1938` Mary (Mother of Jesus) — both named in Matthew 1:16; Matthew 1:18; Matthew 1:20–21
+Siblings:
+- `james_719` James (Brother of Jesus) (half) — Matthew 13:55; Mark 6:3; Galatians 1:19
+  Note: "His brethren" (Matt. 13:55–56). Most Protestants take them to be Joseph and Mary's children born after Jesus, his half-brothers; others, his cousins, or Joseph's sons by an earlier marriage.
+- `joses_1721` Joses (half) — Matthew 13:55; Mark 6:3
+  Note: "His brethren" (Matt. 13:55–56). Most Protestants take them to be Joseph and Mary's children born after Jesus, his half-brothers; others, his cousins, or Joseph's sons by an earlier marriage.
+- `jude_1756` Jude (half) — Matthew 13:55; Mark 6:3
+  Note: "His brethren" (Matt. 13:55–56). Most Protestants take them to be Joseph and Mary's children born after Jesus, his half-brothers; others, his cousins, or Joseph's sons by an earlier marriage.
+- `simon_2747` Simon (half) — Matthew 13:55; Mark 6:3
+  Note: "His brethren" (Matt. 13:55–56). Most Protestants take them to be Joseph and Mary's children born after Jesus, his half-brothers; others, his cousins, or Joseph's sons by an earlier marriage.
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)

@@ -1,0 +1,8 @@
+$ st read hodge.vol3.part3.ch17 -m 50
+exit status: 0
+# Volume III › Part III. Soteriology (continued) › Chapter XVII. Justification
+Cite as: Hodge, ST III Pt III ch. XVII, p. 114  ·  file: data/books/theology/systematic/hodge/03-vol3/01-part3-soteriology-continued/01-ch17-justification.md#hodge.vol3.part3.ch17
+
+
+[120 words in all — too long to show whole. Read a child:]
+- `hodge.vol3.part3.ch17.s2` § 2. Justification is a Forensic Act (120w)

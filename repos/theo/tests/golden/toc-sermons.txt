@@ -1,0 +1,5 @@
+$ st toc spurgeon_mtp -d 2
+exit status: 0
+# C. H. Spurgeon, The New Park Street and Metropolitan Tabernacle Pulpit
+- `spurgeon_mtp.v3` Vol. 3 (288w)
+  - `spurgeon_mtp.v3.s159` No. 159. The True Christian’s Blessedness (Romans 8:28) (288w, p. 1)

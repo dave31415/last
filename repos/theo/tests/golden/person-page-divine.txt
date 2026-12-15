@@ -1,0 +1,27 @@
+$ st person jesus_905 --page
+exit status: 0
+# Jesus Christ (`jesus_905`)
+
+Also called: Lord, Son, Lamb, Saviour, God, Holy, Word, prophet, master, Light, Prince, Branch, Immanuel, root, Judge, Emmanuel, Sun, King, Messiah, Wonderful, Counsellor, Sceptre, Star, Shiloh
+Named in 60 verses, Matthew 1 – Philippians 1
+
+Family: `st person jesus_905`
+
+Places named alongside him (in the same verses: not a claim that he was there):
+- `philippi` Philippi, 1 verse
+
+Events (`st event ID`):
+- `creation-of-all-things` Creation of all things — c. 4004 BC
+- `birth-of-jesus` Birth of Jesus — 4 BC
+- `john-baptizes-jesus` John Baptizes Jesus — AD 26
+- `sermon-on-the-mount` Sermon on the Mount — AD 28
+- `seaside-parables-and-miracle` Seaside Parables and Miracle — AD 28
+- `2nd-rejection-at-nazareth` 2nd Rejection at Nazareth — AD 29
+- `the-transfiguration` The Transfiguration — AD 29
+- `triumphal-entry` Triumphal Entry — AD 30
+- `the-last-supper` The Last Supper — AD 30
+- `resurrection-and-ascension` Resurrection and Ascension — AD 30
+- `crucifixion-and-burial` Crucifixion and Burial — AD 30
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)
+Places: OpenBible.info (CC BY 4.0)

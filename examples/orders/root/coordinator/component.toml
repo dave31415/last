@@ -1,0 +1,23 @@
+purpose = "Decides the sequence for each order: reserve stock first, then price it, then issue the receipt. Remembers orders that are in progress."
+role = "The middle of the system. Inventory and pricing each talk only to it, never to each other."
+leaf = true
+
+[ports]
+place_order = { dir = "in", type = "Order", about = "A customer order to fulfil" }
+stock = { dir = "requires", request = "Order", reply = "StockAnswer", about = "Requires stock to be set aside for an order" }
+pricing = { dir = "requires", request = "Order", reply = "Priced", about = "Requires an order to be priced" }
+receipt = { dir = "out", type = "Receipt", about = "The order succeeded" }
+rejected = { dir = "out", type = "Rejection", about = "The order was refused, with the reason" }
+
+[[contract]]
+text = "An order is priced only after its stock has been reserved."
+test = "prices_only_after_reservation"
+[[contract]]
+text = "Every accepted order ends in exactly one receipt or one rejection."
+test = "one_outcome_per_order"
+[[contract]]
+text = "An order with no lines is rejected without touching stock."
+test = "empty_order_is_rejected"
+[[contract]]
+text = "A second order with an id that is still in progress is rejected."
+test = "duplicate_id_is_rejected"

@@ -1,0 +1,20 @@
+$ st event exodus-from-egypt
+exit status: 0
+# Exodus from Egypt (`exodus-from-egypt`)
+
+Date: c. 1491 BC, by Ussher and Jones's chronology
+Disputed; the proposals:
+- 1491 BC — Ussher and Jones: this chronology
+- c. 1446 BC — early date: 1 Kings 6:1 (480 years before Solomon's fourth year, 966 BC by Thiele's reckoning)
+- c. 1260 BC — late date: Exod. 1:11 (the city of Rameses) and the archaeology of Canaan
+
+Verses (51):
+- Exodus 12:1–51
+
+People: `moses_2108` Moses; `aaron_1` Aaron
+
+Places: `egypt` Egypt
+
+Theographic's biblical dates follow one chronology, Ussher's as revised by Floyd Nolen Jones (creation in 4004 BC, the Exodus in 1491 BC, Solomon's death in 975 BC); others date many events differently, and the disputed ones show each proposal.
+
+Events: Theographic Bible Metadata (CC BY-SA 4.0)

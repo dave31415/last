@@ -1,0 +1,10 @@
+$ st toc calvin_romans -d 3
+exit status: 0
+# John Calvin, Commentary on Romans
+- `calvin_romans.x2` Translator's Preface (120w) [front_matter]
+- `calvin_romans.x4` The Argument (120w)
+- `calvin_romans.ch8` Chapter 8 (482w)
+  - `calvin_romans.ch8.x9` Romans 8:28-30 (480w)
+    - `calvin_romans.ch8.x9.v28` Romans 8:28 (120w)
+    - `calvin_romans.ch8.x9.v29` Romans 8:29 (120w)
+    - `calvin_romans.ch8.x9.v30` Romans 8:30 (120w)

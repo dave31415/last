@@ -1,0 +1,18 @@
+purpose = "What the owner sets that belongs to no single part: the site's address, how many people may sign up in a day (from one place, and in all), and how many answers may be written at once."
+role = "Stands alone at this level. It holds the owner's general settings and talks only to the outside."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "SiteRequest", reply = "Reply", about = "Read or change a setting, read or change these limits, read the site address" }
+
+[[contract]]
+text = "A limit outside its allowed range is refused, and then none of the limits sent with it are changed."
+test = "limits_change_all_or_nothing"
+
+[[contract]]
+text = "A limit that was never set has its default."
+test = "unset_limits_have_defaults"
+
+[[contract]]
+text = "A setting that was never set reads as empty."
+test = "unset_settings_are_empty"

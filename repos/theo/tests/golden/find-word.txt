@@ -1,0 +1,3 @@
+$ st find faith --within hc --word
+exit status: 0
+No paragraph in `hc` contains that.

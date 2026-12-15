@@ -1,0 +1,33 @@
+purpose = "Takes customer orders and answers each with a receipt or a rejection. Also accepts stock deliveries."
+children = ["coordinator", "inventory", "pricing"]
+
+[ports]
+place_order = { dir = "in", type = "Order", about = "A customer order to fulfil" }
+restock = { dir = "in", type = "Restock", about = "New stock arriving" }
+receipt = { dir = "out", type = "Receipt", about = "The order succeeded" }
+rejected = { dir = "out", type = "Rejection", about = "The order was refused, with the reason" }
+
+[[wires]]
+from = "self.place_order"
+to = "coordinator.place_order"
+why = "The coordinator runs each order from start to finish, so new orders go to it."
+[[wires]]
+from = "self.restock"
+to = "inventory.restock"
+why = "Inventory keeps the stock counts, so deliveries go straight to it."
+[[wires]]
+from = "coordinator.stock"
+to = "inventory.reserve"
+why = "Before an order is priced, the coordinator has to know that the stock can be set aside."
+[[wires]]
+from = "coordinator.pricing"
+to = "pricing.price"
+why = "Once stock is set aside, the coordinator needs the price to write the receipt."
+[[wires]]
+from = "coordinator.receipt"
+to = "self.receipt"
+why = "The coordinator knows when an order has succeeded, so it sends the receipt."
+[[wires]]
+from = "coordinator.rejected"
+to = "self.rejected"
+why = "The coordinator knows when an order has failed, so it sends the rejection."

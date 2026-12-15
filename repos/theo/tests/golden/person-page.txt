@@ -1,0 +1,38 @@
+$ st person barnabas --page
+exit status: 0
+# Barnabas (`barnabas_1722`)
+
+Also called: Jupiter, Joses
+Named in 7 verses, Acts 4–13
+Hitchcock's meaning of the name (1869): Barnabas, “son of the prophet, or of consolation”
+
+Dictionaries: Easton `easton.b.barnabas`; Smith `smith_dict.b.barnabas`
+
+Places named alongside him (in the same verses: not a claim that he was there):
+- `antioch-1` Antioch, 1 verse
+- `cyprus` Cyprus, 1 verse
+
+Events (`st event ID`):
+- `believers-share-all-things` Believers share all things — AD 30
+- `saul-proclaims-jesus` Saul proclaims Jesus — AD 32–35
+- `first-missionary-journey-begins` First missionary journey begins — AD 45
+- `first-missionary-journey` First Missionary Journey — AD 45–46
+- `barnabas-and-saul-go-to-cyprus` Barnabas and Saul go to Cyprus — AD 45
+- `mission-to-antioch-in-pisidia` Mission to Antioch in Pisidia — AD 45
+- `jerusalem-council` Jerusalem Council — AD 46
+- `second-missionary-journey` Second Missionary Journey — AD 47–50
+
+Verses:
+- Acts 4:36; 13:1–2; 13:7; 13:43; 13:46; 13:50
+
+In full:
+- Acts 4:36: And Joses, who by the apostles was surnamed Barnabas, (which is, being interpreted, The son of consolation,) a Levite, and of the country of Cyprus,
+- Acts 13:1: Now there were in the church that was at Antioch certain prophets and teachers; as Barnabas, and Simeon that was called Niger, and Lucius of Cyrene, and Manaen, which had been brought up with Herod the tetrarch, and Saul.
+- Acts 13:2: As they ministered to the Lord, and fasted, the Holy Ghost said, Separate me Barnabas and Saul for the work whereunto I have called them.
+- Acts 13:7: Which was with the deputy of the country, Sergius Paulus, a prudent man; who called for Barnabas and Saul, and desired to hear the word of God.
+- Acts 13:43: Now when the congregation was broken up, many of the Jews and religious proselytes followed Paul and Barnabas: who, speaking to them, persuaded them to continue in the grace of God.
+- Acts 13:46: Then Paul and Barnabas waxed bold, and said, It was necessary that the word of God should first have been spoken to you: but seeing ye put it from you, and judge yourselves unworthy of everlasting life, lo, we turn to the Gentiles.
+- Acts 13:50: But the Jews stirred up the devout and honourable women, and the chief men of the city, and raised persecution against Paul and Barnabas, and expelled them out of their coasts.
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)
+Places: OpenBible.info (CC BY 4.0)

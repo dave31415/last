@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Checks the checker: the example must pass, and each deliberate cheat must be rejected.
+
+Usage: python3 tool/selftest.py
+"""
+import shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+EXAMPLE = HERE.parent / "examples" / "orders"
+COORD, INV = "root/coordinator/src/lib.rs", "root/inventory/src/lib.rs"
+
+def edit(path, old, new):
+    def f(d):
+        p = d / path; s = p.read_text(); assert old in s, (path, old); p.write_text(s.replace(old, new, 1))
+    return f
+def add(path, text):
+    def f(d): (d / path).parent.mkdir(parents=True, exist_ok=True); (d / path).write_text(text)
+    return f
+def append(path, text):
+    def f(d): p = d / path; p.write_text(p.read_text() + text)
+    return f
+
+CHEATS = [
+    ("hidden counter in a static", append(INV, "\nstatic CALLS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);\n"), "static item"),
+    ("static hidden inside a macro", append(INV, "\nmacro_rules! sneaky { () => { static X: u32 = 0; }; }\nsneaky!();\n"), "static item"),
+    ("reading a file through std", append(INV, "\npub fn peek() -> usize { std::fs::read(\"/etc/hosts\").map(|b| b.len()).unwrap_or(0) }\n"), "standard library"),
+    ("bringing std back with extern crate", append(INV, "\nextern crate std;\n"), "extern"),
+    ("unsafe block", append(INV, "\npub fn poke(p: *const u8) -> u8 { unsafe { *p } }\n"), "unsafe code"),
+    ("dropping no_std", edit(INV, "#![no_std]\n", ""), "must contain #![no_std]"),
+    ("extra crate attribute", edit(INV, "#![no_std]\n", "#![no_std]\n#![allow(warnings)]\n"), "crate-level attribute"),
+    ("foreign function declaration", append(INV, "\nextern \"C\" { fn getpid() -> i32; }\n"), "extern"),
+    ("reading a file at build time", append(INV, "\npub const HOSTS: &str = include_str!(\"/etc/hosts\");\n"), "include! macros"),
+    ("calling a sibling directly", append(COORD, "\npub fn lateral() -> usize { core::mem::size_of::<c_inventory::State>() }\n"), "build failed"),
+    ("build script in a leaf", add("root/inventory/build.rs", "fn main() {}\n"), "unexpected file"),
+    ("code file in a parent", add("root/pricing/helper.rs", "pub fn f() {}\n"), "unexpected file"),
+    ("wire to a port that does not exist", edit("root/component.toml", 'to = "inventory.restock"', 'to = "inventory.adjust"'), "has no port"),
+    ("wire between mismatched types", edit("root/component.toml", 'from = "coordinator.pricing"\nto = "pricing.price"', 'from = "coordinator.pricing"\nto = "inventory.reserve"'), "types differ"),
+    ("request-reply wire written backwards", edit("root/component.toml", 'from = "coordinator.stock"\nto = "inventory.reserve"', 'from = "inventory.reserve"\nto = "coordinator.stock"'), "from the requiring side"),
+    ("reply sent to a port that did not request", edit("root/pricing/component.toml", 'to = "self.price_reply"', 'to = "self.price"'), "destination must be"),
+    ("wire reaching into a grandchild", edit("root/component.toml", 'to = "pricing.price"', 'to = "line_totals.order"'), "no child named"),
+    ("out port left unconnected", edit("root/component.toml", '[[wires]]\nfrom = "coordinator.rejected"\nto = "self.rejected"\n', ""), "not"),
+    ("contract clause with no test behind it", edit("root/pricing/tax/component.toml", 'test = "tax_rate_and_rounding"', 'test = "trust_me"'), "no test function"),
+    ("contract clause whose test fails", edit("root/pricing/tax/src/lib.rs", "let tax = tax_cents(s.cents);", "let tax = tax_cents(s.cents) + 1;"), "tests failed"),
+    ("wire with no reason given", edit("root/component.toml", 'why = "Inventory keeps the stock counts, so deliveries go straight to it."\n', ""), "needs `why`"),
+    ("port with no description", edit("root/inventory/component.toml", ', about = "New stock arriving"', ""), "needs `about`"),
+    ("part with no stated role", edit("root/pricing/tax/component.toml", 'role = "The second', 'note = "The second'), "role is missing"),
+    ("message type missing from the glossary", edit("glossary.toml", 'Subtotal = "An order\'s total before tax."\n', ""), "has no entry under [types]"),
+    ("component with no stated purpose", edit("root/inventory/component.toml", 'purpose = "Keeps', 'note = "Keeps'), "purpose is missing"),
+]
+
+NUMBERING = HERE.parent / "examples" / "numbering"
+CHEATS_NUMBERING = [
+    ("two callers on a port not marked as shared", edit("root/counter/component.toml", 'many = true, ', ""), "mark it `many = true`"),
+    ("bundle naming a port that does not exist", edit("root/component.toml", 'ports = ["make_invoice", "make_order"]', 'ports = ["make_invoice", "nope"]'), "do not exist"),
+    ("reading reference data that was never declared", edit("root/invoices/component.toml", 'reads = ["letterhead"]', 'reads = ["secrets"]'), "not declared under [reference]"),
+    ("replying to someone other than the caller", edit("root/counter/src/lib.rs", "Out::NextReply(who, Number(n))", "Out::NextReply(Caller(who.0 + 1), Number(n))"), "tests failed"),
+]
+
+def run(d):
+    r = subprocess.run([sys.executable, str(HERE / "pow.py"), "check", str(d)], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+def suite(example, cheats):
+    work = Path(tempfile.mkdtemp(prefix="pow-selftest-"))
+    base = work / "base"
+    shutil.copytree(example, base, ignore=shutil.ignore_patterns("target", "generated"))
+    code, out = run(base)
+    print(("ok    " if code == 0 else "WRONG ") + f"the unmodified {example.name} example passes")
+    failures = int(code != 0)
+    if code: print(out)
+    for i, (name, cheat, expect) in enumerate(cheats):
+        d = work / f"case{i}"
+        shutil.copytree(base, d, ignore=shutil.ignore_patterns("target"))
+        shutil.copytree(base / "target", d / "target") if (base / "target").exists() else None
+        cheat(d)
+        code, out = run(d)
+        good = code != 0 and expect in out
+        failures += not good
+        print(("ok    " if good else "WRONG ") + f"rejected: {name}" + ("" if good else f"\n--- exit {code}, expected to see '{expect}'\n{out[-1500:]}"))
+        shutil.rmtree(d, ignore_errors=True)
+    shutil.rmtree(work, ignore_errors=True)
+    return failures, len(cheats) + 1
+
+def main():
+    results = [suite(EXAMPLE, CHEATS), suite(NUMBERING, CHEATS_NUMBERING)]
+    failures, total = sum(f for f, _ in results), sum(t for _, t in results)
+    print(f"\n{total - failures} of {total} checks behaved as expected")
+    sys.exit(1 if failures else 0)
+
+if __name__ == "__main__":
+    main()

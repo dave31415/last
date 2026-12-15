@@ -1,0 +1,3 @@
+$ st bible-search shepherd
+exit status: 0
+- Psalm 23:1 (KJV): A Psalm of David. The Lord is my shepherd; I shall not want.

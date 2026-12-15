@@ -1,0 +1,3 @@
+$ st read no.such.node
+exit status: 1
+Error: No such node: no.such.node

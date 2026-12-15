@@ -1,0 +1,14 @@
+purpose = "Makes one invoice at a time: gets a number, gets the time, and sends out the finished document."
+role = "One of the two document makers. It shares the counter and the clock with the other and never talks to it."
+leaf = true
+reads = ["letterhead"]
+
+[ports]
+make = { dir = "in", type = "Label", about = "Make a document with this name" }
+numbers = { dir = "requires", request = "NumberRequest", reply = "Number", about = "Requires the counter to give the next number" }
+clock = { dir = "requires", request = "TimeRequest", reply = "Time", about = "Requires the clock to say what time it is" }
+made = { dir = "out", type = "Document", about = "The finished document" }
+
+[[contract]]
+text = "A document is sent out only once it has both a number and a time."
+test = "needs_number_and_time"

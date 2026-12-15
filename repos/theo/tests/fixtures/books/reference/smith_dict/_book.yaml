@@ -1,0 +1,14 @@
+id: smith_dict
+author: William Smith
+title: Smith's Bible Dictionary
+year: 1863
+tradition: Anglican
+levels:
+- Letter
+- Entry
+file_level: Top
+page_note: This CCEL edition has no page numbers; cite by entry.
+category: reference
+short: Bible Dict.
+tags:
+- 19th-century

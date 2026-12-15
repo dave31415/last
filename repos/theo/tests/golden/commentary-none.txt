@@ -1,0 +1,3 @@
+$ st commentary Gen 1:1
+exit status: 0
+No commentary or sermon in the library is on Gen 1:1. Try `st search "Gen 1:1" -c all` for passages that cite it.

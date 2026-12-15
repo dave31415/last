@@ -1,0 +1,15 @@
+id: hc
+author: Zacharias Ursinus and Caspar Olevianus
+title: The Heidelberg Catechism
+year: 1563
+tradition: Reformed (German/Dutch)
+levels:
+- Lord’s Day
+- Question
+file_level: Work
+page_note: Cited by question (Lord’s Day in brackets).
+category: standards/catechisms
+short: HC
+tags:
+- reformed
+- three-forms-of-unity

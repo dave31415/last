@@ -1,0 +1,28 @@
+purpose = "Keeps track of which devices are signed in: gives out sign-in tokens, says whose a token is, and signs devices out."
+role = "Handles signed-in devices for membership. It listens to accounts so it can sign people out, and tells accounts when someone was active."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "SessionRequest", reply = "Reply", about = "Sign a person in (a new token), say whose a token is, sign out" }
+account_events = { dir = "in", type = "AccountEvent", about = "Account changes, to know who exists, who is disabled and whose password changed" }
+seen = { dir = "out", type = "Seen", about = "Reports that a signed-in person was active, at most once a minute" }
+
+[[contract]]
+text = "A token is kept only as a hash, so a copy of the data cannot be used to sign in."
+test = "only_token_hashes_are_kept"
+
+[[contract]]
+text = "A sign-in lasts 30 days, and is extended (at most once a day) while the person keeps using Theo."
+test = "sign_in_lasts_and_extends"
+
+[[contract]]
+text = "An unknown, expired or signed-out token belongs to nobody."
+test = "bad_tokens_belong_to_nobody"
+
+[[contract]]
+text = "When an account is disabled or gets a new password, all its devices are signed out."
+test = "disable_or_new_password_signs_out_everywhere"
+
+[[contract]]
+text = "Signing out one device leaves the person's other devices signed in."
+test = "sign_out_is_per_device"

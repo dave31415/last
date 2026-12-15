@@ -1,0 +1,11 @@
+$ st place philippi
+exit status: 0
+# Philippi (`philippi`, settlement)
+
+Location: certain (41.012, 24.285), to about 5 m
+
+Named in 4 verses: Acts 16:12; Acts 20:6; Philippians 1:1; 1 Thessalonians 2:2
+
+Dictionary entries: `easton.p.philippi`, `hitchcock.p.philippi`, `smith_dict.p.philippi`
+
+Places: OpenBible.info (CC BY 4.0)

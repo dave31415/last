@@ -1,0 +1,17 @@
+purpose = "The study aids in the Bible reader: finding a passage from a description, plain summaries of the commentaries on a chapter, quick explanations of chosen verses, and introductions to each book. Each is written once by a small AI model from the library's own texts, then kept and reused. It keeps its own daily limits."
+role = "A separate feature beside the chats. It tells readers what each study aid cost, and otherwise depends on nothing else here."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "StudyRequest", reply = "Reply", about = "Find a passage from a description, summarize the commentaries on a chapter, explain a verse, introduce a book" }
+writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model to write the study aid from passages of the library" }
+usage = { dir = "out", type = "UsageReport", about = "Reports each study aid written: for whom, and what it cost" }
+
+[[contract]]
+text = "A study aid already written is reused, not written again."
+test = "study_aids_are_reused"
+
+[[contract]]
+text = "A reader is refused once they reach the day's limit for that kind of study aid."
+test = "daily_limits_are_enforced"

@@ -1,0 +1,38 @@
+$ st works
+exit status: 0
+
+## standards/confessions
+- **creeds** — *The Ecumenical Creeds* (451); Ancient church
+  Cited by creed. The Apostles’ Creed here is the modern ecumenical (ELLC) wording (“descended to the dead”); the traditional form (“descended into hell”, “Holy Ghost”) is quoted in HC Q. 23.  [ancient,ecumenical]
+
+## standards/catechisms
+- **hc** — Zacharias Ursinus and Caspar Olevianus, *The Heidelberg Catechism* (1563); Reformed (German/Dutch)
+  Cited by question (Lord’s Day in brackets).  [reformed,three-forms-of-unity]
+- **wsc1647** — Westminster Assembly, *The Westminster Shorter Catechism* (1647); Reformed (Presbyterian) — 1647 text
+  Cited by question. The text as the Assembly sent it to Parliament in 1647, before the American revisions of 1788 and the PCA's amendments.  [reformed,presbyterian,westminster]
+
+## theology/systematic
+- **hodge** — Charles Hodge, *Systematic Theology* (1871); Old Princeton (Reformed)
+  Print-edition page numbers (Scribner, 1871–73), from the CCEL page index; accurate to about ±1 page.  [reformed,presbyterian,old-princeton,19th-century]
+- **berkhof** — Louis Berkhof, *Systematic Theology* (1938); Dutch Reformed
+  This edition (CCEL) has no page numbers; cite by Part, chapter and lettered section.  [reformed,dutch-reformed,20th-century]
+
+## commentaries
+- **calvin_romans** — John Calvin, *Commentary on Romans* (1540); Reformed
+  This CCEL edition has no page numbers; cite by division.  [reformed,reformation]
+- **henry_nt** — Matthew Henry, *Commentary on the Whole Bible, vol. 6: Acts to Revelation* (1714); English Presbyterian (Nonconformist)
+  Print pages from CCEL page breaks.  [reformed,puritan,presbyterian]
+- **jfb** — Robert Jamieson, A. R. Fausset and David Brown, *Commentary Critical and Explanatory on the Whole Bible* (1871); Reformed (Scottish)
+  This CCEL edition has no page numbers; cite by passage.  [reformed,scottish,19th-century]
+
+## reference
+- **smith_dict** — William Smith, *Smith's Bible Dictionary* (1863); Anglican
+  This CCEL edition has no page numbers; cite by entry.  [19th-century]
+- **hitchcock** — Roswell D. Hitchcock, *Bible Names Dictionary* (1869); American Presbyterian
+  This CCEL edition has no page numbers; cite by division.  [19th-century]
+- **easton** — M. G. Easton, *Illustrated Bible Dictionary* (1897); Scottish Presbyterian
+  This CCEL edition has no page numbers; cite by division.  [19th-century]
+
+## sermons
+- **spurgeon_mtp** — C. H. Spurgeon, *The New Park Street and Metropolitan Tabernacle Pulpit* (1855); Reformed Baptist
+  Pages are pages of each sermon's spurgeongems.org PDF (lightly edited text: spelling, punctuation, deity pronouns); the printed volume pagination isn't carried. Cite by volume and sermon number.  [reformed-baptist,baptist,19th-century]

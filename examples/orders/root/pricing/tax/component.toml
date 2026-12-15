@@ -1,0 +1,14 @@
+purpose = "Adds sales tax to a subtotal to give the final price."
+role = "The second step of pricing: adds the tax."
+leaf = true
+
+[ports]
+subtotal = { dir = "in", type = "Subtotal", about = "The total before tax" }
+priced = { dir = "out", type = "Priced", about = "The final price, with tax" }
+
+[[contract]]
+text = "Total equals subtotal plus tax."
+test = "total_is_subtotal_plus_tax"
+[[contract]]
+text = "Tax is 8.25% of the subtotal, rounded down to the cent."
+test = "tax_rate_and_rounding"

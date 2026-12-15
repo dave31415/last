@@ -1,0 +1,5 @@
+$ st toc hc
+exit status: 0
+# Zacharias Ursinus and Caspar Olevianus, The Heidelberg Catechism
+- `hc.ld1` Lord’s Day 1 (185w)
+- `hc.ld2` Lord’s Day 2 (121w)

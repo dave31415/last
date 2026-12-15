@@ -1,0 +1,8 @@
+$ st term infralapsarianism
+exit status: 0
+# Infralapsarianism (`infralapsarianism`; Theology; also infralapsarian, infralapsarians, sublapsarianism)
+
+- Berkhof, ST Pt One "The Works of God" ch. II E — `berkhof.part1.d2.ch2.e`
+  > “Especially since the days of the Reformation two different conceptions of it gradually emerged, which were designated during the Arminian controversy as Infra- and Supralapsarianism.”
+
+Related: Supralapsarianism (`supralapsarianism`), Predestination (`predestination`)

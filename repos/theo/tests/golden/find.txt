@@ -1,0 +1,7 @@
+$ st find faithful --within hc
+exit status: 0
+1 matching paragraph in `hc`
+
+- `hc.ld1.q1` — HC Q. 1 (LD 1)
+  > That I with body and soul, both in life and death,[^q1a] am not my own,[^q1b] but belong unto my faithful Saviour Jesus Christ;[^q1c] who, with his precious blood, has fully satisfied for all my sins,[^q1d] and delivered me from all the power of the devil;[^q1e] and so preserves me[^q1f] that without the will of my heavenly Father, not a hair can fall from my head;[^q1g] yea, that all things must be subservient to my salvation,[^q1h] and therefore, by his Holy Spirit, He also assures me of eternal life,[^q1i] and makes me sincerely willing and ready, henceforth, to live unto him.[^q1j]
+

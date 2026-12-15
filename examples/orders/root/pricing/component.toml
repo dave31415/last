@@ -1,0 +1,19 @@
+purpose = "Works out what an order costs, including tax."
+role = "Answers the coordinator's question: what does this order cost?"
+children = ["line_totals", "tax"]
+
+[ports]
+price = { dir = "provides", request = "Order", reply = "Priced", about = "Prices an order" }
+
+[[wires]]
+from = "self.price"
+to = "line_totals.order"
+why = "Pricing starts by adding up the lines of the order."
+[[wires]]
+from = "line_totals.subtotal"
+to = "tax.subtotal"
+why = "Tax is worked out on the subtotal."
+[[wires]]
+from = "tax.priced"
+to = "self.price_reply"
+why = "The total with tax is the reply to whoever requested the price."

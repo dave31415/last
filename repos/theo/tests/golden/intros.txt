@@ -1,0 +1,15 @@
+$ st intros Rom
+exit status: 0
+# Introductions to Romans
+
+## Commentaries
+- `calvin_romans.x4` (120w) — Calvin, Romans "The Argument"
+- `henry_nt.x4.x1` (120w) — Henry, Commentary "Romans" "Introduction", p. 1
+- `jfb.x11.x6.x1` (120w) — JFB, Commentary "The New Testament" "Romans" "Introduction"
+
+## Bible dictionaries
+- `easton.r.romans_epistle_to_the` (120w) — Easton, Bible Dict. "Romans, Epistle to the"
+
+## JFB's sections (2)
+- Romans 1:1–17 · Introduction.
+- Romans 3:21–26 · God's Justifying Righteousness through Faith in Jesus Christ, Alike Adapted to Our Necessities and…

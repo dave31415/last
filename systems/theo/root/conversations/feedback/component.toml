@@ -1,0 +1,18 @@
+purpose = "What readers have told the owner: general messages, and notes on a particular answer (how useful it was, a comment, or both). A reader can see what they sent. The owner sees everyone's and marks each entry as dealt with."
+role = "Stands alone at this level. It keeps its own copy of what a reader sent, so it needs nothing from the other parts and is not changed when a conversation is deleted."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "FeedbackRequest", reply = "Reply", about = "Send a message or a note on an answer, see what you sent, and (the owner) list everyone's and mark entries dealt with" }
+
+[[contract]]
+text = "A reader sees only what they themselves sent."
+test = "feedback_is_private"
+
+[[contract]]
+text = "Only the owner sees everyone's feedback and can mark an entry dealt with."
+test = "only_the_owner_reviews"
+
+[[contract]]
+text = "What was sent is kept exactly as sent."
+test = "feedback_is_kept_as_sent"

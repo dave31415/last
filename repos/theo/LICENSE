@@ -1,0 +1,20 @@
+Copyright (c) 2026 Dryfe Sands, LLC. All rights reserved.
+
+This repository holds the software and documentation of Theo (the "Software"), which belong to
+Dryfe Sands, LLC. The Software is proprietary. It is not open source.
+
+No licence or permission is granted to use, run, copy, modify, merge, publish, distribute,
+sublicense or sell the Software, or any part of it, or to make works derived from it, without the
+prior written permission of Dryfe Sands, LLC. Being able to see this repository grants none of
+these rights, except those that the terms of the service hosting it require.
+
+Third-party material is not covered by this notice. Source texts, data sets, images and software
+libraries made by others, and material derived from them, remain under their own licences, which
+are recorded in catalog.yaml, in the READMEs under texts/ and in the libraries themselves. Nothing
+here limits the rights those licences give.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL DRYFE SANDS, LLC BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,19 @@
+$ st verse Ps 23:1 -v all
+exit status: 0
+**Psalm 23:1**
+- KJV: A Psalm of David. The Lord is my shepherd; I shall not want.
+- ASV:
+  - *The ASV leaves out 23:1 (the earliest manuscripts lack it). KJV: A Psalm of David. The Lord is my shepherd; I shall not want.*
+- BSB:
+  - *The BSB leaves out 23:1 (the earliest manuscripts lack it). KJV: A Psalm of David. The Lord is my shepherd; I shall not want.*
+- Statenvertaling: (not in this version)
+- Greek TR: (not in this version)
+- Hebrew WLC: (not in this version)
+- RV:
+  - *The RV leaves out 23:1 (the earliest manuscripts lack it). KJV: A Psalm of David. The Lord is my shepherd; I shall not want.*
+- Geneva: (not in this version)
+- WEB: (not in this version)
+- Greek SBLGNT: (not in this version)
+- Greek LXX: (not in this version)
+- LXX (Brenton): (not in this version)
+

@@ -1,0 +1,19 @@
+$ st search what is justification --rerank
+exit status: 0
+**Note: --rerank was not applied.** The vectors are out of date with the index, so this is keyword search only. Run `uv run st index` to fix it.
+
+- `hodge.vol3.part3.ch17.s2` (§, 120w) — Hodge, ST III Pt III ch. XVII § 2, p. 118
+  Volume III › Part III. Soteriology (continued) › Chapter XVII. Justification › § 2. Justification is a Forensic Act
+  > By this the Reformers intended, in the first place, to deny the Romish doctrine of subjective «justification». That «is», that «justification» consists in an …
+- `hodge.vol1.intro.ch1.s1` (§, 120w) — Hodge, ST I "Introduction" ch. I § 1, p. 1
+  Volume I › Introduction › Chapter I. On Method › § 1. Theology a Science
+  > … Science «is» more than knowledge. Knowledge «is» the persuasion of «what» «is» true on adequate evidence. But the facts of astronomy, chemistry, or history …
+- `hodge.vol2.part2.ch8.s6` (§, 120w) — Hodge, ST II Pt II ch. VIII § 6, p. 164
+  Volume II › Part II. Anthropology › Chapter VIII. Sin › § 6. Doctrine of the Church of Rome
+  > This «is» a point very difficult to decide. Romanists themselves are as much at variance as to «what» their Church teaches concerning original sin …
+- `berkhof.part1.d2.ch2` (Chapter, 357w) — Berkhof, ST Pt One "The Works of God" ch. II
+  Part One. The Doctrine of God › The Works of God › Chapter II. Predestination
+  > … The word "predestination" «is» not always used in the same sense. Sometimes it «is» employed simply as a synonym of the generic word "decree …
+- `berkhof.part1.d2.ch2.d` (Section, 120w) — Berkhof, ST Pt One "The Works of God" ch. II D
+  Part One. The Doctrine of God › The Works of God › Chapter II. Predestination › D. The Parts of Predestination
+  > … There «is» (1) the election of Israel as a people for special privileges and for special service, Deut. 4:37; 7:6-8; 10 …

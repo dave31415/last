@@ -1,0 +1,1103 @@
+{
+ "modules": 116,
+ "pure_modules": [
+  "st.errors",
+  "st.model",
+  "st.text",
+  "theo.chat.__init__",
+  "theo.chat.commands",
+  "theo.config",
+  "theo.scripture.__init__"
+ ],
+ "tables": {
+  "answer_times": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.llm.costs"
+   ],
+   "readers": [
+    "theo.llm.costs"
+   ]
+  },
+  "answers": {
+   "defined": [
+    "schema theo/store/usage.sql"
+   ],
+   "writers": [
+    "theo.chat.usage"
+   ],
+   "readers": [
+    "theo.chat.usage"
+   ]
+  },
+  "api_calls": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.llm.costs"
+   ],
+   "readers": [
+    "theo.llm.costs"
+   ]
+  },
+  "auth_events": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.events"
+   ],
+   "readers": [
+    "theo.accounts.events"
+   ]
+  },
+  "book_intros": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.scripture.intros"
+   ],
+   "readers": [
+    "theo.scripture.intros"
+   ]
+  },
+  "calls": {
+   "defined": [
+    "schema theo/store/usage.sql"
+   ],
+   "writers": [
+    "theo.chat.usage"
+   ],
+   "readers": [
+    "theo.chat.usage"
+   ]
+  },
+  "chats": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.quotas"
+   ],
+   "readers": [
+    "theo.accounts.quotas"
+   ]
+  },
+  "chunks": {
+   "defined": [
+    "schema st/index/sql/index.sql",
+    "schema theo/store/usage.sql"
+   ],
+   "writers": [
+    "st.index.build",
+    "theo.chat.usage"
+   ],
+   "readers": [
+    "st.index.query",
+    "st.index.vectors",
+    "theo.chat.usage"
+   ]
+  },
+  "chunks_fts": {
+   "defined": [
+    "schema st/index/sql/index.sql"
+   ],
+   "writers": [
+    "st.index.build"
+   ],
+   "readers": [
+    "st.index.query",
+    "st.index.vectors"
+   ]
+  },
+  "conversation_fts": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.chat.search"
+   ],
+   "readers": [
+    "theo.chat.search"
+   ]
+  },
+  "conversation_indexed": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.chat.search"
+   ],
+   "readers": [
+    "theo.chat.search"
+   ]
+  },
+  "event_people": {
+   "defined": [
+    "schema st/index/sql/events.sql"
+   ],
+   "writers": [
+    "st.index.events"
+   ],
+   "readers": [
+    "st.index.events"
+   ]
+  },
+  "event_places": {
+   "defined": [
+    "schema st/index/sql/events.sql"
+   ],
+   "writers": [
+    "st.index.events"
+   ],
+   "readers": [
+    "st.index.events"
+   ]
+  },
+  "event_verses": {
+   "defined": [
+    "schema st/index/sql/events.sql"
+   ],
+   "writers": [
+    "st.index.events"
+   ],
+   "readers": [
+    "st.index.events"
+   ]
+  },
+  "events": {
+   "defined": [
+    "schema st/index/sql/events.sql"
+   ],
+   "writers": [
+    "st.index.events"
+   ],
+   "readers": [
+    "st.index.events"
+   ]
+  },
+  "explain_uses": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.scripture.explain"
+   ],
+   "readers": [
+    "theo.scripture.explain"
+   ]
+  },
+  "explanations": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.scripture.explain"
+   ],
+   "readers": [
+    "theo.scripture.explain"
+   ]
+  },
+  "feedback": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.feedback"
+   ],
+   "readers": [
+    "theo.feedback"
+   ]
+  },
+  "glossary": {
+   "defined": [
+    "schema st/index/sql/glossary.sql"
+   ],
+   "writers": [
+    "st.index.glossary"
+   ],
+   "readers": [
+    "st.index.glossary"
+   ]
+  },
+  "glossary_defs": {
+   "defined": [
+    "schema st/index/sql/glossary.sql"
+   ],
+   "writers": [
+    "st.index.glossary"
+   ],
+   "readers": [
+    "st.index.glossary"
+   ]
+  },
+  "invites": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.invitations"
+   ],
+   "readers": [
+    "theo.accounts.invitations"
+   ]
+  },
+  "logins": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.users"
+   ],
+   "readers": [
+    "theo.accounts.users"
+   ]
+  },
+  "meta": {
+   "defined": [
+    "schema st/index/sql/index.sql"
+   ],
+   "writers": [
+    "st.index.build"
+   ],
+   "readers": [
+    "st.index.query",
+    "st.index.vectors"
+   ]
+  },
+  "nodes": {
+   "defined": [
+    "schema st/index/sql/index.sql"
+   ],
+   "writers": [
+    "st.index.build"
+   ],
+   "readers": [
+    "st.cite",
+    "st.index.glossary",
+    "st.index.passages",
+    "st.index.query",
+    "st.index.vectors"
+   ]
+  },
+  "passages": {
+   "defined": [
+    "schema st/index/sql/passages.sql"
+   ],
+   "writers": [
+    "st.index.passages"
+   ],
+   "readers": [
+    "st.cite",
+    "st.index.passages",
+    "st.index.query"
+   ]
+  },
+  "people": {
+   "defined": [
+    "schema st/index/sql/people.sql"
+   ],
+   "writers": [
+    "st.index.people"
+   ],
+   "readers": [
+    "st.index.people",
+    "st.index.places"
+   ]
+  },
+  "person_links": {
+   "defined": [
+    "schema st/index/sql/people.sql"
+   ],
+   "writers": [
+    "st.index.people"
+   ],
+   "readers": [
+    "st.index.people"
+   ]
+  },
+  "person_verses": {
+   "defined": [
+    "schema st/index/sql/people.sql"
+   ],
+   "writers": [
+    "st.index.people"
+   ],
+   "readers": [
+    "st.index.people",
+    "st.index.places"
+   ]
+  },
+  "place_verses": {
+   "defined": [
+    "schema st/index/sql/places.sql"
+   ],
+   "writers": [
+    "st.index.places"
+   ],
+   "readers": [
+    "st.index.places"
+   ]
+  },
+  "places": {
+   "defined": [
+    "schema st/index/sql/places.sql"
+   ],
+   "writers": [
+    "st.index.places"
+   ],
+   "readers": [
+    "st.index.places"
+   ]
+  },
+  "prefs": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.users"
+   ],
+   "readers": [
+    "theo.accounts.users"
+   ]
+  },
+  "public_pages": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.public"
+   ],
+   "readers": [
+    "theo.public"
+   ]
+  },
+  "questions": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.quotas"
+   ],
+   "readers": [
+    "theo.accounts.quotas",
+    "theo.accounts.users",
+    "theo.llm.costs"
+   ]
+  },
+  "responses": {
+   "defined": [
+    "schema theo/store/llm_cache.sql"
+   ],
+   "writers": [
+    "theo.llm.llmcache"
+   ],
+   "readers": [
+    "theo.llm.llmcache"
+   ]
+  },
+  "searches": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.search"
+   ],
+   "readers": [
+    "theo.search"
+   ]
+  },
+  "settings": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.site",
+    "theo.store.databases"
+   ],
+   "readers": [
+    "theo.accounts.site",
+    "theo.accounts.users"
+   ]
+  },
+  "summaries": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.scripture.summaries"
+   ],
+   "readers": [
+    "theo.scripture.summaries"
+   ]
+  },
+  "terse_answers": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.chat.summarize"
+   ],
+   "readers": [
+    "theo.chat.summarize"
+   ]
+  },
+  "users": {
+   "defined": [
+    "schema theo/store/app.sql"
+   ],
+   "writers": [
+    "theo.accounts.users"
+   ],
+   "readers": [
+    "theo.accounts.quotas",
+    "theo.accounts.users",
+    "theo.feedback",
+    "theo.llm.costs",
+    "theo.public"
+   ]
+  },
+  "verses": {
+   "defined": [
+    "schema st/index/sql/index.sql"
+   ],
+   "writers": [
+    "st.index.build"
+   ],
+   "readers": [
+    "st.index.build",
+    "st.index.events",
+    "st.index.query",
+    "st.index.scripture"
+   ]
+  },
+  "verses_fts": {
+   "defined": [
+    "schema st/index/sql/index.sql"
+   ],
+   "writers": [
+    "st.index.build"
+   ],
+   "readers": [
+    "st.index.query"
+   ]
+  },
+  "works": {
+   "defined": [
+    "schema st/index/sql/index.sql"
+   ],
+   "writers": [
+    "st.index.build"
+   ],
+   "readers": [
+    "st.cite",
+    "st.index.glossary",
+    "st.index.passages",
+    "st.index.query",
+    "st.index.vectors"
+   ]
+  }
+ },
+ "tables_touched_by_several_modules": {
+  "chunks": [
+   "st.index.build",
+   "st.index.query",
+   "st.index.vectors",
+   "theo.chat.usage"
+  ],
+  "chunks_fts": [
+   "st.index.build",
+   "st.index.query",
+   "st.index.vectors"
+  ],
+  "meta": [
+   "st.index.build",
+   "st.index.query",
+   "st.index.vectors"
+  ],
+  "nodes": [
+   "st.cite",
+   "st.index.build",
+   "st.index.glossary",
+   "st.index.passages",
+   "st.index.query",
+   "st.index.vectors"
+  ],
+  "passages": [
+   "st.cite",
+   "st.index.passages",
+   "st.index.query"
+  ],
+  "people": [
+   "st.index.people",
+   "st.index.places"
+  ],
+  "person_verses": [
+   "st.index.people",
+   "st.index.places"
+  ],
+  "questions": [
+   "theo.accounts.quotas",
+   "theo.accounts.users",
+   "theo.llm.costs"
+  ],
+  "settings": [
+   "theo.accounts.site",
+   "theo.accounts.users",
+   "theo.store.databases"
+  ],
+  "users": [
+   "theo.accounts.quotas",
+   "theo.accounts.users",
+   "theo.feedback",
+   "theo.llm.costs",
+   "theo.public"
+  ],
+  "verses": [
+   "st.index.build",
+   "st.index.events",
+   "st.index.query",
+   "st.index.scripture"
+  ],
+  "verses_fts": [
+   "st.index.build",
+   "st.index.query"
+  ],
+  "works": [
+   "st.cite",
+   "st.index.build",
+   "st.index.glossary",
+   "st.index.passages",
+   "st.index.query",
+   "st.index.vectors"
+  ]
+ },
+ "hidden_data_connections": [
+  [
+   "st.index.build",
+   "st.cite",
+   "nodes"
+  ],
+  [
+   "st.index.build",
+   "st.cite",
+   "works"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "chunks"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "chunks_fts"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "meta"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "nodes"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "verses"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "verses_fts"
+  ],
+  [
+   "st.index.build",
+   "st.index.query",
+   "works"
+  ],
+  [
+   "st.index.build",
+   "st.index.scripture",
+   "verses"
+  ],
+  [
+   "st.index.build",
+   "st.index.vectors",
+   "chunks"
+  ],
+  [
+   "st.index.build",
+   "st.index.vectors",
+   "chunks_fts"
+  ],
+  [
+   "st.index.build",
+   "st.index.vectors",
+   "meta"
+  ],
+  [
+   "st.index.build",
+   "st.index.vectors",
+   "nodes"
+  ],
+  [
+   "st.index.build",
+   "st.index.vectors",
+   "works"
+  ],
+  [
+   "st.index.build",
+   "theo.chat.usage",
+   "chunks"
+  ],
+  [
+   "st.index.passages",
+   "st.cite",
+   "passages"
+  ],
+  [
+   "theo.accounts.quotas",
+   "theo.accounts.users",
+   "questions"
+  ],
+  [
+   "theo.accounts.quotas",
+   "theo.llm.costs",
+   "questions"
+  ],
+  [
+   "theo.accounts.site",
+   "theo.accounts.users",
+   "settings"
+  ],
+  [
+   "theo.accounts.site",
+   "theo.store.databases",
+   "settings"
+  ],
+  [
+   "theo.accounts.users",
+   "theo.accounts.quotas",
+   "users"
+  ],
+  [
+   "theo.accounts.users",
+   "theo.feedback",
+   "users"
+  ],
+  [
+   "theo.accounts.users",
+   "theo.llm.costs",
+   "users"
+  ],
+  [
+   "theo.accounts.users",
+   "theo.public",
+   "users"
+  ],
+  [
+   "theo.chat.usage",
+   "st.index.build",
+   "chunks"
+  ],
+  [
+   "theo.chat.usage",
+   "st.index.vectors",
+   "chunks"
+  ],
+  [
+   "theo.store.databases",
+   "theo.accounts.site",
+   "settings"
+  ],
+  [
+   "theo.store.databases",
+   "theo.accounts.users",
+   "settings"
+  ]
+ ],
+ "skeleton_imports": {
+  "modules": 116,
+  "connections": 464,
+  "loops": 351,
+  "lumps": [
+   [
+    "st.bible",
+    "st.books",
+    "st.catalog",
+    "st.ccel_titles",
+    "st.cite",
+    "st.cli.__init__",
+    "st.cli.app",
+    "st.cli.build",
+    "st.cli.gazetteer",
+    "st.cli.library",
+    "st.cli.scripture",
+    "st.cli.service",
+    "st.client",
+    "st.conversation",
+    "st.errors",
+    "st.fetch",
+    "st.index.build",
+    "st.index.database",
+    "st.index.events",
+    "st.index.glossary",
+    "st.index.passages",
+    "st.index.people",
+    "st.index.places",
+    "st.index.query",
+    "st.index.schema",
+    "st.index.scripture",
+    "st.index.vectors",
+    "st.index.verselist",
+    "st.ingest.books.bavinck",
+    "st.ingest.books.berkhof",
+    "st.ingest.books.common",
+    "st.ingest.books.grudem",
+    "st.ingest.books.hodge",
+    "st.ingest.books.strong",
+    "st.ingest.confessional.common",
+    "st.ingest.confessional.compendium",
+    "st.ingest.confessional.creeds_json",
+    "st.ingest.confessional.westminster",
+    "st.ingest.pdf",
+    "st.ingest.run",
+    "st.ingest.spurgeon",
+    "st.ingest.thml",
+    "st.ingest.web_essay",
+    "st.jev",
+    "st.licence",
+    "st.model",
+    "st.paths",
+    "st.render",
+    "st.rerank",
+    "st.server",
+    "st.settings",
+    "st.text",
+    "st.topic_cache",
+    "st.topics",
+    "theo.accounts.__init__",
+    "theo.accounts.db",
+    "theo.accounts.events",
+    "theo.accounts.invitations",
+    "theo.accounts.passwords",
+    "theo.accounts.quotas",
+    "theo.accounts.signup",
+    "theo.accounts.site",
+    "theo.accounts.users",
+    "theo.api",
+    "theo.attention",
+    "theo.bookqueue",
+    "theo.chat.conversations",
+    "theo.chat.export",
+    "theo.chat.forget",
+    "theo.chat.links",
+    "theo.chat.options",
+    "theo.chat.reply",
+    "theo.chat.saved",
+    "theo.chat.search",
+    "theo.chat.session",
+    "theo.chat.sessions",
+    "theo.chat.sources",
+    "theo.chat.summarize",
+    "theo.chat.usage",
+    "theo.cli",
+    "theo.config",
+    "theo.countries",
+    "theo.feedback",
+    "theo.llm.costs",
+    "theo.llm.llmcache",
+    "theo.llm.llmproxy",
+    "theo.log",
+    "theo.paths",
+    "theo.pictures",
+    "theo.public",
+    "theo.reader.__init__",
+    "theo.reader.prefs",
+    "theo.reader.profile",
+    "theo.routes.admin",
+    "theo.routes.auth",
+    "theo.routes.chat",
+    "theo.routes.export",
+    "theo.routes.feedback",
+    "theo.routes.library",
+    "theo.routes.public",
+    "theo.routes.summaries",
+    "theo.scripture.explain",
+    "theo.scripture.intros",
+    "theo.scripture.lookup",
+    "theo.scripture.summaries",
+    "theo.search",
+    "theo.settings",
+    "theo.state",
+    "theo.store.__init__"
+   ],
+   [
+    "theo.store.__init__",
+    "theo.store.database",
+    "theo.store.databases"
+   ]
+  ],
+  "in_lumps": 111,
+  "already_tree": 5,
+  "cut_points": [
+   "theo.api",
+   "theo.chat.options",
+   "theo.search",
+   "theo.store.__init__"
+  ]
+ },
+ "skeleton_without_pure": {
+  "modules": 109,
+  "connections": 419,
+  "loops": 311,
+  "lumps": [
+   [
+    "st.bible",
+    "st.books",
+    "st.catalog",
+    "st.ccel_titles",
+    "st.cite",
+    "st.cli.__init__",
+    "st.cli.app",
+    "st.cli.build",
+    "st.cli.gazetteer",
+    "st.cli.library",
+    "st.cli.scripture",
+    "st.cli.service",
+    "st.client",
+    "st.conversation",
+    "st.fetch",
+    "st.index.build",
+    "st.index.database",
+    "st.index.events",
+    "st.index.glossary",
+    "st.index.passages",
+    "st.index.people",
+    "st.index.places",
+    "st.index.query",
+    "st.index.schema",
+    "st.index.scripture",
+    "st.index.vectors",
+    "st.index.verselist",
+    "st.ingest.books.bavinck",
+    "st.ingest.books.common",
+    "st.ingest.books.grudem",
+    "st.ingest.books.hodge",
+    "st.ingest.confessional.common",
+    "st.ingest.confessional.compendium",
+    "st.ingest.confessional.creeds_json",
+    "st.ingest.confessional.westminster",
+    "st.ingest.pdf",
+    "st.ingest.run",
+    "st.ingest.spurgeon",
+    "st.ingest.thml",
+    "st.jev",
+    "st.licence",
+    "st.paths",
+    "st.render",
+    "st.rerank",
+    "st.server",
+    "st.settings",
+    "st.topic_cache",
+    "st.topics",
+    "theo.accounts.__init__",
+    "theo.accounts.db",
+    "theo.accounts.events",
+    "theo.accounts.invitations",
+    "theo.accounts.passwords",
+    "theo.accounts.quotas",
+    "theo.accounts.signup",
+    "theo.accounts.site",
+    "theo.accounts.users",
+    "theo.api",
+    "theo.attention",
+    "theo.bookqueue",
+    "theo.chat.conversations",
+    "theo.chat.export",
+    "theo.chat.forget",
+    "theo.chat.links",
+    "theo.chat.options",
+    "theo.chat.reply",
+    "theo.chat.saved",
+    "theo.chat.search",
+    "theo.chat.session",
+    "theo.chat.sessions",
+    "theo.chat.sources",
+    "theo.chat.summarize",
+    "theo.chat.usage",
+    "theo.cli",
+    "theo.countries",
+    "theo.feedback",
+    "theo.llm.costs",
+    "theo.llm.llmcache",
+    "theo.llm.llmproxy",
+    "theo.log",
+    "theo.paths",
+    "theo.pictures",
+    "theo.public",
+    "theo.reader.__init__",
+    "theo.reader.prefs",
+    "theo.reader.profile",
+    "theo.routes.admin",
+    "theo.routes.auth",
+    "theo.routes.chat",
+    "theo.routes.export",
+    "theo.routes.feedback",
+    "theo.routes.library",
+    "theo.routes.public",
+    "theo.routes.summaries",
+    "theo.scripture.explain",
+    "theo.scripture.intros",
+    "theo.scripture.lookup",
+    "theo.scripture.summaries",
+    "theo.search",
+    "theo.settings",
+    "theo.state",
+    "theo.store.__init__"
+   ],
+   [
+    "theo.store.__init__",
+    "theo.store.database",
+    "theo.store.databases"
+   ]
+  ],
+  "in_lumps": 104,
+  "already_tree": 5,
+  "cut_points": [
+   "st.catalog",
+   "st.ingest.run",
+   "theo.api",
+   "theo.search",
+   "theo.store.__init__"
+  ]
+ },
+ "skeleton_without_pure_plus_data": {
+  "modules": 109,
+  "connections": 434,
+  "loops": 326,
+  "lumps": [
+   [
+    "st.bible",
+    "st.books",
+    "st.catalog",
+    "st.ccel_titles",
+    "st.cite",
+    "st.cli.__init__",
+    "st.cli.app",
+    "st.cli.build",
+    "st.cli.gazetteer",
+    "st.cli.library",
+    "st.cli.scripture",
+    "st.cli.service",
+    "st.client",
+    "st.conversation",
+    "st.fetch",
+    "st.index.build",
+    "st.index.database",
+    "st.index.events",
+    "st.index.glossary",
+    "st.index.passages",
+    "st.index.people",
+    "st.index.places",
+    "st.index.query",
+    "st.index.schema",
+    "st.index.scripture",
+    "st.index.vectors",
+    "st.index.verselist",
+    "st.ingest.books.bavinck",
+    "st.ingest.books.common",
+    "st.ingest.books.grudem",
+    "st.ingest.books.hodge",
+    "st.ingest.confessional.common",
+    "st.ingest.confessional.compendium",
+    "st.ingest.confessional.creeds_json",
+    "st.ingest.confessional.westminster",
+    "st.ingest.pdf",
+    "st.ingest.run",
+    "st.ingest.spurgeon",
+    "st.ingest.thml",
+    "st.jev",
+    "st.licence",
+    "st.paths",
+    "st.render",
+    "st.rerank",
+    "st.server",
+    "st.settings",
+    "st.topic_cache",
+    "st.topics",
+    "theo.accounts.__init__",
+    "theo.accounts.db",
+    "theo.accounts.events",
+    "theo.accounts.invitations",
+    "theo.accounts.passwords",
+    "theo.accounts.quotas",
+    "theo.accounts.signup",
+    "theo.accounts.site",
+    "theo.accounts.users",
+    "theo.api",
+    "theo.attention",
+    "theo.bookqueue",
+    "theo.chat.conversations",
+    "theo.chat.export",
+    "theo.chat.forget",
+    "theo.chat.links",
+    "theo.chat.options",
+    "theo.chat.reply",
+    "theo.chat.saved",
+    "theo.chat.search",
+    "theo.chat.session",
+    "theo.chat.sessions",
+    "theo.chat.sources",
+    "theo.chat.summarize",
+    "theo.chat.usage",
+    "theo.cli",
+    "theo.countries",
+    "theo.feedback",
+    "theo.llm.costs",
+    "theo.llm.llmcache",
+    "theo.llm.llmproxy",
+    "theo.log",
+    "theo.paths",
+    "theo.pictures",
+    "theo.public",
+    "theo.reader.__init__",
+    "theo.reader.prefs",
+    "theo.reader.profile",
+    "theo.routes.admin",
+    "theo.routes.auth",
+    "theo.routes.chat",
+    "theo.routes.export",
+    "theo.routes.feedback",
+    "theo.routes.library",
+    "theo.routes.public",
+    "theo.routes.summaries",
+    "theo.scripture.explain",
+    "theo.scripture.intros",
+    "theo.scripture.lookup",
+    "theo.scripture.summaries",
+    "theo.search",
+    "theo.settings",
+    "theo.state",
+    "theo.store.__init__",
+    "theo.store.database",
+    "theo.store.databases"
+   ]
+  ],
+  "in_lumps": 104,
+  "already_tree": 5,
+  "cut_points": [
+   "st.catalog",
+   "st.ingest.run",
+   "theo.api",
+   "theo.search"
+  ]
+ }
+}

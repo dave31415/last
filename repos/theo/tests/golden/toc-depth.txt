@@ -1,0 +1,15 @@
+$ st toc hodge -d 4
+exit status: 0
+# Charles Hodge, Systematic Theology
+- `hodge.vol1` Volume I (122w)
+  - `hodge.vol1.intro` Introduction (122w, p. 1)
+    - `hodge.vol1.intro.ch1` Chapter I. On Method (120w, p. 1)
+      - `hodge.vol1.intro.ch1.s1` § 1. Theology a Science (120w, p. 1)
+- `hodge.vol2` Volume II (191w)
+  - `hodge.vol2.part2` Part II. Anthropology (191w, p. 1)
+    - `hodge.vol2.part2.ch8` Chapter VIII. Sin (120w, p. 130)
+      - `hodge.vol2.part2.ch8.s6` § 6. Doctrine of the Church of Rome (120w, p. 164)
+- `hodge.vol3` Volume III (122w)
+  - `hodge.vol3.part3` Part III. Soteriology (continued) (122w, p. 3)
+    - `hodge.vol3.part3.ch17` Chapter XVII. Justification (120w, p. 114)
+      - `hodge.vol3.part3.ch17.s2` § 2. Justification is a Forensic Act (120w, p. 118)

@@ -1,0 +1,3 @@
+$ st cite creeds.nicene
+exit status: 0
+The Nicene Creed (381)

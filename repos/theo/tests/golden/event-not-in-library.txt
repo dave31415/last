@@ -1,0 +1,11 @@
+$ st event pca-founded
+exit status: 0
+# Presbyterian Church in America founded (`pca-founded`) (church history)
+
+Date: 1973
+
+Conservative congregations leave the PCUS to form a church faithful to the Westminster Standards.
+
+Not in the library: none of its books covers this event.
+
+Church history: Theo

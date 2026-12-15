@@ -1,0 +1,3 @@
+$ st find zzzzqqq --within hc
+exit status: 0
+No paragraph in `hc` contains that.

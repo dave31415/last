@@ -1,0 +1,3 @@
+$ st places Psalm 23
+exit status: 0
+No places are named in Psalm 23.

@@ -1,0 +1,108 @@
+{
+ "stripped": [
+  "",
+  "THE TRUE CHRISTIAN’S BLESSEDNESS",
+  "NO. 159",
+  "A SERMON",
+  "DELIVERED ON SABBATH MORNING, OCTOBER 18, 1857,",
+  "BY THE REV. C. H. SPURGEON,",
+  "AT THE MUSIC HALL, ROYAL SURREY GARDENS.",
+  "",
+  "“We know that all things work together for good to them that love God,",
+  "to them who are the called according to His purpose.”",
+  "Romans 8:28.",
+  "(Another sermon on this text is No. 2, Volume 1.)",
+  "",
+  "WE have here the description of a true Christian.",
+  "",
+  "I. First, let us consider THE CHARACTER OF THE CHRISTIAN. He loves God."
+ ],
+ "second page": [
+  "",
+  "Romans—we are obliged, as long as we use terms and words—to say so."
+ ],
+ "sermon": {
+  "meta": {
+   "title": "The True Christian’s Blessedness",
+   "number": 159,
+   "delivery": "Delivered on Sabbath Morning, October 18, 1857, by the Rev. C. H. Spurgeon, at the Music Hall, Royal Surrey Gardens",
+   "text": "“We know that all things work together for good to them that love God, to them who are the called according to His purpose.”",
+   "ref": "Romans 8:28",
+   "note": "(Another sermon on this text is No. 2, Volume 1.)",
+   "preamble": [],
+   "to": null,
+   "letter": ""
+  },
+  "rest": [
+   "WE have here the description of a true Christian.",
+   "",
+   "I. First, let us consider THE CHARACTER OF THE CHRISTIAN. He loves God."
+  ]
+ },
+ "letter": {
+  "meta": {
+   "title": "A Letter from Mr. Spurgeon",
+   "number": 1800,
+   "delivery": "Mentone, January 1885",
+   "text": "",
+   "ref": "",
+   "note": "",
+   "preamble": [],
+   "to": null,
+   "letter": ""
+  },
+  "rest": [
+   "Dear friends, I am still unwell."
+  ]
+ },
+ "by another": {
+  "error": "NotASermon: by The Rev. J. A. Smith, not Spurgeon"
+ },
+ "no number": {
+  "error": "NotASermon: no 'NO. N' line in the header"
+ },
+ "numbers": {
+  "NO. 1000": [
+   "1000",
+   null,
+   null
+  ],
+  "NO 1406": [
+   "1406",
+   null,
+   null
+  ],
+  "N0. 165": [
+   "165",
+   null,
+   null
+  ],
+  "NOS. 141-142": [
+   "141",
+   "142",
+   null
+  ],
+  "NO. 1451A": [
+   "1451",
+   null,
+   "A"
+  ],
+  "NO. 388-A": [
+   "388",
+   null,
+   "A"
+  ],
+  "SERMON NO. 2001-A": [
+   "2001",
+   null,
+   "A"
+  ],
+  "NOTE 1": false
+ },
+ "references": {
+  "Romans 8:28.": true,
+  "“Romans 8:28”": false,
+  "Not a reference": false,
+  "": false
+ }
+}

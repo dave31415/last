@@ -1,0 +1,3 @@
+$ st cite calvin_romans.ch8.x9.v28
+exit status: 0
+Calvin on Romans 8:28

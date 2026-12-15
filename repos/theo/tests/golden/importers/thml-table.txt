@@ -1,0 +1,43 @@
+════ theology/systematic/book/01-x1-the-creeds.md
+# The Creeds {#book.x1}
+<!-- node {"level": "Part", "number": "", "title": "The Creeds", "pages": [null, null]} -->
+
+Introduction.
+
+════ theology/systematic/book/02-x2-the-formula.md
+# The Formula {#book.x2}
+<!-- node {"level": "Part", "number": "", "title": "The Formula", "pages": [null, "94"]} -->
+
+Before the table.
+
+English lead.
+
+## Article I {#book.x2.a1}
+<!-- node {"level": "Article", "number": "Article I", "title": "", "pages": [null, "94"]} -->
+
+First paragraph.
+
+Second paragraph.
+
+<!-- p.94 -->
+
+## Article II {#book.x2.a2}
+<!-- node {"level": "Article", "number": "Article II", "title": "", "pages": ["94", "94"]} -->
+
+Plain *cell* text.
+
+════ theology/systematic/book/_book.yaml
+id: book
+author: An Author
+title: A Book
+year: 1850
+tradition: Reformed
+levels:
+- Part
+- Article
+file_level: Top
+page_note: Print pages from CCEL page breaks.
+category: theology/systematic
+short: Book
+tags: []
+

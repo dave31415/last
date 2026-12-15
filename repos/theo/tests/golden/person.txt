@@ -1,0 +1,22 @@
+$ st person Abraham
+exit status: 0
+# `abraham_58` Abraham (also Abram), 51 verses
+
+Parents:
+- `terah_2841` Terah — both named in Genesis 11:26; Genesis 11:27; Genesis 11:28–29; Genesis 11:31
+Spouses:
+- `sarah_2473` Sarah — both named in Genesis 11:29; Genesis 11:31; Genesis 16:1; Genesis 16:2
+- `hagar_1348` Hagar — both named in Genesis 16:1; Genesis 16:3; Genesis 16:4–5; Genesis 16:15
+- `keturah_1782` Keturah — both named in Genesis 25:1; Genesis 25:4–5
+Children:
+- `isaac_616` Isaac (by Sarah) — both named in Genesis 21:3; Genesis 21:4; Genesis 21:5; Genesis 21:8
+- `ishmael_630` Ishmael (Son of Hagar) (by Hagar) — both named in Genesis 16:15; Genesis 16:16; Genesis 25:8–9; Genesis 25:9–10
+- `midian_2075` Midian (by Keturah) — both named in Genesis 25:1–2; Genesis 25:4–5
+- `medan_1978` Medan (by Keturah) — both named in Genesis 25:1–2
+Siblings:
+- `sarah_2473` Sarah (half) — Genesis 20:12
+  Note: Half-sister to Abraham, by the same father and a different mother (Gen. 20:12).
+- `haran_1407` Haran (brother of Abraham) (full) — both named in Genesis 11:26; Genesis 11:27; Genesis 11:29; Genesis 11:31
+- `nahor_2143` Nahor (brother of Abraham) (full) — both named in Genesis 11:26; Genesis 11:27; Genesis 11:29
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)

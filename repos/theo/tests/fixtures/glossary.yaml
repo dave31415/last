@@ -1,0 +1,71 @@
+# The tests' glossary (data/glossary.yaml's form), quoting only the fixture library's nodes.
+terms:
+- id: infralapsarianism
+  term: Infralapsarianism
+  aka: [infralapsarian, infralapsarians, sublapsarianism]
+  group: theology
+  defs:
+  - node: berkhof.part1.d2.ch2.e
+    quote: >-
+      Especially since the days of the Reformation two different conceptions of it gradually
+      emerged, which were designated during the Arminian controversy as Infra- and
+      Supralapsarianism.
+  related: [supralapsarianism, predestination]
+
+- id: supralapsarianism
+  term: Supralapsarianism
+  aka: [supralapsarian, supralapsarians]
+  group: theology
+  defs:
+  - node: berkhof.part1.d2.ch2.e
+    quote: >-
+      According to Dr. Dijk the two views under consideration were in their original form simply
+      a difference of opinion respecting the question, whether the fall of man was also included
+      in the divine decree.
+  related: [infralapsarianism]
+
+- id: predestination
+  term: Predestination
+  group: theology
+  underline: false
+  defs:
+  - node: berkhof.part1.d2.ch2.d
+    quote: >-
+      Predestination includes two parts, namely, election and reprobation, the predetermination
+      of both the good and the wicked to their final end
+  related: [infralapsarianism]
+
+- id: justification
+  term: Justification
+  aka: [justified]
+  group: theology
+  defs:
+  - node: hodge.vol3.part3.ch17.s2
+    quote: >-
+      Romanists confound or unite justification and sanctification. They define justification as
+      “the remission of sin and infusion of new habits of grace.”
+  related: []
+
+- id: ephod
+  term: Ephod
+  group: bible
+  short: easton
+  defs:
+  - node: easton.e.ephod
+    quote: >-
+      Something girt, a sacred vestment worn originally by the high priest (Ex. 28:4), afterwards
+      by the ordinary priest (1 Sam. 22:18), and characteristic of his office
+  - node: easton.e.ephod
+    quote: >-
+      It was made of fine linen, … above the tunic and outer garment (Ex. 28:31).
+  related: [urim-and-thummim]
+
+- id: urim-and-thummim
+  term: Urim and Thummim
+  group: bible
+  defs:
+  - node: easton.t.thummim
+    quote: >-
+      All we certainly know is that they were a certain divinely-given means by which God
+      imparted, through the high priest, direction and counsel to Israel when these were needed.
+  related: [ephod]

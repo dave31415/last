@@ -1,0 +1,11 @@
+$ st term ephod
+exit status: 0
+# Ephod (`ephod`; Bible)
+
+- Easton, Bible Dict. "Ephod" — `easton.e.ephod`
+  > “Something girt, a sacred vestment worn originally by the high priest (Ex. 28:4), afterwards by the ordinary priest (1 Sam. 22:18), and characteristic of his office”
+
+- Easton, Bible Dict. "Ephod" — `easton.e.ephod`
+  > “It was made of fine linen, … above the tunic and outer garment (Ex. 28:31).”
+
+Related: Urim and Thummim (`urim-and-thummim`)

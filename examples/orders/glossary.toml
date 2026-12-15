@@ -1,0 +1,11 @@
+[types]
+Order = "A customer's order: a number to identify it, and lines saying which item, how many, and the price of each."
+Restock = "A delivery of stock: which item and how many."
+Receipt = "Confirmation that an order succeeded, with its total price."
+Rejection = "Notice that an order was refused, with the reason."
+StockAnswer = "The reply to a request to set stock aside: either it was reserved, or it was not and why."
+Priced = "An order's final price: subtotal, tax and total."
+Subtotal = "An order's total before tax."
+
+[terms]
+reserve = "To set stock aside for one order so that no other order can take it."

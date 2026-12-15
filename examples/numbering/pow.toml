@@ -1,0 +1,5 @@
+name = "Numbering demo"
+extra_members = ["acceptance"]
+
+[reference]
+letterhead = "The fixed wording printed at the top of every document. Nothing in the system changes it."

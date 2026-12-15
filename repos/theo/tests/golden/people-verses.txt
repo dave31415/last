@@ -1,0 +1,12 @@
+$ st people Matt 1:1-16
+exit status: 0
+- `abraham_58` Abraham (also Abram), 51 verses · v. 1:1, 1:2
+- `jesus_905` Jesus Christ (also Lord, Son, Lamb, Saviour), 60 verses · v. 1:1, 1:16
+- `isaac_616` Isaac, 16 verses · v. 1:2
+- `israel_682` Jacob (Israel) (also Israel), 27 verses · v. 1:2
+- `rehoboam_2412` Rehoboam (also Roboam), 10 verses · v. 1:7
+- `jacob_683` Jacob, 2 verses · v. 1:15, 1:16
+- `joseph_1715` Joseph (Mary's Husband), 5 verses · v. 1:16
+- `mary_1938` Mary (Mother of Jesus) (also mother), 4 verses · v. 1:16
+
+People: Theographic Bible Metadata (CC BY-SA 4.0)

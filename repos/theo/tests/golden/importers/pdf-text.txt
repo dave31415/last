@@ -1,0 +1,42 @@
+{
+ "normalize": "office reflects café",
+ "body": "Chapter 1\nThe Doctrine of the Word\nof God\nWhat are the different forms of the Word of God?\nThe phrase \"the Word of God\" has several mean-\nings in the Bible. It is helpful to distin-\nguish them at the start of this study.1 The\nSon of God is sometimes called the Word.\nA short line.\nA. The Word as a Person\nSometimes the Bible refers to the Son of God as “the Word\nof God.”2 This usage is not common.\n",
+ "notes": [
+  [
+   "1",
+   "See also chapter 2. It continues on a second line."
+  ],
+  [
+   "2",
+   "John 1:1."
+  ]
+ ],
+ "join_lines": "Chapter 1 The Doctrine of the Word of God What are the different forms of the Word of God?\n\nThe phrase \"the Word of God\" has several meanings in the Bible. It is helpful to distinguish them at the start of this study.1 The Son of God is sometimes called the Word.\n\nA short line.\n\nA. The Word as a Person Sometimes the Bible refers to the Son of God as “the Word of God.”2 This usage is not common.",
+ "no footnotes": [
+  "B. The Word as Speech\nGod's decrees are powerful words that cause things to hap-\npen. For example, \"Let there be light.\"\n\nGod also speaks to people directly.\n",
+  []
+ ],
+ "norm_key": [
+  "athewordasaperson",
+  "defense2",
+  ""
+ ],
+ "keys": {
+  "Chapter 1 The Doctrine of the Word of God": [
+   "chapter1thedoctrineofthewordofgod",
+   "thedoctrineofthewordofgod"
+  ],
+  "G. Hell": [
+   "ghell"
+  ],
+  "Hell": [],
+  "B. The Word as Speech 3": [
+   "bthewordasspeech3",
+   "bthewordasspeech",
+   "thewordasspeech"
+  ],
+  "Part IV. Sin": [
+   "partivsin"
+  ]
+ }
+}

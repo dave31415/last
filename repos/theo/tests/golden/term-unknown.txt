@@ -1,0 +1,3 @@
+$ st term zzzzqqq
+exit status: 1
+No glossary term 'zzzzqqq'. Try `st search`, or `st term` for the list.

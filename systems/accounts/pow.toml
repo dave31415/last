@@ -1,0 +1,4 @@
+name = "Theo accounts"
+max_children = 6
+max_ports = 8
+extra_members = ["acceptance", "host"]

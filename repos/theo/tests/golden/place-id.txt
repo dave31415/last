@@ -1,0 +1,9 @@
+$ st place jerusalem
+exit status: 0
+# Jerusalem (`jerusalem`, settlement)
+
+Location: certain (31.777, 35.234), to about 250 m
+
+Named in 12 verses: Joshua 10:1; Joshua 10:2; Joshua 10:3; Joshua 10:5; Joshua 10:23; Joshua 12:10; Joshua 15:8; Joshua 15:63; Joshua 18:28; Judges 1:7; Judges 1:8; Judges 1:21
+
+Places: OpenBible.info (CC BY 4.0)

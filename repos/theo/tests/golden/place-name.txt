@@ -1,0 +1,11 @@
+$ st place Emmaus
+exit status: 0
+# Emmaus (`emmaus`, settlement)
+
+Location: possible at Qalunya (31.793, 35.164), to about 250 m
+- also proposed: Emmaus Nicopolis (possible; 31.839, 34.989)
+- also proposed: El Qubeibeh (uncertain; 31.840, 35.137)
+
+Named in 3 verses: Luke 24:13; Luke 24:28; Luke 24:35
+
+Places: OpenBible.info (CC BY 4.0)

@@ -1,0 +1,80 @@
+{
+ "BOOK FIRST. OF THE KNOWLEDGE OF GOD": [
+  "Book",
+  "1",
+  1,
+  "OF THE KNOWLEDGE OF GOD"
+ ],
+ "Chapter 3.": [
+  "Chapter",
+  "3",
+  3,
+  ""
+ ],
+ "Lecture IV. On Prayer": [
+  "Lecture",
+  "IV",
+  4,
+  "On Prayer"
+ ],
+ "IX. The Ninth": [
+  "",
+  "IX",
+  9,
+  "The Ninth"
+ ],
+ "Question. 2 - The existence of God": [
+  "Question",
+  "2",
+  2,
+  "- The existence of God"
+ ],
+ "chap. xii: Of Faith": [
+  "Chapter",
+  "XII",
+  12,
+  "Of Faith"
+ ],
+ "first things": [
+  "",
+  "",
+  null,
+  "first things"
+ ],
+ "Part Tenth": [
+  "Part",
+  "10",
+  10,
+  ""
+ ],
+ "12": [
+  "",
+  "12",
+  12,
+  ""
+ ],
+ "C": [
+  "",
+  "C",
+  100,
+  ""
+ ],
+ "Introduction": [
+  "",
+  "",
+  null,
+  "Introduction"
+ ],
+ "Sermon 7—The Seventh": [
+  "Sermon",
+  "7",
+  7,
+  "The Seventh"
+ ],
+ "Section iiii. Bad Roman": [
+  "Section",
+  "IIII",
+  4,
+  "Bad Roman"
+ ]
+}

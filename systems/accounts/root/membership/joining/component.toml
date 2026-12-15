@@ -1,0 +1,39 @@
+purpose = "The two ways in: an invitation code from the owner, or signing up by answering a question only the church would know. Keeps the invitations and the sign-up question and answer."
+role = "The way into membership for new people. It decides whether someone may join, then requests accounts to make the account."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "JoinRequest", reply = "Reply", about = "Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question and answer" }
+new_account = { dir = "requires", request = "NewAccount", reply = "AccountResult", about = "Requires accounts to make the account, and learns whether it could" }
+
+[[contract]]
+text = "An invitation makes at most one account, even when two people accept it at the same moment."
+test = "an_invitation_makes_one_account"
+
+[[contract]]
+text = "If the account cannot be made (a taken username, a weak password), the invitation can still be used."
+test = "a_failed_accept_keeps_the_invitation"
+
+[[contract]]
+text = "An invitation lasts 14 days unless the owner chose otherwise; after that it is refused."
+test = "invitations_expire"
+
+[[contract]]
+text = "A code is read without regard to case, spaces or dashes, and only its hash is kept."
+test = "codes_are_forgiving_and_hashed"
+
+[[contract]]
+text = "Someone invited is approved from the start; someone who signs up starts on the trial."
+test = "invited_are_approved_sign_ups_are_trial"
+
+[[contract]]
+text = "Sign-up is open only when the owner has set an answer to the question."
+test = "sign_up_needs_an_answer_set"
+
+[[contract]]
+text = "The sign-up answer is forgiving about case, punctuation and words like Street, but a list of guesses is never right."
+test = "answers_are_forgiving_but_not_guessable"
+
+[[contract]]
+text = "A sign-up needs an email address, which becomes the username."
+test = "sign_up_needs_an_email"

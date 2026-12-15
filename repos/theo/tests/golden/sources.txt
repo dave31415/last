@@ -1,0 +1,9 @@
+$ st sources hc.ld1.q1 hodge.vol3.part3.ch17.s2 calvin_romans.ch8.x9.v28 henry_nt.x4.ch8.v29-30 spurgeon_mtp.v3.s159 wsc1647.q33 creeds.apostles
+exit status: 0
+- *The Heidelberg Catechism* — Lord’s Day 1 › Q. 1. What is thy only comfort in life and death? (HC Q. 1 (LD 1))
+- Charles Hodge, *Systematic Theology* — Volume III › Part III. Soteriology (continued) › Chapter XVII. Justification › § 2. Justification is a Forensic Act (pp. 118–134)
+- John Calvin, *Commentary on Romans* — Chapter 8 › Romans 8:28-30 › Romans 8:28
+- Matthew Henry, *Commentary on the Whole Bible, vol. 6: Acts to Revelation* — Romans › Chapter VIII › Romans 8:29–30 (p. 363)
+- C. H. Spurgeon, *New Park Street Pulpit* 3, No. 159, “The True Christian’s Blessedness” (Romans 8:28) (pdf pp. 1–9)
+- *The Westminster Shorter Catechism* — Q. 33. What is justification? (WSC Q. 33)
+- *The Ecumenical Creeds* — The Apostles’ Creed (The Apostles’ Creed)

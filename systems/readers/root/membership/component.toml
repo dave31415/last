@@ -1,0 +1,64 @@
+purpose = "Who the people are and how they get in: the account records, signed-in devices, invitations and sign-up, and each person's saved answer settings."
+role = "The part that knows who the people are. Everything about accounts, signing in, joining and personal settings goes through it, and it tells usage whenever an account changes."
+children = ["accounts", "sessions", "joining", "preferences"]
+
+[ports]
+account_requests = { dir = "provides", request = "AccountRequest", reply = "Reply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts" }
+session_requests = { dir = "provides", request = "SessionRequest", reply = "Reply", about = "Sign a person in, say whose a sign-in token is, sign out" }
+joining_requests = { dir = "provides", request = "JoinRequest", reply = "Reply", about = "Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question" }
+preference_requests = { dir = "provides", request = "PreferenceRequest", reply = "Reply", about = "Read or save a person's answer settings" }
+hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
+account_events = { dir = "out", type = "AccountEvent", about = "Every change to an account, for parts that keep their own copy" }
+
+[bundles]
+requests = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests from outside, one port for each of the four parts" }
+
+[[wires]]
+from = "self.account_requests"
+to = "accounts.requests"
+why = "Accounts keeps the account records, so requests about them go to it."
+
+[[wires]]
+from = "self.session_requests"
+to = "sessions.requests"
+why = "Sessions keeps track of signed-in devices."
+
+[[wires]]
+from = "self.joining_requests"
+to = "joining.requests"
+why = "Joining handles invitations and sign-up."
+
+[[wires]]
+from = "self.preference_requests"
+to = "preferences.requests"
+why = "Preferences keeps each person's saved settings."
+
+[[wires]]
+from = "accounts.hasher"
+to = "self.hasher"
+why = "Accounts is the only part that sees passwords. It passes each one to the hasher outside and keeps only the result."
+
+[[wires]]
+from = "accounts.account_events"
+to = "self.account_events"
+why = "Parts outside membership (usage) also need to hear about account changes."
+
+[[wires]]
+from = "accounts.account_events"
+to = "sessions.account_events"
+why = "Sessions must sign out every device when an account is disabled or its password changes, so it is told about every account change."
+
+[[wires]]
+from = "accounts.account_events"
+to = "preferences.account_events"
+why = "Preferences needs to know when each account was made, to decide whether it should take over settings saved in the browser."
+
+[[wires]]
+from = "sessions.seen"
+to = "accounts.seen"
+why = "Accounts records when each person was last active. Sessions is the part that notices activity, so it reports it."
+
+[[wires]]
+from = "joining.new_account"
+to = "accounts.new_account"
+why = "Joining decides whether someone may come in, but only accounts can make an account. Joining requests one and waits to hear whether it worked, because the username may be taken or the password too weak."

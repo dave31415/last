@@ -1,0 +1,20 @@
+purpose = "Numbers the pieces of each answer, sends them to the browser, and keeps the pieces of each chat's latest answer for half a day, so that a browser which lost its connection can ask for the ones it missed."
+role = "The way out to the browser. Every piece a reader is shown of an answer in progress passes through here."
+leaf = true
+
+[ports]
+pieces = { dir = "in", type = "Piece", about = "One piece of an answer for the reader: some words, a note of a lookup, or the closing piece" }
+events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece, each piece numbered" }
+missed = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Send again every piece of this chat's latest answer after a given number" }
+
+[[contract]]
+text = "The pieces of an answer are numbered from one, in the order they were made, with no gaps."
+test = "pieces_are_numbered_in_order"
+
+[[contract]]
+text = "A browser that lost its connection can be sent every piece it missed, in order."
+test = "missed_pieces_can_be_fetched"
+
+[[contract]]
+text = "The pieces of a chat's answer are given only to the reader whose chat it is."
+test = "pieces_are_private"

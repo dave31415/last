@@ -1,0 +1,12 @@
+$ st event heidelberg-catechism
+exit status: 0
+# Heidelberg Catechism (`heidelberg-catechism`) (church history)
+
+Date: 1563
+
+Ursinus and Olevianus's catechism for the Palatinate: "What is thy only comfort?"
+
+In the library:
+- `hc.ld1` HC Lord’s Day 1
+
+Church history: Theo

@@ -1,0 +1,5 @@
+$ st verse Rom 7:24-8:2 -v kjv
+exit status: 0
+**Romans 7:24–8:2**
+- KJV: [7:24] O wretched man that I am! who shall deliver me from the body of this death? [7:25] I thank God through Jesus Christ our Lord. So then with the mind I myself serve the law of God; but with the flesh the law of sin. [8:1] There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit. [8:2] For the law of the Spirit of life in Christ Jesus hath made me free from the law of sin and death.
+

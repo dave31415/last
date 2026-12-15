@@ -1,0 +1,4 @@
+$ st toc hodge.vol3.part3.ch17
+exit status: 0
+# Volume III › Part III. Soteriology (continued) › Chapter XVII. Justification  (120w; own text 0w)
+- `hodge.vol3.part3.ch17.s2` § 2. Justification is a Forensic Act (120w, p. 118)

@@ -1,0 +1,8 @@
+$ st search faith -w hc,wsc1647 -k 1
+exit status: 0
+- `wsc1647.q33` (Question, 36w) — WSC Q. 33
+  Q. 33. What is justification?
+  > … our sins, and accepteth us as righteous in his sight, only for the righteousness of Christ imputed to us, and received by «faith» alone.
+- `hc.ld1.q1` (Question, 120w) — HC Q. 1 (LD 1)
+  Lord’s Day 1 › Q. 1. What is thy only comfort in life and death?
+  > That I with body and soul, both in life and death,[^q1a] am not my own,[^q1b] but belong unto my «faithful» Saviour Jesus …

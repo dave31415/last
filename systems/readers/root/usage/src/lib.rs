@@ -1,0 +1,146 @@
+#![no_std]
+#![forbid(unsafe_code)]
+extern crate alloc;
+
+mod ports;
+pub use ports::{In, Out};
+
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
+use shared::{check_limit, Account, ActivePerson, Allowance, AllowanceKind, Answer, LimitSpec, LimitValue, Person, Reply, Status, UsageOp, DAY};
+
+/// The two question limits the owner sets.
+pub const LIMITS: [LimitSpec; 2] = [
+    LimitSpec { key: "daily_questions", default: 10, min: 0, max: 1000, label: "Questions a day" },
+    LimitSpec { key: "trial_questions", default: 10, min: 0, max: 1000, label: "Free questions" },
+];
+
+#[derive(Default)]
+pub struct State {
+    /// A copy of every account, kept up to date from the announcements accounts sends.
+    accounts: BTreeMap<u64, Account>,
+    /// When each person asked a question, oldest first.
+    questions: BTreeMap<u64, Vec<u64>>,
+    /// Conversation -> the person it belongs to.
+    chats: BTreeMap<String, u64>,
+    limits: BTreeMap<String, i64>,
+}
+
+fn spec(key: &str) -> Option<&'static LimitSpec> {
+    LIMITS.iter().find(|s| s.key == key)
+}
+
+fn limit(state: &State, key: &str) -> i64 {
+    let s = spec(key).expect("a limit kept here");
+    state.limits.get(key).copied().unwrap_or(s.default)
+}
+
+fn asked_since(state: &State, user: u64, since: u64) -> u32 {
+    state.questions.get(&user).map_or(0, |times| times.iter().filter(|t| **t > since).count() as u32)
+}
+
+fn asked_ever(state: &State, user: u64) -> u32 {
+    state.questions.get(&user).map_or(0, |times| times.len() as u32)
+}
+
+fn allowance(state: &State, account: &Account, now: u64) -> Allowance {
+    let day_ago = now.saturating_sub(DAY);
+    if account.is_owner() {
+        return Allowance { kind: AllowanceKind::None, used: asked_since(state, account.id, day_ago), limit: None };
+    }
+    if account.status == Status::Trial {
+        return Allowance { kind: AllowanceKind::Trial, used: asked_ever(state, account.id), limit: Some(limit(state, "trial_questions") as u32) };
+    }
+    // Once approved: the last 24 hours, but never from before the approval.
+    let since = match account.approved_at {
+        Some(at) if at > day_ago => at,
+        _ => day_ago,
+    };
+    let own = account.own_limit.unwrap_or(limit(state, "daily_questions") as u32);
+    Allowance { kind: AllowanceKind::Daily, used: asked_since(state, account.id, since), limit: Some(own) }
+}
+
+fn no_user(user: u64) -> String {
+    format!("No user {user}")
+}
+
+pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
+    let req = match msg {
+        In::AccountEvents(event) => {
+            state.accounts.insert(event.account.id, event.account);
+            return (state, vec![]);
+        }
+        In::Requests(req) => req,
+    };
+    let now = req.now;
+    let result = match req.op {
+        UsageOp::UseQuestion { user, kind: _ } => {
+            state.questions.entry(user).or_default().push(now);
+            Ok(Answer::Done)
+        }
+        UsageOp::Allowance { user } => match state.accounts.get(&user) {
+            Some(account) => Ok(Answer::Allowance(allowance(&state, account, now))),
+            None => Err(no_user(user)),
+        },
+        UsageOp::QuestionsIn { user, days } => Ok(Answer::Number(asked_since(&state, user, now.saturating_sub(days * DAY)) as i64)),
+        UsageOp::Limit(key) => match spec(&key) {
+            Some(_) => Ok(Answer::Number(limit(&state, &key))),
+            None => Err(format!("There's no setting '{key}'.")),
+        },
+        UsageOp::Limits => Ok(Answer::Limits(
+            LIMITS
+                .iter()
+                .map(|s| LimitValue { key: s.key.to_string(), label: s.label.to_string(), default: s.default, min: s.min, max: s.max, value: limit(&state, s.key) })
+                .collect(),
+        )),
+        UsageOp::SetLimits(values) => {
+            let checked: Result<Vec<()>, String> = values
+                .iter()
+                .map(|(key, value)| match spec(key) {
+                    Some(s) => check_limit(s, *value),
+                    None => Err(format!("There's no setting '{key}'.")),
+                })
+                .collect();
+            checked.map(|_| {
+                for (key, value) in values {
+                    state.limits.insert(key, value);
+                }
+                Answer::Done
+            })
+        }
+        UsageOp::RecordChat { conversation, user } => {
+            state.chats.entry(conversation).or_insert(user);
+            Ok(Answer::Done)
+        }
+        UsageOp::ForgetChat { conversation } => Ok(Answer::Number(state.chats.remove(&conversation).is_some() as i64)),
+        UsageOp::ChatUsers => Ok(Answer::ChatUsers(state.chats.iter().map(|(c, u)| (c.clone(), *u)).collect())),
+        UsageOp::People => {
+            let (day_ago, trial) = (now.saturating_sub(DAY), limit(&state, "trial_questions") as u32);
+            Ok(Answer::People(
+                state
+                    .accounts
+                    .values()
+                    .map(|a| {
+                        let total = asked_ever(&state, a.id);
+                        Person { account: a.clone(), today: asked_since(&state, a.id, day_ago), total, waiting: a.status == Status::Trial && total >= trial && !a.disabled }
+                    })
+                    .collect(),
+            ))
+        }
+        UsageOp::RecentlyActive { hours } => {
+            let since = now.saturating_sub(hours * 3600);
+            let mut active: Vec<ActivePerson> = state
+                .accounts
+                .values()
+                .filter(|a| a.last_seen.is_some_and(|t| t > since))
+                .map(|a| ActivePerson { account: a.clone(), questions: asked_since(&state, a.id, since) })
+                .collect();
+            active.sort_by(|a, b| b.account.last_seen.cmp(&a.account.last_seen));
+            Ok(Answer::Active(active))
+        }
+    };
+    (state, vec![Out::RequestsReply(Reply { id: req.id, result })])
+}

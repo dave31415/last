@@ -1,0 +1,5 @@
+$ st term lapsar
+exit status: 0
+No glossary term is called 'lapsar'. Close:
+- `infralapsarianism` Infralapsarianism
+- `supralapsarianism` Supralapsarianism

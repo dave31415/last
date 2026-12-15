@@ -1,0 +1,18 @@
+purpose = "Who may use Theo and how much they have used: accounts and sign-in, invitations and sign-up, the owner's settings, each reader's question allowance, the sign-in log, and what the AI has cost. Inside it is the accounts design already drawn (membership, site, usage, log), with costs added."
+role = "The centre of this picture. Conversations and the Bible reader each connect to it and not to each other, so what one does can reach the other only through what readers records."
+leaf = true
+
+[ports]
+sign_in_requests = { dir = "provides", request = "SignInRequest", reply = "Reply", about = "Sign in or out, sign up, accept an invitation, and say whose a sign-in token is" }
+people_requests = { dir = "provides", request = "PeopleRequest", reply = "Reply", about = "A reader's own settings, and everything the owner manages: accounts, invitations, limits, the sign-in log and the costs" }
+chat_allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Says whether a reader may ask another question, and records each question asked and what it cost" }
+writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
+hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
+
+[[contract]]
+text = "A reader who has used up their allowance is refused another question until it renews."
+test = "allowance_is_enforced"
+
+[[contract]]
+text = "Every question, study aid and short version is counted once, against the reader it was for."
+test = "usage_is_counted_once"

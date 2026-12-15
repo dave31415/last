@@ -1,0 +1,3 @@
+$ st person Zaphod
+exit status: 1
+No person called 'Zaphod'.

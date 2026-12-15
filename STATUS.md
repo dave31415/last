@@ -1,0 +1,273 @@
+# Diagram-first programming: status and handoff
+
+Written 2026-12-13, at the end of the first working session; updated 2026-12-14. Read this first in a new session, then `RULES.md`, then the code.
+
+## 1. What this project is
+
+**Goal.** Make software that a person can understand without reading code. The person reads only a diagram of interacting parts, plus plain-language text attached to it. An agent writes all the code. David's words: "Can be Haskell written in Chinese for all I care... I only want to be able to reason about what it does based on the interaction graph."
+
+**The properties wanted.**
+
+- Every view is a small graph (about 5 or 6 things). Everything downstream is hidden inside the nodes. "Wherever you look, it looks simple."
+- When two nodes both connect to a middle node, the reader may correctly conclude they are independent of each other given that node. The middle node is the mediator.
+- No hidden channels. No shared mutable state.
+- Every view should be a tree (no loops, ignoring arrow direction).
+
+**The test of success is subjective and is David's.** "I am the only human here. So if it seems to simplify it for me, then we can claim success on the first test repo." Method: visualize an existing repo (it should look complicated), rewrite it under this system, visualize again (it should look simple at every level).
+
+**Test repo.** Theo, David's own project: a web service for asking questions of a theological library. Back end only.
+
+## 2. Hard constraints
+
+- **Never modify `/Users/david/code/theology`** (the original Theo). David said "don't modify code in theo". Work from the read-only snapshot in `repos/theo/` (commit `473277e`). At the end of this session `git status --short | wc -l` in the original was still 6, as at the start.
+- The project was private until 2026-12-14, when David named it "last" and asked for it to be pushed to a public GitHub repository (`dave31415/last`). The Theo snapshot in `repos/theo/` is included; Theo's own repository is already public, and its licence (proprietary, Dryfe Sands, LLC) travels with the snapshot. The viewer is local HTML.
+- The folder was renamed from `pow` to `last` on 2026-12-14. The tool is still `tool/pow.py` and the manifest is still `pow.toml`.
+
+## 3. The model, in brief
+
+Full rules are in `RULES.md`. The essentials:
+
+- A system is a **tree of components**. A **parent** is wiring only, with no code. A **leaf** is code.
+- A leaf is a pure function: `step(state: State, msg: In) -> (State, Vec<Out>)`. The runtime holds each leaf's state between messages.
+- Components affect each other only through **wires** between **ports**. Ports are `in`, `out`, `provides` (others send requests, I reply) or `requires` (I send requests, someone replies).
+- All effects (database, clock, randomness, network, AI models) live **outside the root**. The whole system is a deterministic function: deliver one message, get the replies.
+- Leaves are restricted Rust: `#![no_std]`, `#![forbid(unsafe_code)]`, `extern crate alloc;`, no statics, no std, no extern, and the only dependency is the `shared` crate.
+- The **shared crate** holds message types and pure functions. It is not a wire, because it has no state.
+- Each leaf has a **contract**: plain sentences, each backed by a named test in `tests/contract.rs`.
+- Every component, port and wire carries plain-language text (`purpose`, `role`, `about`, `why`), and every message type has a glossary entry. The checker requires all of it. The viewer shows it on hover and click.
+- Budgets: 6 children, 8 ports or bundles per border. Exceeding them is a warning, not an error.
+
+**Terms** follow standard usage where one exists (port, provided and required, request and reply, contract, component, wire). `RULES.md` ends with a glossary mapping them to other names.
+
+## 4. Where everything is
+
+```
+/Users/david/code/last
+  STATUS.md                          this file
+  RULES.md                           the rules an agent follows (keep this current)
+  HierarchicalProgrammingStrategy.md David's original idea document
+  PrototypePlan.md                   early plan (partly superseded by this file)
+  DiagramFirstProgramming.pdf        early 8-page concepts document with figures
+
+  tool/pow.py                        checker, code generator, viewer export
+  tool/selftest.py                   checks the checker: examples pass, 29 cheats are rejected
+  tool/analyze.py                    graph analysis of an existing Python codebase
+
+  viewer/template.html               the single-file viewer
+  viewer/extract_py.py               Python import graph extractor (for "before" views)
+  viewer/build.py                    embeds a graph JSON into the template
+  viewer/out/theo-before.html        Theo as it is: 116 files, 464 imports, 351 loops
+  viewer/out/theo-analysis.json      table access and lump analysis of Theo
+
+  examples/orders/                   small demo: request-reply ports, 4 leaves
+  examples/numbering/                small demo: several callers on one port, bundles, reference data
+
+  repos/theo/                        read-only snapshot of Theo (src, tests, docs)
+
+  systems/theo/                      top-level SKETCH of all of Theo: 4 placeholder boxes, no code
+  systems/readers/                   IMPLEMENTED: the accounts slice, 7 leaves in Rust
+  systems/accounts/                  the earlier design-only version of readers (superseded; safe to delete)
+```
+
+Inside a system directory:
+
+```
+pow.toml            name, budgets, [reference] data
+glossary.toml       [types] one entry per message type; [terms] other words
+shared/src/*.rs     message types and pure functions (agent-written)
+root/               the tree; every directory has component.toml; leaves also have src/ and tests/
+acceptance/         ordinary Rust crate with end-to-end tests
+generated/          written by the tool: the runtime crate and view.html
+```
+
+## 5. Commands
+
+```
+python3 tool/pow.py view <system>        structure check + viewer export (no Rust)
+python3 tool/pow.py scaffold <system>    structure check, then generate ports.rs, Cargo files, and a
+                                         stub lib.rs for any leaf without one; then leaves can be
+                                         built one at a time with: cargo test --offline -p <crate>
+python3 tool/pow.py check <system>       everything: structure, source rules, build, all tests, viewer
+TMPDIR=<scratch> python3 tool/selftest.py
+python3 tool/analyze.py repos/theo/src viewer/out/theo-before.json
+open <system>/generated/view.html
+```
+
+Crate names are `c_` plus the path joined by double underscores, for example `c_membership__accounts`. Cargo runs with `--offline`. Only the `aarch64-apple-darwin` target is installed.
+
+## 6. What is done
+
+### Tooling
+
+- Checker: manifest loading, file rules, wire rules, reachability, budgets, source rules (text-level bans), contract-has-test, glossary and explanation requirements.
+- Generator: per-leaf `ports.rs` and `Cargo.toml`, a `system` crate with `RootIn`, `RootOut`, `System::deliver` and a message `trace`.
+- Viewer: nested navigation, the opened component drawn as an orange frame with its ports as pills on the border, hover and click explanations, glossary, loop counts, bundles that expand on click, reference data shown on parts.
+- Request-reply ports, port bundles, several callers on one port (`many = true`, with a `Caller` token the leaf hands back), reference data (declared and displayed only).
+- Self-test: 31 of 31 checks pass (2 examples pass, 29 deliberate cheats are rejected).
+
+### Analysis of Theo as it is
+
+- 116 files, 18,139 lines, 464 import connections, 351 loops. At file level it is one lump of 109 files.
+- The 20 most shared files account for about three-quarters of the loops. Most are data-plus-behaviour files (`theo.store`, `st.catalog`, `st.bible`, `st.index.query`, `st.index.database`) or pure definitions (`st.model`, `st.errors`, `st.paths`).
+- Data ownership is already clean at package level: of 42 tables, 38 are read and written by one package. Exceptions: `users` is read by feedback, costs and public pages; `questions` is read by cost tracking.
+- The library index tables are written only by the offline builder and read by everything else: reference data.
+
+### The Theo sketch (`systems/theo`)
+
+Four placeholder leaves, structure check passes, 0 loops, 8 pills on the root border:
+
+- `readers`: who may use Theo and how much they have used. The middle of the star.
+- `conversations`: the chats. Directs the outside AI agent, streams answers, keeps saved conversations.
+- `bible_reader`: study aids written by a small AI model.
+- `browsing`: looking around the library. Stands alone.
+
+`conversations` asks `readers` for the allowance; `bible_reader` reports usage to `readers`. The library is declared as reference data.
+
+### `conversations` one level down (2026-12-14, design only; David reviewed it: "Looks good")
+
+In `systems/theo/root/conversations/`: a parent with five leaf manifests, no code. Structure check passes. A star around `saved`; `feedback` stands alone.
+
+- `answering`: the open chats. The only part that talks to the agent and to `readers`. All of a question's sequencing is inside it (chat is theirs, one chat per conversation, answers at once, allowance, agent).
+- `saved`: every finished conversation and whose it is. List, open, search, export, continue, delete.
+- `public_links`: published snapshots. Gets words only from `saved`.
+- `short_versions`: the Terse summaries. Asks the small model, checks citations, hands the result to `saved`.
+- `feedback`: messages and notes on answers.
+
+Decisions made in this design, each open to David's correction:
+
+- The one `chat_requests` port became five, one per part. The root's `chat` bundle holds them.
+- `saved` owns "whose conversation is whose" (in `readers`, `usage` has it now).
+- `answering` owns the "answers at once" limit (in `readers`, `site` has it now).
+- Idle chats are put to sleep whenever any request arrives carrying the time, so there is no clock port.
+- The book queue is left out as a separate nightly program. `saved` can list the "Beyond your library" notes for it.
+- Left outside: the rule for which commands the agent may run (with the agent's adapter), the HTML of a public page, and the answer usage log (diagnostic).
+- `readers.study_usage` was renamed `writing_usage` and also takes the cost of short versions.
+- `answering` and `saved` are too big for one leaf each and need a further level. Done next (below).
+
+### `answering` and `saved` one level down (2026-12-14, design only, awaiting David's review)
+
+Both are now parents. Structure check passes; every view has 0 loops.
+
+`answering` is a chain of four leaves: `questions` → `chats` → `directing` → `delivery`.
+
+- `questions`: the gate. Owns the answers-at-once limit, asks `readers` for the allowance, reports the cost, and runs the steps of answering again fresh.
+- `chats`: the list of open chats. Whose each is, one answer per chat and per conversation, sleeping idle chats, letting go of a conversation.
+- `directing`: the only part that talks to the agent. Turns its reports into pieces and the finished answer. Reads the library.
+- `delivery`: numbers the pieces, sends them, and re-sends missed ones.
+
+`saved` is a star of three leaves around `record`.
+
+- `record`: the conversations and whose each is. Keeps finished answers and short versions; handles continue and delete with answering.
+- `search` and `export`: remember nothing. Each asks `record` for the reader's words every time, so privacy is enforced in one place.
+
+Decisions made, each open to David's correction:
+
+- Border ports were split so that each goes to one part. `ask_requests` became `chat_requests` (open a chat), `ask_requests` (questions) and `missed_requests` (missed pieces). `saved_requests` became `saved_requests`, `search_requests` and `export_requests`. They sit in the existing bundles one level up.
+- A bundle whose ports go to different children makes a loop in the view, so inside `answering` and `saved` the request ports are separate pills (7 and 8 pills).
+- The root's `chat` bundle now holds 10 ports, over the budget of 8 (a warning). This is open question 4.
+- "Begin a chat" is no longer an agent command: the first question starts the agent.
+- `chats` passes the news that an answer ended on to `questions`. It adds only "the chat is now free", so it is close to a relay.
+- `record.turns` has three callers (`search`, `export`, and `public_links` outside) and can now give all of a reader's conversations at once, for search.
+- `search` gets every conversation of the reader in one message per search. Honest, but slow if taken literally; the alternative is a kept copy.
+
+### `readers` implemented (`systems/readers`)
+
+`pow.py check systems/readers` passes. 57 tests pass, 9 of them end-to-end. 39 contract clauses, each with a test.
+
+| Part | Rust lines | What it does |
+|---|---|---|
+| `site` | 79 | Site address and three general limits |
+| `log` | 53 | Sign-ups and sign-in problems |
+| `usage` | 146 | Question counts, allowances, the two question limits, whose chat is whose, admin people list |
+| `membership/accounts` | 212 | Account records; talks to the outside hasher; announces every change |
+| `membership/sessions` | 94 | Sign-in tokens |
+| `membership/joining` | 131 | Invitations and sign-up; asks `accounts` to make the account |
+| `membership/preferences` | 66 | Saved answer settings |
+| `shared` | 669 | Types, SHA-256, password rules, sign-up answer matching, code generation from random bytes |
+
+Top level is a tree: `membership` → `usage`, with `site` and `log` standing alone. Inside `membership` it is a star around `accounts`.
+
+## 7. Conventions used in the `readers` code
+
+Follow these when writing more parts.
+
+- **Every outside request carries `id` and `now`.** `id` is repeated in the reply so the two can be matched. `now` is seconds, stamped outside. No part reads a clock.
+- **Requests that need randomness carry `random: Vec<u8>`**, made outside. Shared helpers turn bytes into tokens and codes.
+- **One `Reply { id, result: Result<Answer, String> }`** for all outside requests. `Answer` is one enum in `shared/src/lib.rs` with a variant per kind of result. The `Err` text is what the person is shown, and matches the original Python wording.
+- **Announcements instead of lookups.** `accounts` sends an `AccountEvent` (a full copy of the account) on every change. `usage`, `sessions` and `preferences` keep what they need from it. Nobody asks `accounts` for an account.
+- **A request that must wait** (for the hasher, or for `accounts`) is kept in a `waiting` map in the leaf's state, keyed by the leaf's own counter, and finished when the reply arrives. This is about 20 lines per leaf.
+- **Each part owns its settings.** `usage` owns the two question limits; `joining` owns the sign-up question and answer; `site` keeps only what belongs to no single part.
+- **Test helpers on a leaf** that expose state for a contract test (`stored_hashes`, `keeps_token`, `keeps_code`) are `pub fn` in `lib.rs`.
+- Contract tests drive `step` directly. Acceptance tests drive `System::deliver` and play the outside (time, random bytes, hasher).
+
+## 8. What we learned
+
+**About the design approach**
+
+1. A tree at every level is always achievable. The question is never "can it be a tree" but "is the tree honest". Complexity can hide in five places: a relay-only hub, ports that bundle many operations, kept copies of data, sequencing pushed outside the root, and large leaves.
+2. The moves that produce a tree: request-reply ports (so no shared reply port), one owner per body of data, announcements instead of lookups, grouping neighbours into a box with a real concept, coordinators for sequencing.
+3. A grouping is real only if its `role` can be stated without listing its contents. "street_address:hashing:bible_verse" is the counter-example David gave. Signs of a real group: a noun you would use anyway, parts inside that talk to each other, ports simpler than the sum of its parts' ports.
+4. Reduce a hub's ports by grouping what is outside it, not by splitting its inside (David's correction).
+5. Files do two jobs: storing data and producing deliverables. Separating them dissolves most shared-file coupling. Read-only data and pure functions cannot carry influence, so they are not connections.
+6. The database is not a box in the diagram. Each part holds its own state as a value; saving it is the runtime's job (orthogonal persistence). A "data platform" hub is right only if its ports are specific and its inside has owners; a generic read/write hub is the shared database again.
+7. Logging: diagnostic logs are write-only and leave the diagram (the runtime's message trace covers most of it). A record that is read back is a real part.
+8. Sharing one part among several callers is still a tree (a star). Sharing one outside service through one root port makes a loop in the view, which is truthful if the service has memory.
+9. Divide and conquer works because each view is checked independently. It is not dynamic programming: the best design for a slice may not be part of the best whole. So design top-down, implement bottom-up. The top-level sketch showed that accounts needed to widen into `readers`.
+
+**About the tooling**
+
+10. Graph algorithms can propose and score groupings (community detection, partitioning, block-cut tree, dominators, tree decomposition; prior art: Bunch, Service Cutter, Mono2Micro). They optimize counts and cannot judge whether a group is a concept, so they pair with an agent's judgment. Only measuring is built; searching is not.
+11. Honesty checks worth adding: operations per port, relay-only leaves, groups whose children share no wires, visible marks for kept copies.
+
+**About the implementation**
+
+12. The `readers` design needed no wire or port changes while being written.
+13. Comparing pure rules against the original Python on sample inputs caught a wrong test of mine. Do this for every ported rule.
+14. The explanatory text and the glossary are cheap to write alongside the design and are what makes the viewer readable.
+
+**Prior art**, for orientation: functional core and imperative shell, ports and adapters, architecture description languages, the actor model, bounded contexts, capability-based design, orthogonal persistence and durable execution, event sourcing, model-driven engineering (which failed in general use because people had to draw everything and the discipline was too costly for human programmers; an agent removes the second obstacle).
+
+## 9. What is not done
+
+**In `readers`**
+
+- The original `tests/test_accounts.py` (39 tests) was not ported test by test. New tests were written against the contract clauses. Unexamined behaviour could differ.
+- The sketch's additions are missing: a `costs` part, a `chat_allowance` provided port for `conversations`, and a `study_usage` in port for `bible_reader`.
+- Three study limits (lookups, explanations, summaries a day) were removed from `site`, following the sketch's decision that the Bible reader keeps its own.
+- Sign-in takes two outside requests (check the password, then start a session). That sequencing lives outside the root.
+
+**In the tool**
+
+- No persistence. State is in memory only. Options discussed: save each state whole, save and replay messages, or a hand-written adapter per part.
+- No host. Nothing connects a system to a web server, clock, Argon2 or an AI model. Tests play the outside.
+- No view of the outside (which adapter serves each root port, how each state is stored).
+- Reference data is declared and displayed only. Leaf code cannot read it.
+- No built-in diagnostics outlet for leaves.
+- No write-scope hook, no wasm import check, no trace view in the viewer.
+- No grouping search, no function-level graph, no honesty flags.
+- `analyze.py` reads SQL by pattern-matching and works per file. It reported `chunks` as having two writers; that is two different tables with one name.
+
+**In Theo**
+
+- About 4% is rewritten (740 of roughly 18,000 lines). `conversations`, `bible_reader` and `browsing` are placeholders. The web routes (about 2,070 lines, where sequencing lives), the AI gateway and the library index's read side are not designed. The offline library builder and command-line tools are left out as separate programs.
+
+## 10. Open questions
+
+1. **Where does sequencing live?** Who the reader is gets decided outside, and multi-step flows (sign in; sign up then log then check a limit) are sequenced by the host. The alternative is coordinators inside the tree. This is the main risk to the diagram telling the whole truth.
+2. **Will `conversations` decompose naturally?** It directs an outside agent and streams events. It is the hard case and the real test of generality.
+3. **Does David find the result simpler?** Only `readers` can be judged so far.
+4. **Is the port budget right for the outermost border?** A whole application's border is wide; bundles handle the drawing, but each bundle still needs a real concept.
+
+## 11. Suggested next steps
+
+Agreed direction: design top-down, implement bottom-up, parallelize the leaf writing.
+
+1. Done 2026-12-14: `conversations` designed one level down, as manifests only (see section 6).
+2. Done 2026-12-14: `answering` and `saved` designed one level down. David reviews them in the viewer.
+3. Design `bible_reader` and `browsing` the same way.
+4. Settle the message types per box. Split the shared crate into one file per box, so parallel work does not collide.
+5. Write leaves in parallel, one agent per part, briefed from `RULES.md` and the manifests, using `scaffold` and `cargo test -p`. The checker is the gate.
+6. Add the missing pieces to `readers` (costs and the two neighbour ports).
+7. Then persistence and a host, so that something runs outside tests.
+
+Smaller items that can be done at any point: delete `systems/accounts/`; add the honesty flags; show table access and hidden connections in the "before" view; a "what it remembers" sentence per leaf.

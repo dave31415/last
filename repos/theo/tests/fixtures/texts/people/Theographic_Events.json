@@ -1,0 +1,2445 @@
+[
+{
+"id": "recOIPcFaPCjMpQ6w",
+"fields": {
+"title": "Creation of all things",
+"eventID": 1,
+"startDate": "-4003",
+"duration": "7D",
+"verses": [],
+"participants": [
+"reccZB8SVU5bEMcgo",
+"recgkFqZovgbr3pAi",
+"reco82mzy0XTzaOgv"
+],
+"sortKey": -4002.98998999
+}
+},
+{
+"id": "recj3SioaPwrDtpGT",
+"fields": {
+"title": "The Fall",
+"eventID": 3,
+"startDate": "-4003",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recyYgUiSETdWFgEP",
+"recXhV7rg0zIf4OIB",
+"reccZB8SVU5bEMcgo"
+],
+"locations": [
+"recLIUK6VRKNjnGo6"
+],
+"sortKey": -4002.98996999
+}
+},
+{
+"id": "recxg4gEuXG5R6PUZ",
+"fields": {
+"title": "Lifetime of Shem",
+"eventID": 34,
+"startDate": "-2445",
+"duration": "600Y",
+"verses": [
+"recf8B2rRDQocOCUd",
+"recbvpTzRQ5suZz0S"
+],
+"participants": [],
+"sortKey": -2444.9898899
+}
+},
+{
+"id": "recwQJTWTmTkUMHHp",
+"fields": {
+"title": "The Great Flood",
+"eventID": 39,
+"startDate": "-2347",
+"duration": "1Y",
+"verses": [],
+"participants": [],
+"locations": [
+"recCn3rjVhgRbVWqk"
+],
+"sortKey": -2346.98992994
+}
+},
+{
+"id": "rec7uQ8Nhf6h5zdfj",
+"fields": {
+"title": "Birth of Arphaxad",
+"eventID": 45,
+"startDate": "-2345",
+"duration": "1D",
+"verses": [
+"recf8B2rRDQocOCUd"
+],
+"participants": [],
+"partOf": [
+"recQDMfXnyQKhXj01"
+],
+"sortKey": -2344.9898899
+}
+},
+{
+"id": "recQDMfXnyQKhXj01",
+"fields": {
+"title": "Lifetime of Arphaxad",
+"eventID": 46,
+"startDate": "-2345",
+"duration": "438Y",
+"verses": [
+"recHcYV8A7aqySYjg",
+"reco0pi1TPgqhAmEY"
+],
+"participants": [],
+"sortKey": -2344.98988988
+}
+},
+{
+"id": "recN97j5QCkdCwVOC",
+"fields": {
+"title": "Birth of Salah",
+"eventID": 47,
+"startDate": "-2310",
+"duration": "1D",
+"verses": [
+"recHcYV8A7aqySYjg"
+],
+"participants": [],
+"partOf": [
+"rectmsC3P5l7oRNpD"
+],
+"sortKey": -2309.98988988
+}
+},
+{
+"id": "rectmsC3P5l7oRNpD",
+"fields": {
+"title": "Lifetime of Salah",
+"eventID": 48,
+"startDate": "-2310",
+"duration": "433Y",
+"verses": [
+"recgEXHdSBPj6sGT8",
+"recCL2kJz5UKBnIR7"
+],
+"participants": [],
+"sortKey": -2309.98988986
+}
+},
+{
+"id": "rec1JFgGFGfK07blt",
+"fields": {
+"title": "Birth of Eber",
+"eventID": 49,
+"startDate": "-2280",
+"duration": "1D",
+"verses": [
+"recgEXHdSBPj6sGT8"
+],
+"participants": [],
+"partOf": [
+"rec3cw1D7e1QItoGc"
+],
+"sortKey": -2279.98988986
+}
+},
+{
+"id": "rec3cw1D7e1QItoGc",
+"fields": {
+"title": "Lifetime of Eber",
+"eventID": 50,
+"startDate": "-2280",
+"duration": "464Y",
+"verses": [
+"recZPXNOJmOJvUAgg",
+"recL4AgRX5TOXgQrV"
+],
+"participants": [],
+"sortKey": -2279.98988984
+}
+},
+{
+"id": "recsQpAQgJcwaSk9l",
+"fields": {
+"title": "Birth of Peleg",
+"eventID": 51,
+"startDate": "-2246",
+"duration": "1D",
+"verses": [
+"recZPXNOJmOJvUAgg"
+],
+"participants": [],
+"partOf": [
+"recFXC4GpemMuhURF"
+],
+"sortKey": -2245.98988984
+}
+},
+{
+"id": "recFXC4GpemMuhURF",
+"fields": {
+"title": "Lifetime of Peleg",
+"eventID": 52,
+"startDate": "-2246",
+"duration": "239Y",
+"verses": [
+"recDyjfZrrWS53nKD",
+"recZIwkbdM7Db3BUo"
+],
+"participants": [],
+"sortKey": -2245.98988982
+}
+},
+{
+"id": "recy4o2BxavybTuX6",
+"fields": {
+"title": "Tower of Babel",
+"eventID": 53,
+"startDate": "-2245",
+"duration": "1D",
+"verses": [
+"recLJMCOtNOhHq9Rq",
+"recZfLrAXGCa0H8uJ",
+"recYYRNNzPmGVhLTY",
+"rec0YZ1KYoASvvVdc",
+"rec4jHwU9G7mJO5Gc",
+"reczWTm8IF3RW2RSI",
+"recjKomlAk9rI3en4",
+"recS6fO8Zcm4ThbSh",
+"recM1AOXTSKtM4cFr"
+],
+"locations": [
+"recO7At5WvGRe0Xsu"
+],
+"sortKey": -2244.98988999,
+"participants": []
+}
+},
+{
+"id": "recO9NRftpoIMlYmr",
+"fields": {
+"title": "Birth of Reu",
+"eventID": 54,
+"startDate": "-2216",
+"duration": "1D",
+"verses": [
+"recDyjfZrrWS53nKD"
+],
+"participants": [],
+"partOf": [
+"recZegzr6mX3DH8vc"
+],
+"sortKey": -2215.98988982
+}
+},
+{
+"id": "recZegzr6mX3DH8vc",
+"fields": {
+"title": "Lifetime of Reu",
+"eventID": 55,
+"startDate": "-2216",
+"duration": "239Y",
+"verses": [
+"rec4jlRgJz9BK5DOB",
+"rec8bHkNLK6SPQRbp"
+],
+"participants": [],
+"sortKey": -2215.9898898
+}
+},
+{
+"id": "recfX4yWDQUMG8Oqh",
+"fields": {
+"title": "Birth of Serug",
+"eventID": 56,
+"startDate": "-2184",
+"duration": "1D",
+"verses": [
+"rec4jlRgJz9BK5DOB"
+],
+"participants": [],
+"partOf": [
+"recLx9SIvsFEIJgVo"
+],
+"sortKey": -2183.9898898
+}
+},
+{
+"id": "recLx9SIvsFEIJgVo",
+"fields": {
+"title": "Lifetime of Serug",
+"eventID": 57,
+"startDate": "-2184",
+"duration": "230Y",
+"verses": [
+"recA05ZgcwcTQiJHT",
+"rec8luMTcPmLc3az3"
+],
+"participants": [],
+"sortKey": -2183.98988978
+}
+},
+{
+"id": "rec1LWfxUiRxxCrbn",
+"fields": {
+"title": "Birth of Nahor",
+"eventID": 58,
+"startDate": "-2154",
+"duration": "1D",
+"verses": [
+"recA05ZgcwcTQiJHT"
+],
+"participants": [],
+"partOf": [
+"recIfpeMJFEOdSQhh"
+],
+"sortKey": -2153.98988978
+}
+},
+{
+"id": "recIfpeMJFEOdSQhh",
+"fields": {
+"title": "Lifetime of Nahor",
+"eventID": 59,
+"startDate": "-2154",
+"duration": "148Y",
+"verses": [
+"recM4Un6cMI93tzl2",
+"recGnIv3oR4SzTzJb"
+],
+"participants": [],
+"sortKey": -2153.98988976
+}
+},
+{
+"id": "recePREjv2zZ8Esoo",
+"fields": {
+"title": "Birth of Terah",
+"eventID": 60,
+"startDate": "-2125",
+"duration": "1D",
+"verses": [
+"recM4Un6cMI93tzl2"
+],
+"participants": [
+"recXBYSWubfkpqNQm"
+],
+"partOf": [
+"recB5Rg7JlgsMcPyq"
+],
+"sortKey": -2124.98988976
+}
+},
+{
+"id": "recB5Rg7JlgsMcPyq",
+"fields": {
+"title": "Lifetime of Terah",
+"eventID": 61,
+"startDate": "-2125",
+"duration": "205Y",
+"verses": [
+"rec4ayUcZnUN9fhUl",
+"recBtcagpUh0WBQFF",
+"recuJqyP43vbWJbzj"
+],
+"participants": [
+"recXBYSWubfkpqNQm"
+],
+"sortKey": -2124.98988974
+}
+},
+{
+"id": "recyn98EnxpfPAaEq",
+"fields": {
+"title": "Death of Peleg",
+"eventID": 62,
+"startDate": "-2007",
+"duration": "1D",
+"verses": [
+"recZIwkbdM7Db3BUo"
+],
+"participants": [],
+"partOf": [
+"recFXC4GpemMuhURF"
+],
+"sortKey": -2006.98988981
+}
+},
+{
+"id": "rec118tvZQItG2hEI",
+"fields": {
+"title": "Death of Nahor",
+"eventID": 63,
+"startDate": "-2006",
+"duration": "1D",
+"verses": [
+"recGnIv3oR4SzTzJb"
+],
+"participants": [],
+"partOf": [
+"recIfpeMJFEOdSQhh"
+],
+"sortKey": -2005.98988975
+}
+},
+{
+"id": "recXveJRjCtPNMLqs",
+"fields": {
+"title": "Birth of Abraham",
+"eventID": 65,
+"startDate": "-1995",
+"duration": "1D",
+"verses": [
+"rec4ayUcZnUN9fhUl",
+"recuJqyP43vbWJbzj"
+],
+"participants": [
+"reccdFYIq50NyxNej",
+"recXBYSWubfkpqNQm"
+],
+"locations": [
+"recgQtoCtBjbsPwAw"
+],
+"partOf": [
+"recfnatCOLEHFYeLB"
+],
+"notes": "Not all of Terah's sons would have been born the same year. In light of Acts 7:4 and Genesis 12:4, Abraham was born when Terah was 130 years old.\n",
+"sortKey": -1994.98988974
+}
+},
+{
+"id": "recfnatCOLEHFYeLB",
+"fields": {
+"title": "Lifetime of Abraham",
+"eventID": 66,
+"startDate": "-1995",
+"duration": "175Y",
+"verses": [
+"rectjJHX5XP2Qd7DE",
+"recIVXkKlPw1Jvuul"
+],
+"participants": [
+"reccdFYIq50NyxNej"
+],
+"sortKey": -1994.98978995
+}
+},
+{
+"id": "rec8LzDmLtoQ5PD6q",
+"fields": {
+"title": "Death of Reu",
+"eventID": 68,
+"startDate": "-1977",
+"duration": "1D",
+"verses": [
+"rec8bHkNLK6SPQRbp"
+],
+"participants": [],
+"partOf": [
+"recZegzr6mX3DH8vc"
+],
+"sortKey": -1976.98988979
+}
+},
+{
+"id": "rechmkETHJXlw66eb",
+"fields": {
+"title": "Death of Serug",
+"eventID": 69,
+"startDate": "-1954",
+"duration": "1D",
+"verses": [
+"rec8luMTcPmLc3az3"
+],
+"participants": [],
+"partOf": [
+"recLx9SIvsFEIJgVo"
+],
+"sortKey": -1953.98988977
+}
+},
+{
+"id": "recYgh6yAIxRItDC9",
+"fields": {
+"title": "Death of Terah",
+"eventID": 70,
+"startDate": "-1920",
+"duration": "1D",
+"verses": [
+"rec4248MQbeZWPPQk"
+],
+"participants": [
+"recXBYSWubfkpqNQm"
+],
+"locations": [
+"recyuzIRhPm1IFEu0"
+],
+"partOf": [
+"recB5Rg7JlgsMcPyq"
+],
+"sortKey": -1919.98988968
+}
+},
+{
+"id": "rechJv1ksZ00ye38i",
+"fields": {
+"title": "Abraham enters Canaan",
+"eventID": 71,
+"startDate": "-1920",
+"duration": "1D",
+"verses": [
+"rec4248MQbeZWPPQk",
+"rec6WN4WoQ5d67omJ"
+],
+"participants": [
+"reccdFYIq50NyxNej",
+"rechda7WMDuW1jBTq"
+],
+"locations": [
+"recRxBBePxyyV6TFO",
+"recyuzIRhPm1IFEu0",
+"recUySlrBva4ffoVs",
+"recyFR0y4HsEM2kds",
+"recedRWoiFNdeGFm4",
+"recJK76HLZSOzxTWW",
+"recsX4et9ux7g07Zg"
+],
+"partOf": [
+"recc78JIsfuTy7cNu"
+],
+"sortKey": -1919.98987999
+}
+},
+{
+"id": "rec2pnFsObyEoOfGQ",
+"fields": {
+"title": "Abrahamic Covenant",
+"eventID": 72,
+"startDate": "-1920",
+"duration": "1D",
+"verses": [],
+"participants": [
+"reccdFYIq50NyxNej",
+"reccZB8SVU5bEMcgo"
+],
+"sortKey": -1919.98987999
+}
+},
+{
+"id": "recc78JIsfuTy7cNu",
+"fields": {
+"title": "Sojourn in Canaan and Egypt",
+"eventID": 74,
+"startDate": "-1920",
+"duration": "430Y",
+"verses": [
+"recBBjlTw7uVWjx16"
+],
+"participants": [
+"reccdFYIq50NyxNej",
+"rechda7WMDuW1jBTq"
+],
+"locations": [
+"recfrXyxhuYOczKTm"
+],
+"sortKey": -1919.9798796
+}
+},
+{
+"id": "rechXJhZerr2X4BnE",
+"fields": {
+"title": "Birth of Ishmael",
+"eventID": 76,
+"startDate": "-1909",
+"duration": "1D",
+"verses": [
+"recCXzbMY6GO8Z3Pk",
+"rec0SJgVZUTB8EpMx",
+"reccsgpPTh2wJ5mEr",
+"recl8TB570m5tewgL",
+"rec4UYC9gJdbLPP9t",
+"recd9JbWH8ezrDBMH"
+],
+"participants": [
+"recvV3hxT3VINGuwx",
+"reccdFYIq50NyxNej",
+"recL1zd3NT68owBAG"
+],
+"partOf": [
+"rec1CnwQbgxnwGiRS"
+],
+"sortKey": -1908.98983989
+}
+},
+{
+"id": "rec1CnwQbgxnwGiRS",
+"fields": {
+"title": "Lifetime of Ishmael",
+"eventID": 77,
+"startDate": "-1909",
+"duration": "137Y",
+"verses": [
+"recd9JbWH8ezrDBMH",
+"rec8W0QGsomNEfq8r"
+],
+"participants": [
+"recvV3hxT3VINGuwx"
+],
+"sortKey": -1908.98983984
+}
+},
+{
+"id": "reciSatPkxfnd664i",
+"fields": {
+"title": "Death of Arphaxad",
+"eventID": 78,
+"startDate": "-1907",
+"duration": "1D",
+"verses": [
+"reco0pi1TPgqhAmEY"
+],
+"participants": [],
+"partOf": [
+"recQDMfXnyQKhXj01"
+],
+"sortKey": -1906.98988987
+}
+},
+{
+"id": "recITDSS0o4dApwQg",
+"fields": {
+"title": "Sodom Destroyed",
+"eventID": 79,
+"startDate": "-1896",
+"duration": "1D",
+"verses": [],
+"participants": [
+"reccdFYIq50NyxNej",
+"reccZB8SVU5bEMcgo"
+],
+"locations": [
+"recEwQ7ucCWe9yVvi",
+"rec34nlC2Rt0dlYyu"
+],
+"sortKey": -1895.9898198
+}
+},
+{
+"id": "recsPU7EMhmA9z27x",
+"fields": {
+"title": "Birth of Isaac",
+"eventID": 80,
+"startDate": "-1895",
+"duration": "1D",
+"verses": [
+"rec4WtInoU8l3ejHx"
+],
+"participants": [
+"recqIoG1fkaNWJ1y0",
+"reccdFYIq50NyxNej",
+"rechda7WMDuW1jBTq"
+],
+"partOf": [
+"recMAoYK2dHmjhRh9"
+],
+"sortKey": -1894.98982981
+}
+},
+{
+"id": "recMAoYK2dHmjhRh9",
+"fields": {
+"title": "Lifetime of Isaac",
+"eventID": 81,
+"startDate": "-1895",
+"duration": "180Y",
+"verses": [
+"rec4WtInoU8l3ejHx"
+],
+"participants": [
+"recqIoG1fkaNWJ1y0"
+],
+"sortKey": -1894.98982981
+}
+},
+{
+"id": "recefHHfdDlITHHsH",
+"fields": {
+"title": "Death of Salah",
+"eventID": 82,
+"startDate": "-1877",
+"duration": "1D",
+"verses": [
+"recCL2kJz5UKBnIR7"
+],
+"participants": [],
+"partOf": [
+"rectmsC3P5l7oRNpD"
+],
+"sortKey": -1876.98988985
+}
+},
+{
+"id": "recSDGDMwUBAMUgur",
+"fields": {
+"title": "Isaac Marries Rebekah",
+"eventID": 83,
+"startDate": "-1855",
+"duration": "1D",
+"verses": [
+"recVuwRiQHi5hwRca"
+],
+"participants": [
+"recqIoG1fkaNWJ1y0",
+"recZb9e7YIG9qh2qX"
+],
+"sortKey": -1854.9897498
+}
+},
+{
+"id": "recTZ4anILXT9AMbx",
+"fields": {
+"title": "Death of Shem",
+"eventID": 84,
+"startDate": "-1845",
+"duration": "1D",
+"verses": [
+"recbvpTzRQ5suZz0S"
+],
+"participants": [],
+"partOf": [
+"recxg4gEuXG5R6PUZ"
+],
+"sortKey": -1844.98988989
+}
+},
+{
+"id": "recd4mOzI2nL66vR5",
+"fields": {
+"title": "Birth of Jacob and Esau",
+"eventID": 85,
+"startDate": "-1835",
+"duration": "1D",
+"verses": [
+"recqg3HN6jy8k4vT0",
+"recCw0IUCy0TfKTkS",
+"recF0awhZCSb06TMf"
+],
+"participants": [
+"recUQWSZuOecG4z1Q",
+"recsU2ZSdzBvDqzgI",
+"recZb9e7YIG9qh2qX",
+"recqIoG1fkaNWJ1y0"
+],
+"partOf": [
+"recTkocSMI0NxpIrw"
+],
+"sortKey": -1834.98974975
+}
+},
+{
+"id": "recTkocSMI0NxpIrw",
+"fields": {
+"title": "Lifetime of Jacob",
+"eventID": 86,
+"startDate": "-1835",
+"duration": "147Y",
+"verses": [
+"recqg3HN6jy8k4vT0",
+"recCw0IUCy0TfKTkS",
+"recF0awhZCSb06TMf"
+],
+"participants": [
+"recsU2ZSdzBvDqzgI"
+],
+"sortKey": -1834.98974975
+}
+},
+{
+"id": "recJYhotncnfEqGcN",
+"fields": {
+"title": "Death of Abraham",
+"eventID": 88,
+"startDate": "-1820",
+"duration": "1D",
+"verses": [
+"recIVXkKlPw1Jvuul"
+],
+"participants": [
+"reccdFYIq50NyxNej"
+],
+"locations": [
+"recmEify6uZYLj26E"
+],
+"partOf": [
+"recfnatCOLEHFYeLB"
+],
+"sortKey": -1819.98974993
+}
+},
+{
+"id": "rec6BqgiWIs1ADP6z",
+"fields": {
+"title": "Death of Eber",
+"eventID": 89,
+"startDate": "-1816",
+"duration": "1D",
+"verses": [
+"recL4AgRX5TOXgQrV"
+],
+"participants": [],
+"partOf": [
+"rec3cw1D7e1QItoGc"
+],
+"sortKey": -1815.98988983
+}
+},
+{
+"id": "recOWUvuVc8kC9Q1C",
+"fields": {
+"title": "Death of Ishmael",
+"eventID": 90,
+"startDate": "-1772",
+"duration": "1D",
+"verses": [
+"rec8W0QGsomNEfq8r"
+],
+"participants": [
+"recvV3hxT3VINGuwx"
+],
+"partOf": [
+"rec1CnwQbgxnwGiRS"
+],
+"sortKey": -1771.98974983
+}
+},
+{
+"id": "recNE3SvBrPoTRiMS",
+"fields": {
+"title": "Joseph sold to Egypt",
+"eventID": 105,
+"startDate": "-1727",
+"duration": "1D",
+"verses": [],
+"participants": [
+"rechuDYJoK32gmrME",
+"recsU2ZSdzBvDqzgI"
+],
+"locations": [
+"recfrXyxhuYOczKTm"
+],
+"partOf": [
+"recj8qDYwzBEfwBAa"
+],
+"sortKey": -1726.98962997
+}
+},
+{
+"id": "recjkmUO88wihv8Ci",
+"fields": {
+"title": "Exodus from Egypt",
+"eventID": 125,
+"startDate": "-1490",
+"duration": "1D",
+"verses": [
+"recBBjlTw7uVWjx16",
+"rec7IizH8MTuxJkmZ",
+"recr11E7HuLqVTdAn",
+"recvbhVHwgVjBMJpc",
+"recGlrsR7MPRp3wZy",
+"recubj2rdlsev8O4W",
+"recG9UI2M02SsrIGg",
+"recqsIoblbgj0TYzj",
+"recgX38tS1TmeXtMV",
+"recJBc54Tmaghxlfy",
+"recs0BRiM08lnE5Em",
+"recGlLjNIFuURcXHD",
+"recigsQm6tabeH4FB",
+"recY6YtCm7roXu3nv",
+"rec9R2mwlIUH5PODd",
+"recGxQhKpyFAtmDzW",
+"recEExgGKaoEC9UeI",
+"recmlKZxtnJmqVM1i",
+"recBzSu1YFcPQagVM",
+"recVhoJXmQoGR4EKg",
+"recQXtYSV3XIQV5DI",
+"recXfVOfv4W0IQN2L",
+"recLJzWvJRbKi2hAp",
+"recE9aSWnc7y5xLSP",
+"recVcSrWFXAQ0psLI",
+"recRDmIwyU4hDQMNa",
+"recI0g6dl08XEA2cV",
+"recDYUCMBF90cFUNf",
+"recfZlC4Cq1TSf1Iy",
+"rec8OnL1Jag0MC50D",
+"recKZlYsbCTSwKEHx",
+"recNc8fOEaCvRqVz1",
+"rec56N5OTgPWJGpFv",
+"recu6STbjVugYYNx3",
+"recwTkANlX5N6OKBf",
+"recebhUqwXRj02Nnm",
+"rec7NxEUFpaZlsWBx",
+"recrwbD2ERSb2DZO9",
+"recxSrOXOkQKtDMQQ",
+"recnZB4afQlwj45Lf",
+"recxEmkehRJ1UnYJd",
+"recX2jct4o8Wp52xe",
+"rec0MtJJcjggaA8v5",
+"recIegqMJzTLKHPFD",
+"recmNhSUsO4pTkQX7",
+"recz73rzPUCpWY0x6",
+"rec1LE8K3LRmDlAvD",
+"recaQPNqrBoAZeEDf",
+"recOynntFvXrE2DBV",
+"recyYxLxKDIrw7lIj",
+"recZFwNQB7q4UnQ5t"
+],
+"participants": [
+"recjNRR60PAuFtjha",
+"recv0dAY2ULzJ687g"
+],
+"locations": [
+"recfrXyxhuYOczKTm"
+],
+"sortKey": -1489.97993993
+}
+},
+{
+"id": "recr71Fz4NHTnGLJ2",
+"fields": {
+"title": "Wilderness Wanderings",
+"eventID": 126,
+"startDate": "-1490",
+"duration": "40Y",
+"verses": [],
+"participants": [
+"recjNRR60PAuFtjha",
+"recv0dAY2ULzJ687g"
+],
+"locations": [
+"recfrXyxhuYOczKTm",
+"recDQoz6r4QxWn5E3",
+"recQNOLYAluyoB3WG",
+"reckckIwfcIpRj9XJ",
+"recoDAncgjwP9jZVE",
+"rectMnL1X3mOSYKWV",
+"rec65si2t9DlsQHGT",
+"recKc1ulr0DPuFTnO",
+"recZiq53EXgslXLtZ",
+"recig4cG2rhyNok31",
+"recJrTYgYd7ZHhwK1",
+"rec6V51IWkgvAcnOU",
+"recop6QEHQoHhwytR",
+"recufFfLnRDrtxLnL",
+"recBXbYnzkMDyU8cP",
+"recMWJmwqs8BsePBv"
+],
+"sortKey": -1489.97986982
+}
+},
+{
+"id": "reca8LvAmFPl1tmnN",
+"fields": {
+"title": "Ten Commandments Given",
+"eventID": 127,
+"startDate": "-1490",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recjNRR60PAuFtjha",
+"reccZB8SVU5bEMcgo"
+],
+"locations": [
+"rec5Yu6987dc60uKz"
+],
+"partOf": [
+"recr71Fz4NHTnGLJ2"
+],
+"sortKey": -1489.97980999
+}
+},
+{
+"id": "recSF4lyBebGjJEXI",
+"fields": {
+"title": "Crossing the Jordan into Canaan",
+"eventID": 130,
+"startDate": "-1450",
+"duration": "1D",
+"verses": [],
+"participants": [],
+"locations": [
+"rec5dSSsOutWlH2fW"
+],
+"sortKey": -1449.93998999
+}
+},
+{
+"id": "recKRsEFLaEueJvei",
+"fields": {
+"title": "Reign of Saul",
+"eventID": 155,
+"startDate": "-1094",
+"duration": "40Y",
+"verses": [],
+"participants": [],
+"sortKey": -1093.90989999
+}
+},
+{
+"id": "rec3uYdP5Fca5BJfX",
+"fields": {
+"title": "United Kingdom",
+"eventID": 156,
+"startDate": "-1094",
+"duration": "120Y",
+"verses": [],
+"sortKey": -1093.90989999,
+"participants": []
+}
+},
+{
+"id": "rec9JB5FY6jMOyEY3",
+"fields": {
+"title": "David Kills Goliath",
+"eventID": 157,
+"startDate": "-1066",
+"duration": "1D",
+"verses": [],
+"participants": [],
+"partOf": [
+"rec3uYdP5Fca5BJfX"
+],
+"sortKey": -1065.90982999
+}
+},
+{
+"id": "reczzYTmzPPDcP3qv",
+"fields": {
+"title": "Reign of David",
+"eventID": 159,
+"startDate": "-1054",
+"duration": "40Y",
+"verses": [],
+"participants": [],
+"locations": [
+"recJSfVnIcPibY6aX",
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"rec3uYdP5Fca5BJfX"
+],
+"sortKey": -1053.89997999
+}
+},
+{
+"id": "recKTbnO8VY7lXLeX",
+"fields": {
+"title": "Reign of Solomon",
+"eventID": 161,
+"startDate": "-1014",
+"duration": "40Y",
+"verses": [],
+"participants": [],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"rec3uYdP5Fca5BJfX"
+],
+"sortKey": -1013.88997988
+}
+},
+{
+"id": "recYlpu8OdsUJoG8g",
+"fields": {
+"title": "Construction of Solomon's Temple",
+"eventID": 162,
+"startDate": "-1011",
+"duration": "7Y6M",
+"verses": [],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"rec3uYdP5Fca5BJfX"
+],
+"sortKey": -1010.88993999,
+"participants": []
+}
+},
+{
+"id": "rec3u4dUBOoBi5pUx",
+"fields": {
+"title": "Death of Solomon",
+"eventID": 164,
+"startDate": "-974",
+"duration": "1D",
+"verses": [],
+"participants": [],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"sortKey": -973.88988957
+}
+},
+{
+"id": "recX0KzMJywvbeM6D",
+"fields": {
+"title": "Reign of Rehoboam",
+"eventID": 165,
+"startDate": "-974",
+"duration": "17Y",
+"verses": [
+"recX6YgGSSfqihikQ",
+"rec3TRF2gpHMBYorT",
+"recDDaxoH628Hiwbn",
+"recz2NF0LAqAyHFX8",
+"recpEdq77zWooJEX0",
+"recvpUQqVrch0No5y",
+"reciteywlSg0rPyMc",
+"recqdicJC30qOIVxk"
+],
+"participants": [
+"recqQthL4TAHb0KeC"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"rec5W0YtPdi4yrvaY"
+],
+"sortKey": -973.88987983
+}
+},
+{
+"id": "rec3R4qyFlVjCRORt",
+"fields": {
+"title": "Northern Kingdom (Israel)",
+"eventID": 166,
+"startDate": "-974",
+"duration": "254Y",
+"verses": [
+"recz2NF0LAqAyHFX8"
+],
+"sortKey": -973.8898798,
+"participants": []
+}
+},
+{
+"id": "rec824qPcsyF7GtTh",
+"fields": {
+"title": "Reign of Jeroboam I",
+"eventID": 167,
+"startDate": "-974",
+"duration": "22Y",
+"verses": [
+"recz2NF0LAqAyHFX8",
+"reckzPVuyJmtXSQID",
+"reclaTTHi1EfiXHoz",
+"recsClpBQqQtm9LTF",
+"recRqh9dwD8dSW3pT",
+"recQ4r2i4LqmQ2Bo5",
+"reccMhPg7L0U592jc",
+"reccjBDFGfyTnpfno",
+"recdd5btaCFjBQOuD",
+"recKZXzH7v4ORPhwG"
+],
+"participants": [
+"recXhPherZAxvXTS4"
+],
+"locations": [
+"recEP3QZ3HUmIkv4Q"
+],
+"partOf": [
+"rec3R4qyFlVjCRORt"
+],
+"sortKey": -973.8898798
+}
+},
+{
+"id": "recRd6H7B5gBuTYT9",
+"fields": {
+"title": "Espousal of Mary",
+"eventID": 249,
+"startDate": "-5",
+"duration": "1D",
+"verses": [
+"rec6hxBQ3JX11TH2m"
+],
+"participants": [
+"recnheSkryxih4g9J",
+"recz2xTRGz9XZD6dT"
+],
+"locations": [
+"recmRfnw4XzPBH9jc"
+],
+"sortKey": -4.59998982
+}
+},
+{
+"id": "recchK9PHoqttFTdX",
+"fields": {
+"title": "An Angel Speaks to Joseph in a Dream",
+"eventID": 253,
+"startDate": "-4",
+"duration": "1D",
+"verses": [
+"recLPvxw0gMqAmXp0",
+"recb0YZUoNqL7xhY9",
+"recc2ELncQ1yLHEML",
+"recbmHv1ZRLenJomF",
+"recCraURgfafN9P0J",
+"recYJWegjBiEIAefr",
+"recwHYuO6S1g4zZlu"
+],
+"participants": [
+"recz2xTRGz9XZD6dT"
+],
+"locations": [
+"recmRfnw4XzPBH9jc"
+],
+"sortKey": -3.5999898
+}
+},
+{
+"id": "recg5KKSE8un6XLe6",
+"fields": {
+"title": "Birth of Jesus",
+"eventID": 254,
+"startDate": "-3",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"rec81f3wE4gATsRRE"
+],
+"sortKey": -2.57997999
+}
+},
+{
+"id": "rec8LSQHQdcYfC9La",
+"fields": {
+"title": "John Baptizes Jesus",
+"eventID": 267,
+"startDate": "26",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"rec5dSSsOutWlH2fW"
+],
+"sortKey": 26.40003013
+}
+},
+{
+"id": "rec5EydSXHdbLbzk1",
+"fields": {
+"title": "Sermon on the Mount",
+"eventID": 296,
+"startDate": "28",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 28.40005001
+}
+},
+{
+"id": "rec7WzLFXKdweuzOD",
+"fields": {
+"title": "Seaside Parables and Miracle",
+"eventID": 386,
+"startDate": "28",
+"duration": "1D",
+"verses": [
+"recSykrq5ROo1TOKs",
+"recNK0i9ok4fi7Zkn",
+"reczXKUM44bVvWfVP",
+"reczFNhf35wO18CmL",
+"recF02nc01NcH0bvr",
+"recuBh6nvq6l3fsii",
+"recmzAxNRQWVmRwde",
+"recQmPcgv85brgMLR",
+"recUKDJlPjpWh1n8E",
+"recw1P5R22d4JdC4F",
+"recB4IEQKjDtBPylC",
+"recmSc7RnRuhVUF5D",
+"recrZ05eV72ZivJ4k",
+"recyPLcLZCgvq9ath",
+"recfw09kbj7jVjxdM",
+"recUvqt5j6rnYdPQo",
+"recVkWEFYj4vWJQZf",
+"recajTlBlwX8pPnhT",
+"rec5zpIDEf928gjva",
+"recWXKsXJLO1sjOxj",
+"recCAcroUIgH4PeNm",
+"rectoXKMcsEElI89W",
+"rec8VAE6ItadzjeWJ",
+"recFr3OdPowWhGnTT",
+"reccjOrcDNV4FdnMW",
+"reciIBDq2F4HIczr1",
+"recPsnyfru8oaYFt8",
+"recEtFUMeZ77sJW89",
+"recKpNPhn0L5J99MB",
+"rec2foocGFJ2GKOOJ",
+"recL2RWvTPWJ0V7rX",
+"recvGqPyUqtPQViCC",
+"recH5mbqf0p5wvWTb",
+"recg6Tyr03vfZM8T2",
+"reckMRrlQnZmVvia8",
+"recrmt5hwoJHgy7iS",
+"rec2eOpWEBhUqTr27",
+"recx0O73wqXnYD1eH",
+"recx8Eptq3bRFdOEe",
+"recf0DslqGxZ3Jo4Q",
+"rec3SVpsZYaIbxZGz",
+"rec6VuaFVCOjgQEb4",
+"rec1DDN7f5rJqGZWM",
+"recUzX49D6A16MXVm",
+"recrm2stj590FaNXj",
+"recr6Qn3IvPMjWtgV",
+"reckAwwLRAjVDFfkL",
+"recE4H8RDHVAIkHz9",
+"rec4ddjLIWr4kSqT1",
+"rec2iSzbrIpM2UQPd",
+"recfGeQzTJ19pN0CB",
+"recSEwN88O5w6xW8f",
+"reck71DxMDfuJi2tJ"
+],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recRe6uBpPMDP6u82"
+],
+"sortKey": 28.40013001
+}
+},
+{
+"id": "recnCLTHvWRdrFwVY",
+"fields": {
+"title": "2nd Rejection at Nazareth",
+"eventID": 389,
+"startDate": "29",
+"duration": "1D",
+"verses": [
+"recv0FdyHX07pOZKW",
+"rec3A1TNiAvDMo736",
+"recwgovqTFWZi2B8Q",
+"reciYIPajpvWGNoR2",
+"recQRGOcHD0VP8qNe"
+],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recmRfnw4XzPBH9jc"
+],
+"sortKey": 29.40013054
+}
+},
+{
+"id": "recIu7xhASS4Ufyfd",
+"fields": {
+"title": "The Holy Spirit comes",
+"eventID": 307,
+"startDate": "0030-05-02",
+"duration": "1D",
+"verses": [],
+"participants": [
+"reccZB8SVU5bEMcgo",
+"reco82mzy0XTzaOgv"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 30.44002001
+}
+},
+{
+"id": "rech8qvzNnkDTqCi3",
+"fields": {
+"title": "Peter and John's Trial",
+"eventID": 312,
+"startDate": "0030",
+"duration": "1D",
+"verses": [
+"rec4EcFe3TGTOCKx6",
+"reckhmp4WWKShAz1r",
+"recrYCcEt8kFKfPD2",
+"recGDW3VtoDqY6ctp",
+"recCcAro16hPB33jU",
+"recva0JhoZCmtuen7",
+"recWd4JUy5TWeZXpr",
+"rec9uHo6wNbTaymWr",
+"recIoTsJ1yRz9216v",
+"recSpraoXWXygqiGx",
+"rec6CywKAp5mXo189",
+"recWtvXNuEF4SvrrL",
+"recYYBKMnpGWNf2f6",
+"reccePyFCx6Jxdl5Q",
+"rec3BewkGnw1WOU2y",
+"recloyHGdvfDmTmhz",
+"rec9Oy6Daei2wrfiD",
+"recCiZlyQyT8H4tPK",
+"recET7TdPT09GsZ0F",
+"rec69gVVc0A1XAn5Y",
+"recFD9EfY5CprPpeo",
+"recX2zzPjZAV231H9"
+],
+"participants": [
+"reco82mzy0XTzaOgv"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 30.44004001
+}
+},
+{
+"id": "recNQxwdQFjZidQTP",
+"fields": {
+"title": "Believers pray for boldness",
+"eventID": 313,
+"startDate": "0030",
+"duration": "1D",
+"verses": [
+"reclccKNtZZnOPXWR",
+"rec6l4WxwYPG2KRDo",
+"recRmqJElmBOhFCtX",
+"recI3VSVAy6H1EZXn",
+"recZVMGXdv30fwYCP",
+"rec3ZkiSi3U05nnFN",
+"rec3pHSnUrSvUFf2D",
+"rec0BEfMRNa3Wha3a",
+"recRfTZyKl9wMxM3w"
+],
+"participants": [
+"reco82mzy0XTzaOgv",
+"reccZB8SVU5bEMcgo"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 30.44004023
+}
+},
+{
+"id": "rec5Y0EXegwQ5m9mX",
+"fields": {
+"title": "Believers share all things",
+"eventID": 314,
+"startDate": "0030",
+"duration": "1D",
+"verses": [
+"recfAvloqcTEdBt1w",
+"recvb3ig3jW5DE92F",
+"rec452w9TlpZt9dSa",
+"recWUQHQjPeY2kClW",
+"rec6sPut2jlSMNWWb",
+"reciVUY1vbt1Kl9DP"
+],
+"participants": [
+"recUA9Fc2yoNk8c5d"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 30.44004032
+}
+},
+{
+"id": "recCz7opcoITkiZiq",
+"fields": {
+"title": "Saul is converted",
+"eventID": 326,
+"startDate": "0032",
+"duration": "1D",
+"verses": [],
+"participants": [
+"reco82mzy0XTzaOgv",
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recF0VYuuueFj48tB",
+"recR67sC02MfTx4al"
+],
+"sortKey": 32.44009001
+}
+},
+{
+"id": "reczeOH6wbjkZHP1w",
+"fields": {
+"title": "Saul proclaims Jesus",
+"eventID": 327,
+"startDate": "0038",
+"duration": "1D",
+"verses": [],
+"participants": [
+"reco82mzy0XTzaOgv",
+"recUA9Fc2yoNk8c5d",
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recyT2hLNYpIFXcAs",
+"recKrSp5YmwkgRKv0",
+"recR67sC02MfTx4al",
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 38.4400902
+}
+},
+{
+"id": "recCCk6aW2ZbOCRTd",
+"fields": {
+"title": "Herod kills James",
+"eventID": 333,
+"startDate": "0040",
+"duration": "1D",
+"verses": [],
+"participants": [],
+"locations": [
+"recAalC2QoLT7cJKN"
+],
+"sortKey": 40.44012001
+}
+},
+{
+"id": "recDiHn0k1yUMCdjc",
+"fields": {
+"title": "Herod imprisons Peter",
+"eventID": 334,
+"startDate": "0040",
+"duration": "1D",
+"verses": [],
+"participants": [],
+"locations": [
+"recAalC2QoLT7cJKN"
+],
+"sortKey": 40.44012003
+}
+},
+{
+"id": "recMhkv38hrlSmT3K",
+"fields": {
+"title": "An angel rescues Peter from prison",
+"eventID": 335,
+"startDate": "0040",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recRuqBdtrgeag4gT"
+],
+"locations": [
+"recAalC2QoLT7cJKN"
+],
+"sortKey": 40.44012006
+}
+},
+{
+"id": "recJl6YAS1kSQ6t8W",
+"fields": {
+"title": "First missionary journey begins",
+"eventID": 337,
+"startDate": "0045-04-01",
+"duration": "1D",
+"verses": [
+"recv9Fwc46xLmKlb6",
+"rechdBmPuF4pMCjig",
+"recY88IFipSDXRPHt"
+],
+"participants": [
+"reco82mzy0XTzaOgv",
+"recgkzNX07a7kGFYL",
+"recUA9Fc2yoNk8c5d"
+],
+"locations": [
+"recKAFuMIt8BAi2OH"
+],
+"partOf": [
+"recUWXmZlrKxIx99u"
+],
+"sortKey": 45.44012024
+}
+},
+{
+"id": "recUWXmZlrKxIx99u",
+"fields": {
+"title": "First Missionary Journey",
+"eventID": 338,
+"startDate": "0045",
+"duration": "1Y",
+"verses": [
+"recv9Fwc46xLmKlb6",
+"rechdBmPuF4pMCjig",
+"recY88IFipSDXRPHt",
+"rec9nLAJBnouNZSxT",
+"recvo2pHYhE50X6v4",
+"recMli10mS82DL4tc",
+"rec29OikFdTirE0nc",
+"recnUXfJdHA9EGTEf",
+"recFvvN2aXqZroCW0",
+"recAiqyOQr0vtDoPR",
+"recFFtBqD7IKG8yeA",
+"recakplNYsJ3XkbnR",
+"recVOxrNBUdyW19z2",
+"recMafEJtHnJUzzLC",
+"rec3zxsRKCiovMkYG",
+"recm6LNc2CNZj16ji",
+"recFgZDGB7LDLIRsz",
+"recTfkgoajK1ipRKi",
+"recUs9ghdczaRmyfn",
+"rec0h7rHKUNkK8U3l",
+"recn9eYHcParPU8dd",
+"rec6IZPxihuaMAemw",
+"recW6DxroWlav26K5",
+"recps2vx03wVz734p",
+"rec2yqlvQXlx6Q8xg",
+"recUcT2dlqnR4oiha",
+"recJjBuPG82lNSg55",
+"recIMKN1VzrNVSXbq",
+"recTwpyX0gy2V4Tj7",
+"rec55TMOa9KNgGuxJ",
+"recTwLuKwoygAg7nw",
+"recg31TMMf5kJLHas",
+"rec5nqeCpJ8puD46e",
+"recF5aCrfWiD1vt9Z",
+"recSImATJ5oHCBWQG",
+"rec4cCqcVt3upLN6t",
+"recmzfhJsZWvAzEPU",
+"rec3IyffKGvkbT97m",
+"recJew7BPni1TtZkj",
+"recHujlvZKCCbXE1c",
+"recdw4SrB3vqK5Kxs",
+"recDFSCn3KRLrZmLJ",
+"recvKovah1apmAJBO",
+"rec1GgEKZH3cXLuSC",
+"recQssVsduLRojcc3",
+"recnaZPNTEF0XN3NQ",
+"rec3kzwRodR2SXj4f",
+"rec82teEiKmrJNC4t",
+"recD7m1YDh90l2plD",
+"rec6Ogn9v0KfCBZ6m",
+"reczKisie6sXKpTa7",
+"recSXkor66EGtxnTm"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recUA9Fc2yoNk8c5d"
+],
+"locations": [
+"recKAFuMIt8BAi2OH",
+"recxdLVLPiSKfK2iB",
+"recgETRLKLXHedXj3",
+"reczIMmvXFugsrx16",
+"rec6u7A9chuSPypVx",
+"recy6BBIMIGwmihwL",
+"recbm5ZBUjTQ5uAGT",
+"recevhMicAECGWRVk",
+"recf5gqGGUdNN4pas",
+"receEjvf5hXhkgVuZ",
+"recthAC8bEi71Zdg1",
+"recwmQgLTTKcYdJjk",
+"recL1WV82pXaRBQ59"
+],
+"sortKey": 45.44012024
+}
+},
+{
+"id": "recJeAtSLg0KP2loe",
+"fields": {
+"title": "Barnabas and Saul go to Cyprus",
+"eventID": 339,
+"startDate": "0045-04-01",
+"duration": "1D",
+"verses": [
+"rec9nLAJBnouNZSxT",
+"recvo2pHYhE50X6v4",
+"recMli10mS82DL4tc",
+"rec29OikFdTirE0nc",
+"recnUXfJdHA9EGTEf",
+"recFvvN2aXqZroCW0",
+"recAiqyOQr0vtDoPR",
+"recFFtBqD7IKG8yeA",
+"recakplNYsJ3XkbnR"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recUA9Fc2yoNk8c5d"
+],
+"locations": [
+"recwmQgLTTKcYdJjk",
+"recthAC8bEi71Zdg1",
+"receEjvf5hXhkgVuZ",
+"recf5gqGGUdNN4pas"
+],
+"partOf": [
+"recUWXmZlrKxIx99u"
+],
+"sortKey": 45.44013004
+}
+},
+{
+"id": "recGlchVqaW39mkY0",
+"fields": {
+"title": "Mission to Antioch in Pisidia",
+"eventID": 340,
+"startDate": "0045-07-01",
+"duration": "3M",
+"verses": [
+"recVOxrNBUdyW19z2",
+"recMafEJtHnJUzzLC",
+"rec3zxsRKCiovMkYG",
+"recm6LNc2CNZj16ji",
+"recFgZDGB7LDLIRsz",
+"recTfkgoajK1ipRKi",
+"recUs9ghdczaRmyfn",
+"rec0h7rHKUNkK8U3l",
+"recn9eYHcParPU8dd",
+"rec6IZPxihuaMAemw",
+"recW6DxroWlav26K5",
+"recps2vx03wVz734p",
+"rec2yqlvQXlx6Q8xg",
+"recUcT2dlqnR4oiha",
+"recJjBuPG82lNSg55",
+"recIMKN1VzrNVSXbq",
+"recTwpyX0gy2V4Tj7",
+"rec55TMOa9KNgGuxJ",
+"recTwLuKwoygAg7nw",
+"recg31TMMf5kJLHas",
+"rec5nqeCpJ8puD46e",
+"recF5aCrfWiD1vt9Z",
+"recSImATJ5oHCBWQG",
+"rec4cCqcVt3upLN6t",
+"recmzfhJsZWvAzEPU",
+"rec3IyffKGvkbT97m",
+"recJew7BPni1TtZkj",
+"recHujlvZKCCbXE1c",
+"recdw4SrB3vqK5Kxs",
+"recDFSCn3KRLrZmLJ",
+"recvKovah1apmAJBO",
+"rec1GgEKZH3cXLuSC",
+"recQssVsduLRojcc3",
+"recnaZPNTEF0XN3NQ",
+"rec3kzwRodR2SXj4f",
+"rec82teEiKmrJNC4t",
+"recD7m1YDh90l2plD",
+"rec6Ogn9v0KfCBZ6m",
+"reczKisie6sXKpTa7",
+"recSXkor66EGtxnTm"
+],
+"participants": [
+"recUA9Fc2yoNk8c5d",
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recy6BBIMIGwmihwL",
+"recevhMicAECGWRVk",
+"recwmQgLTTKcYdJjk",
+"recL1WV82pXaRBQ59",
+"reczIMmvXFugsrx16",
+"recxdLVLPiSKfK2iB"
+],
+"partOf": [
+"recUWXmZlrKxIx99u"
+],
+"sortKey": 45.44013013
+}
+},
+{
+"id": "recwmsQ1HEDGztu9O",
+"fields": {
+"title": "Jerusalem Council",
+"eventID": 344,
+"startDate": "0046",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recRuqBdtrgeag4gT",
+"recUA9Fc2yoNk8c5d",
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"recUWXmZlrKxIx99u"
+],
+"sortKey": 46.440150009999996
+}
+},
+{
+"id": "reciR4wcxOAcLxak0",
+"fields": {
+"title": "Second Missionary Journey",
+"eventID": 345,
+"startDate": "0046",
+"duration": "3Y",
+"verses": [
+"recHGYuzG7lj7iUNf",
+"reczjwb0YGM1qb5Jl",
+"recOjNT2kFaOGvGq5",
+"recFSBoFCF62SCc0H",
+"reca7KeR6tk4WouHT",
+"recxipFQsVXMzs9XY",
+"rec4GHUzFBRAzbrx0",
+"recHDvgAdezwabOcq",
+"recNumq0BWF9hPVxi",
+"recUMp3QBvzMtkF23",
+"rectiwpMc7K32tewq",
+"recfMBBBVjF0Z7NcK",
+"recQpJZSuVZouLzSY",
+"recJKw5k2NXIIBbgh",
+"recdYThyr2aTNLSmW",
+"rec76u03cYfNZQp6j",
+"reciGWmhOd3daziAa",
+"recVHYHtSkvKZFn2D",
+"recaT43BVnhnnOpzK",
+"recgpV0OcmDAaevK6",
+"recsqpgBlQhKmHOBz",
+"recYOg2IgYji1qlZ8",
+"reccHDylx4Yc97qoG",
+"rechPPJ8WXsVx77ZL",
+"recslz2ih5xeWvusn",
+"recfIu3AhgPwaoOQX",
+"recaFJRnD8ouKJ3jI",
+"reciIzerpDB6FACuo",
+"rec8b1fD1EyVAUSrk",
+"recGyMemZkX8tb0jP",
+"recLJbSkJGN9KLpWJ",
+"recfyGHrpkm2IwTgC",
+"recqhqzuB58nDxByE",
+"reclkJNISdKCuhhty",
+"recmmnCW3AibnR2s8",
+"recFoyRMLywUKRiwi",
+"recIUZntImylOthW6",
+"recDAPKeQPCSLbuXp",
+"recOcx4MNsVijGCIt",
+"rec9ilyjyGtlQbPzx"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recUA9Fc2yoNk8c5d",
+"recIRlDcRDv2MBfxW",
+"recRuqBdtrgeag4gT"
+],
+"sortKey": 46.440150009999996
+}
+},
+{
+"id": "recinOtqH81aspLoO",
+"fields": {
+"title": "Timothy Joins Paul and Silas",
+"eventID": 349,
+"startDate": "0047-05-01",
+"duration": "1M",
+"verses": [
+"recHGYuzG7lj7iUNf",
+"reczjwb0YGM1qb5Jl",
+"recOjNT2kFaOGvGq5",
+"recFSBoFCF62SCc0H",
+"reca7KeR6tk4WouHT"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recIRlDcRDv2MBfxW"
+],
+"locations": [
+"recbm5ZBUjTQ5uAGT",
+"recMQPFxBneofA9nV"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016001
+}
+},
+{
+"id": "recayBHkzCbMe6dnD",
+"fields": {
+"title": "Mission to Phrygia, Galatia and Asia",
+"eventID": 350,
+"startDate": "0047-06-01",
+"duration": "1M",
+"verses": [
+"recxipFQsVXMzs9XY",
+"rec4GHUzFBRAzbrx0",
+"recHDvgAdezwabOcq"
+],
+"participants": [
+"recIRlDcRDv2MBfxW",
+"recgkzNX07a7kGFYL",
+"reco82mzy0XTzaOgv"
+],
+"locations": [
+"recOEIhMwampGbSqk",
+"recZa3ykkleK0kwMp",
+"recpCMN0bRpzByjaR",
+"recuiNskL8Wft4eRh",
+"reco41jQa2HDPSWx2"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016006
+}
+},
+{
+"id": "recmIpAsHFs5pOzZ6",
+"fields": {
+"title": "Call to Macedonia",
+"eventID": 351,
+"startDate": "0047-07-01",
+"duration": "4M",
+"verses": [
+"recNumq0BWF9hPVxi",
+"recUMp3QBvzMtkF23",
+"rectiwpMc7K32tewq",
+"recfMBBBVjF0Z7NcK"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recIRlDcRDv2MBfxW"
+],
+"locations": [
+"recv6STuRUsKfnjFn",
+"rec8zPv0ewysxQo9l",
+"recIbOYJZX6WTiTYy",
+"recOEIhMwampGbSqk",
+"recly2TmP9CBHh8OQ"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016009
+}
+},
+{
+"id": "reczE4p2AzSrs4ppP",
+"fields": {
+"title": "Lydia's Conversion",
+"eventID": 352,
+"startDate": "0047",
+"duration": "1D",
+"verses": [
+"recQpJZSuVZouLzSY",
+"recJKw5k2NXIIBbgh",
+"recdYThyr2aTNLSmW"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recIRlDcRDv2MBfxW"
+],
+"locations": [
+"recv6STuRUsKfnjFn"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016013
+}
+},
+{
+"id": "rec1Olk9cxeWoT5Jl",
+"fields": {
+"title": "Paul casts demon out of soothsayer",
+"eventID": 353,
+"startDate": "0047",
+"duration": "1D",
+"verses": [
+"rec76u03cYfNZQp6j",
+"reciGWmhOd3daziAa",
+"recVHYHtSkvKZFn2D"
+],
+"participants": [
+"recgkzNX07a7kGFYL",
+"recIRlDcRDv2MBfxW"
+],
+"locations": [
+"recv6STuRUsKfnjFn"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016016
+}
+},
+{
+"id": "recVY5whVRxmh37rH",
+"fields": {
+"title": "Paul and Silas imprisoned",
+"eventID": 354,
+"startDate": "0047",
+"duration": "1D",
+"verses": [
+"recaT43BVnhnnOpzK",
+"recgpV0OcmDAaevK6",
+"recsqpgBlQhKmHOBz",
+"recYOg2IgYji1qlZ8",
+"reccHDylx4Yc97qoG",
+"rechPPJ8WXsVx77ZL",
+"recslz2ih5xeWvusn",
+"recfIu3AhgPwaoOQX",
+"recaFJRnD8ouKJ3jI",
+"reciIzerpDB6FACuo",
+"rec8b1fD1EyVAUSrk",
+"recGyMemZkX8tb0jP",
+"recLJbSkJGN9KLpWJ",
+"recfyGHrpkm2IwTgC",
+"recqhqzuB58nDxByE",
+"reclkJNISdKCuhhty"
+],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recv6STuRUsKfnjFn"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016019
+}
+},
+{
+"id": "recX4DzqXgIe0R2T4",
+"fields": {
+"title": "Philippian jailer converted",
+"eventID": 355,
+"startDate": "0047",
+"duration": "1D",
+"verses": [
+"recslz2ih5xeWvusn",
+"recfIu3AhgPwaoOQX",
+"recaFJRnD8ouKJ3jI",
+"reciIzerpDB6FACuo",
+"rec8b1fD1EyVAUSrk",
+"recGyMemZkX8tb0jP",
+"recLJbSkJGN9KLpWJ",
+"recfyGHrpkm2IwTgC",
+"recqhqzuB58nDxByE",
+"reclkJNISdKCuhhty"
+],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recv6STuRUsKfnjFn"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016025
+}
+},
+{
+"id": "rec611BDzVM1WOUa5",
+"fields": {
+"title": "Paul and Silas released",
+"eventID": 356,
+"startDate": "0047",
+"duration": "1D",
+"verses": [
+"recmmnCW3AibnR2s8",
+"recFoyRMLywUKRiwi",
+"recIUZntImylOthW6",
+"recDAPKeQPCSLbuXp",
+"recOcx4MNsVijGCIt",
+"rec9ilyjyGtlQbPzx"
+],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recv6STuRUsKfnjFn"
+],
+"partOf": [
+"reciR4wcxOAcLxak0"
+],
+"sortKey": 47.44016035
+}
+},
+{
+"id": "rec2buqN0Q38Yuqme",
+"fields": {
+"title": "Mission to Ephesus/1 Cor Written",
+"eventID": 364,
+"startDate": "0053-09-01",
+"duration": "2.5Y",
+"verses": [],
+"participants": [
+"recIRlDcRDv2MBfxW",
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recpCMN0bRpzByjaR",
+"recBYO9ocr5Gssb47"
+],
+"partOf": [
+"rec4bAiAcAOo9mPwO"
+],
+"sortKey": 53.44019001
+}
+},
+{
+"id": "recGXoNtdiKu28Wff",
+"fields": {
+"title": "Mission to Macedonia and Greece",
+"eventID": 366,
+"startDate": "0054-06-01",
+"duration": "1Y",
+"verses": [],
+"participants": [
+"recIRlDcRDv2MBfxW",
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recv6STuRUsKfnjFn",
+"recOEIhMwampGbSqk",
+"recpmPd6JhbqhqA0Q",
+"recly2TmP9CBHh8OQ"
+],
+"partOf": [
+"rec4bAiAcAOo9mPwO"
+],
+"sortKey": 54.44020006
+}
+},
+{
+"id": "recODnfv69EyvRMvA",
+"fields": {
+"title": "Paul sent to Felix",
+"eventID": 376,
+"startDate": "0056",
+"duration": "2Y",
+"verses": [],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recHrXj4CZl6AH9TQ",
+"recKrSp5YmwkgRKv0"
+],
+"partOf": [
+"rec4bAiAcAOo9mPwO"
+],
+"sortKey": 56.44023023
+}
+},
+{
+"id": "recAIElabptRPkpxz",
+"fields": {
+"title": "Paul's Journey to Rome",
+"eventID": 381,
+"startDate": "0056",
+"duration": "4Y",
+"verses": [],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recPxaops7Ly4tP4B",
+"recb5itcp169E9Vsj",
+"rec9KPrYOwTjrP0jA",
+"rec6yittVQwxJlpye",
+"recP4vOUr0U8xrio6",
+"rec87ltw24GIvuFnT",
+"recBH7NuHKP1aJEqF",
+"rectQcNZqgNSFBmfm",
+"recdFgkZ8GAyZxHL3",
+"rec958YxYsJUBHZJw",
+"reczIMmvXFugsrx16",
+"receEjvf5hXhkgVuZ",
+"recxiSg5QZWkj9Hy3",
+"recpCMN0bRpzByjaR",
+"recdx9jGjxLSDKDOw",
+"rec17BV2zJmVUdbIV",
+"recDDkVF36ecPUge4",
+"recFrC0435yiaHYOu",
+"rec6H5AYVxAT8ixmx",
+"recnaZntafDFrVRTN",
+"recHGqci8tWKDU549",
+"recOq0zSXdflaLQcJ",
+"recTvK2Bl2yXXda6Z",
+"recxF6Nx69b2BrqS7",
+"rechxoZ6BVvibQbVa"
+],
+"sortKey": 56.44027001
+}
+},
+{
+"id": "recuZhS7z4CatBOO0",
+"fields": {
+"title": "Paul arrives at Rome",
+"eventID": 384,
+"startDate": "0057",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"rechxoZ6BVvibQbVa",
+"recL30tpeUpd8vHsg",
+"recDDkVF36ecPUge4",
+"recxF6Nx69b2BrqS7",
+"recTvK2Bl2yXXda6Z",
+"recOq0zSXdflaLQcJ"
+],
+"partOf": [
+"rec4bAiAcAOo9mPwO"
+],
+"sortKey": 57.44028011
+}
+},
+{
+"id": "recGrIgOxWnxVl8h0",
+"fields": {
+"title": "Paul's First Roman imprisonment",
+"eventID": 385,
+"startDate": "0057",
+"duration": "3Y",
+"verses": [],
+"participants": [
+"recgkzNX07a7kGFYL"
+],
+"locations": [
+"recDDkVF36ecPUge4"
+],
+"partOf": [
+"rec4bAiAcAOo9mPwO"
+],
+"sortKey": 57.44028017
+}
+},
+{
+"id": "recbbehq3RkfnSmCE",
+"fields": {
+"title": "The Transfiguration",
+"eventID": 406,
+"startDate": "29",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi",
+"recjNRR60PAuFtjha"
+],
+"locations": [
+"rec1ET3TBR0oBaWJu"
+],
+"sortKey": 29.40017001
+}
+},
+{
+"id": "recBsshyiGaHc6bgC",
+"fields": {
+"title": "Triumphal Entry",
+"eventID": 444,
+"startDate": "0030-03-31",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"recmXmhZt51doQu7o"
+],
+"sortKey": 30.40021001
+}
+},
+{
+"id": "recehyRQPiIuEscz4",
+"fields": {
+"title": "The Last Supper",
+"eventID": 452,
+"startDate": "0030-04-04",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"recmXmhZt51doQu7o"
+],
+"sortKey": 30.40026017
+}
+},
+{
+"id": "rechX4p94qqiHLqLx",
+"fields": {
+"title": "Crucifixion and Burial",
+"eventID": 459,
+"startDate": "0030-04-04",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recYlTJouLztJii9o"
+],
+"partOf": [
+"recmXmhZt51doQu7o"
+],
+"sortKey": 30.43019018
+}
+},
+{
+"id": "recwQXXtK8ZbnYuIJ",
+"fields": {
+"title": "Resurrection and Ascension",
+"eventID": 460,
+"startDate": "0030-04-07",
+"duration": "1D",
+"verses": [],
+"participants": [
+"recgkFqZovgbr3pAi"
+],
+"locations": [
+"recL1WV82pXaRBQ59",
+"rec5wqkJ6JXv03dvF",
+"recRe6uBpPMDP6u82"
+],
+"partOf": [
+"recmXmhZt51doQu7o"
+],
+"sortKey": 30.40028001
+}
+},
+{
+"id": "recwYYlZM2GhIvGOM",
+"fields": {
+"title": "Babylonian Captivity",
+"eventID": 461,
+"startDate": "-605",
+"duration": "70Y",
+"verses": [],
+"notes": "70 years of servitude to Babylon (Jer 25:11, 29:10), counted by Jones/Ussher from the first deportation in Jehoiakim's 3rd year (606 BC) to Cyrus's decree (536 BC).\n",
+"sortKey": -604.75974989,
+"participants": []
+}
+},
+{
+"id": "recWgGipPU3xrdLTO",
+"fields": {
+"title": "Fall of Jerusalem",
+"eventID": 474,
+"startDate": "-585",
+"duration": "1M",
+"verses": [],
+"participants": [],
+"locations": [
+"recL1WV82pXaRBQ59",
+"recwejjn5PDlbkVgH"
+],
+"partOf": [
+"rec5W0YtPdi4yrvaY"
+],
+"sortKey": -584.87974997
+}
+},
+{
+"id": "recCbUT2ysQKNMMfh",
+"fields": {
+"title": "Return from Exile",
+"eventID": 479,
+"startDate": "-535",
+"duration": "96Y",
+"verses": [],
+"notes": "From Cyrus's decree and the first return (536 BC) to the close of the Old Testament record (Nehemiah's second term, Malachi).\n",
+"sortKey": -534.84998999,
+"participants": []
+}
+},
+{
+"id": "recB2WT4IyydTwdjj",
+"fields": {
+"title": "Cyrus decrees the rebuilding of the Temple",
+"eventID": 480,
+"startDate": "-535",
+"duration": "1D",
+"verses": [],
+"participants": [
+"reccZB8SVU5bEMcgo"
+],
+"locations": [
+"recpqKANUDcRgN4HU"
+],
+"partOf": [
+"recCbUT2ysQKNMMfh"
+],
+"sortKey": -534.84998999
+}
+},
+{
+"id": "recAG96UJgzuHufga",
+"fields": {
+"title": "Second Temple dedicated",
+"eventID": 487,
+"startDate": "-515",
+"duration": "1M",
+"verses": [],
+"participants": [],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"recR22ucCsXxl7LSe"
+],
+"sortKey": -514.84993987
+}
+},
+{
+"id": "recMhCrV1knK4DYto",
+"fields": {
+"title": "Ezra leads exiles to Jerusalem",
+"eventID": 494,
+"startDate": "-466",
+"duration": "4M",
+"verses": [],
+"participants": [],
+"locations": [
+"recpqKANUDcRgN4HU",
+"recgFPXlIpiBLSGVM",
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"recCbUT2ysQKNMMfh"
+],
+"sortKey": -465.84992999
+}
+},
+{
+"id": "reccpBvYOakeJEiVy",
+"fields": {
+"title": "Nehemiah rebuilds the wall of Jerusalem",
+"eventID": 499,
+"startDate": "-453",
+"duration": "52D",
+"verses": [],
+"participants": [],
+"locations": [
+"recL1WV82pXaRBQ59"
+],
+"partOf": [
+"recCbUT2ysQKNMMfh"
+],
+"sortKey": -452.83996999
+}
+}
+]

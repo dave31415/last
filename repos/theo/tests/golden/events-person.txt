@@ -1,0 +1,14 @@
+$ st events Moses
+exit status: 0
+Events for Moses:
+
+- `exodus-from-egypt` Exodus from Egypt — c. 1491 BC (disputed: 1491 BC, Ussher and Jones; c. 1446 BC, early date; c. 1260 BC, late date)
+- `wilderness-wanderings` Wilderness Wanderings — c. 1491–1451 BC
+- `ten-commandments-given` Ten Commandments Given — c. 1491 BC
+- `the-transfiguration` The Transfiguration — AD 29
+
+Periods: `israel-in-egypt` Israel in Egypt (c. 1706–1491 BC); `wilderness` The wilderness (1491–1451 BC); `life-of-christ` The life of Christ (4 BC – AD 30)
+
+Theographic's biblical dates follow one chronology, Ussher's as revised by Floyd Nolen Jones (creation in 4004 BC, the Exodus in 1491 BC, Solomon's death in 975 BC); others date many events differently, and the disputed ones show each proposal.
+
+Events: Theographic Bible Metadata (CC BY-SA 4.0)

@@ -1,0 +1,4 @@
+$ st near hc.ld1.q1
+exit status: 0
+- parent: `hc.ld1` Lord’s Day 1
+- next: `hc.ld1.q2` Q. 2. How many things are necessary for thee to know, that thou, enjoying this comfort, mayest live and die happily? (65w)

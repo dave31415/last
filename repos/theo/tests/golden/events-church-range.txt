@@ -1,0 +1,35 @@
+$ st events 1500..1650 --kind church
+exit status: 0
+Events for 1500–1650:
+
+- `ninety-five-theses` Luther's Ninety-five Theses — 1517
+- `diet-of-worms` Luther at the Diet of Worms — 1521
+- `zurich-reformation` Zwingli's Sixty-seven Conclusions — 1523
+- `first-anabaptists` The first Anabaptists — 1525
+- `marburg-colloquy` Marburg Colloquy — 1529
+- `augsburg-confession` Augsburg Confession — 1530
+- `death-of-zwingli` Zwingli killed at Cappel — 1531
+- `act-of-supremacy` Henry VIII's Act of Supremacy — 1534
+- `calvins-institutes` Calvin's Institutes first published — 1536
+- `calvin-returns-to-geneva` Calvin's ministry in Geneva — 1541–1564
+- `council-of-trent` Council of Trent — 1545–1563
+- `execution-of-servetus` Servetus executed at Geneva — 1553
+- `scots-confession` Scots Confession — 1560
+- `belgic-confession` Belgic Confession — 1561
+- `heidelberg-catechism` Heidelberg Catechism — 1563
+- `death-of-calvin` Death of Calvin — 1564
+- `second-helvetic-confession` Second Helvetic Confession — 1566
+- `thirty-nine-articles` Thirty-Nine Articles — 1571
+- `st-bartholomews-day` St Bartholomew's Day massacre — 1572
+- `formula-of-concord` Formula of Concord — 1577
+- `edict-of-nantes` Edict of Nantes — 1598
+- `king-james-bible` King James Bible — 1611
+- `synod-of-dort` Synod of Dort — 1618–1619
+- `westminster-assembly` Westminster Assembly — 1643–1653
+- `solemn-league-and-covenant` Solemn League and Covenant — 1643
+- `westminster-confession` Westminster Confession of Faith — 1646
+- `westminster-catechisms` Westminster Larger and Shorter Catechisms — 1647
+
+Periods: `middle-ages` The Middle Ages (590–1517); `reformation` The Reformation (1517–1648)
+
+Church history: Theo

@@ -1,0 +1,6 @@
+name = "Theo (top-level sketch)"
+max_children = 6
+max_ports = 8
+
+[reference]
+library = "The collection of Bibles, confessions, theology books, commentaries and sermons, with its search index. It is built beforehand by a separate program. Theo reads it and never changes it."

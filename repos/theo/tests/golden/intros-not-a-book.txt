@@ -1,0 +1,3 @@
+$ st intros Hezekiah
+exit status: 1
+Not a book of the Bible: 'Hezekiah'

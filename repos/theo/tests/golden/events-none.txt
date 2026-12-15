@@ -1,0 +1,3 @@
+$ st events Zaphod
+exit status: 0
+No events found for Zaphod.

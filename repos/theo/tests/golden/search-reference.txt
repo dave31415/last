@@ -1,0 +1,14 @@
+$ st search Rom 8:28 -c all
+exit status: 0
+- `calvin_romans.ch8.x9.v28` (Passage, 120w) — Calvin on Romans 8:28
+  Chapter 8 › Romans 8:28-30 › Romans 8:28
+  > commentary on: Romans 8:28
+- `henry_nt.x4.ch8.v26-28` (Passage, 120w) — Henry on Romans 8:26–28, p. 363
+  Romans › Chapter VIII › Romans 8:26–28
+  > commentary on: Romans 8:26–28
+- `spurgeon_mtp.v3.s159` (Sermon, 288w) — Spurgeon, NPSP 3, No. 159, pdf p. 1
+  Vol. 3 › No. 159. The True Christian’s Blessedness (Romans 8:28)
+  > on this text: Romans 8:28
+- `calvin_romans.ch8.x9` (Section, 480w) — Calvin on Romans 8:28–30
+  Chapter 8 › Romans 8:28-30
+  > «Romans 8:28»-30 28. And we know that all things work together for good to them that love God, to them who are …

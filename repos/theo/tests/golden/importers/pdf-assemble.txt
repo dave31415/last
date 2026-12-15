@@ -1,0 +1,20 @@
+{
+ "texts": [
+  "\n<!-- p.41 -->\n\nWhat are the different forms of the Word of God?\nThe phrase \"the Word of God\" has several mean-\nings in the Bible. It is helpful to distin-\nguish them at the start of this study.1 The\nSon of God is sometimes called the Word.\nA short line.",
+  "\n<!-- p.41 -->\n\nSometimes the Bible refers to the Son of God as “the Word\nof God.”2 This usage is not common.\n",
+  "",
+  "\n<!-- p.42 -->\n\nGod's decrees are powerful words that cause things to hap-\npen. For example, \"Let there be light.\"\n\nGod also speaks to people directly.\n",
+  "\n<!-- p.43 -->\n\nChapter 2\nThe Canon\nWhat belongs in the Bible?\n"
+ ],
+ "missing": [
+  "C. A Heading That Is Not There"
+ ],
+ "finished": [
+  "<!-- p.41 -->\n\nWhat are the different forms of the Word of God?\n\nThe phrase \"the Word of God\" has several meanings in the Bible. It is helpful to distinguish them at the start of this study.1 The Son of God is sometimes called the Word.\n\nA short line.",
+  "<!-- p.41 -->\n\nSometimes the Bible refers to the Son of God as “the Word of God.”2 This usage is not common.",
+  "",
+  "<!-- p.42 -->\n\nGod's decrees are powerful words that cause things to happen. For example, \"Let there be light.\"\n\nGod also speaks to people directly.",
+  "<!-- p.43 -->\n\nChapter 2 The Canon What belongs in the Bible?"
+ ],
+ "with footnotes": "<!-- p.41 -->\n\nWhat are the different forms of the Word of God?\n\nThe phrase \"the Word of God\" has several meanings in the Bible. It is helpful to distinguish them at the start of this study.[^1] The Son of God is sometimes called the Word.\n\nA short line.\n\n<!-- p.41 -->\n\nSometimes the Bible refers to the Son of God as “the Word of God.”[^2] This usage is not common.\n\n[^1]: See also chapter 2. It continues on a second line.\n[^2]: John 1:1."
+}

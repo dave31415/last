@@ -1,0 +1,3 @@
+$ st search zzzzqqq
+exit status: 0
+No matches.

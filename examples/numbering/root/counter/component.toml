@@ -1,0 +1,14 @@
+purpose = "Gives out document numbers: 1, 2, 3 and so on, never the same one twice."
+role = "The one thing the two document makers share. Each asks it for a number and gets its own reply."
+leaf = true
+
+[ports]
+next = { dir = "provides", request = "NumberRequest", reply = "Number", many = true, about = "Gives the next unused number to whoever asks" }
+
+[[contract]]
+text = "No number is given out twice."
+test = "numbers_are_never_repeated"
+
+[[contract]]
+text = "Each reply goes back to the one who asked."
+test = "the_reply_names_its_caller"

@@ -1,0 +1,19 @@
+purpose = "Makes a document of one answer or of a whole conversation, for the reader to download or print: the questions as headings, the answers, and the sources and passages read listed once at the end. Links that only work inside Theo become plain text."
+role = "A helper beside the record. It remembers nothing; it asks the record for the conversation and lays it out."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "ExportRequest", reply = "Reply", about = "Make a document of one answer or a whole conversation" }
+turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires the record to give the questions and answers to lay out" }
+
+[[contract]]
+text = "An exported document carries no name or account."
+test = "export_is_anonymous"
+
+[[contract]]
+text = "A document holds only words the record gave, never words sent by a browser."
+test = "documents_come_only_from_the_record"
+
+[[contract]]
+text = "Each source and each passage read is listed once, however many answers used it."
+test = "sources_are_listed_once"

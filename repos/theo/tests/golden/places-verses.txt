@@ -1,0 +1,5 @@
+$ st places Acts 16:6-12
+exit status: 0
+- `philippi` Philippi (settlement) — certain (41.012, 24.285) · v. 16:12
+
+Places: OpenBible.info (CC BY 4.0)

@@ -1,0 +1,44 @@
+purpose = "Makes numbered, dated invoices and orders. One counter gives out the numbers, so no two documents share one."
+children = ["invoices", "orders", "counter"]
+
+[ports]
+make_invoice = { dir = "in", type = "Label", about = "Make an invoice with this name" }
+make_order = { dir = "in", type = "Label", about = "Make an order with this name" }
+documents = { dir = "out", type = "Document", about = "Each finished document" }
+clock = { dir = "requires", request = "TimeRequest", reply = "Time", many = true, about = "Requires the clock, which is outside, to say what time it is" }
+
+[bundles]
+making = { ports = ["make_invoice", "make_order"], about = "The two kinds of document that can be requested" }
+
+[[wires]]
+from = "self.make_invoice"
+to = "invoices.make"
+why = "Invoices makes invoices."
+[[wires]]
+from = "self.make_order"
+to = "orders.make"
+why = "Orders makes orders."
+[[wires]]
+from = "invoices.numbers"
+to = "counter.next"
+why = "Every invoice needs a number nobody else has."
+[[wires]]
+from = "orders.numbers"
+to = "counter.next"
+why = "Every order needs a number nobody else has, from the same sequence as invoices."
+[[wires]]
+from = "invoices.clock"
+to = "self.clock"
+why = "An invoice is dated, and the time comes from outside."
+[[wires]]
+from = "orders.clock"
+to = "self.clock"
+why = "An order is dated, and the time comes from outside."
+[[wires]]
+from = "invoices.made"
+to = "self.documents"
+why = "Finished invoices leave the system here."
+[[wires]]
+from = "orders.made"
+to = "self.documents"
+why = "Finished orders leave the system here."

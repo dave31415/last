@@ -1,0 +1,32 @@
+purpose = "Speaks to the AI agent and listens to it. It passes on each order, and turns what the agent reports into what a reader sees: a plain note for each lookup, the words of the answer as they come, and at the end the whole answer with its sources linked to the passages, the passages read, the time taken and the cost."
+role = "The only part that deals with the AI agent. Chats tells it what is wanted. What comes back it gives to delivery piece by piece, and whole, at the end, to be kept."
+leaf = true
+reads = ["library"]
+
+[ports]
+orders = { dir = "in", type = "AgentOrder", about = "What the agent should do: answer this question in this chat, stop, sleep, or forget a conversation" }
+agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent: here is a question, stop, sleep, forget a conversation" }
+agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: a lookup, some words of the answer, or that it has finished" }
+pieces = { dir = "out", type = "Piece", about = "One piece of an answer for the reader: some words, a note of a lookup, or the closing piece" }
+finished = { dir = "out", type = "FinishedAnswer", about = "Each answer when it ends, with its question, to be kept" }
+ended = { dir = "out", type = "AnswerEnded", about = "News that the answer in a chat has ended, how it ended and what it cost" }
+
+[[contract]]
+text = "Every answer ends with exactly one closing piece, whether it succeeded, failed or was stopped."
+test = "every_answer_ends_once"
+
+[[contract]]
+text = "Every answer that ends, however it ends, is handed on once to be kept."
+test = "finished_answers_are_handed_on_once"
+
+[[contract]]
+text = "Words the agent writes before a lookup are shown as a progress note and are not part of the answer."
+test = "progress_notes_are_not_the_answer"
+
+[[contract]]
+text = "Each source the answer names is linked to its passage, when the agent looked that passage up."
+test = "sources_are_linked"
+
+[[contract]]
+text = "An answer the reader stopped is marked as stopped, not as failed."
+test = "stopped_is_not_failed"

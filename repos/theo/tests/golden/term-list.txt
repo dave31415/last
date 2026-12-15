@@ -1,0 +1,8 @@
+$ st term
+exit status: 0
+
+## Theology
+Infralapsarianism (`infralapsarianism`), Justification (`justification`), Predestination (`predestination`), Supralapsarianism (`supralapsarianism`)
+
+## Bible
+Ephod (`ephod`), Urim and Thummim (`urim-and-thummim`)

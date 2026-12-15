@@ -1,0 +1,3 @@
+$ st cite spurgeon_mtp.v3.s159
+exit status: 0
+Spurgeon, NPSP 3, No. 159, pdf p. 1

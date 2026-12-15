@@ -1,0 +1,216 @@
+# Rules for building a system with pow
+
+These are the instructions for a coding agent. The checker (`python3 tool/pow.py check <system_dir>`) is the authority: work is finished when it prints `PASS`, and not before. If these rules and the checker disagree, the checker wins.
+
+## The model
+
+A system is a tree of components. A person reads it as a diagram and never reads the code, so everything they need must be in the manifests.
+
+- **A parent** is a directory containing only `component.toml` and one sub-directory per child. It has no code. It names its children and declares the wires between them.
+- **A leaf** is a small Rust crate with one pure function, `step`. All computation lives in leaves.
+- **A wire** carries typed messages. Wires are the only way components affect each other. A wire is either one-way, or request-reply: a request one way and its reply back.
+- **The shared crate** (`shared/`) holds message types and pure helper functions. Any leaf may use it.
+- **Effects** (database, network, clock, randomness, files) live outside the root. The system asks for them through the root's `out` ports and receives the answers on its `in` ports.
+
+## Directory layout
+
+```text
+<system>/
+  pow.toml                 name, budgets, extra workspace members
+  shared/src/lib.rs        shared types and pure functions       (you write)
+  root/component.toml      the top component                     (you write)
+  root/<child>/...         one directory per child, recursively  (you write)
+  acceptance/              ordinary Rust crate, end-to-end tests (you write)
+  generated/               runtime and viewer                    (never edit)
+  Cargo.toml               workspace                             (never edit)
+```
+
+In a leaf you write `component.toml`, `src/lib.rs` (plus other `src/*.rs` modules if needed) and `tests/contract.rs`. The checker writes `Cargo.toml` and `src/ports.rs` and overwrites them every run.
+
+## Manifests
+
+Parent:
+
+```toml
+purpose = "One or two plain sentences: what this does for its parent."
+children = ["coordinator", "inventory", "pricing"]
+
+[ports]
+place_order = { dir = "in",  type = "Order",   about = "A customer order to fulfil" }
+receipt     = { dir = "out", type = "Receipt" }
+
+[[wires]]
+from = "self.place_order"        # one of my in ports, or child.out_port
+to   = "coordinator.place_order" # a child's in port, or one of my out ports
+```
+
+Leaf:
+
+```toml
+purpose = "Keeps the count of each item in stock and sets stock aside for orders."
+leaf = true
+
+[ports]
+reserve  = { dir = "in",  type = "Order" }
+reserved = { dir = "out", type = "Reservation" }
+
+[[contract]]
+text = "A count never goes below zero."   # read by a person
+test = "never_negative"                    # a #[test] fn in tests/contract.rs
+```
+
+- Names are `lower_snake_case`. A child's directory name is the role its parent gives it; choose it from the parent's point of view.
+- `type` is the name of a type in `shared`. Omit it for a signal that carries no data.
+- A wire may only mention `self` and direct children. To reach deeper, the child must expose a port.
+- Every port must be wired, on both sides.
+
+### Request-reply ports
+
+Use a provided or required port for a request and its reply. It counts as one port and is drawn as one wire.
+
+```toml
+requests = { dir = "provides", request = "AccountRequest", reply = "Reply" }        # others send requests, I reply
+hasher   = { dir = "requires", request = "HasherRequest",  reply = "HasherAnswer" } # I send requests, I get the reply
+```
+
+- Write the wire from the requiring side to the providing side: from one of my own `provides` ports or a child's `requires` port, to a child's `provides` port or one of my own `requires` ports.
+- A request-reply port takes exactly one such wire on each side, so every reply returns to whoever sent the request.
+- In leaf code a request-reply port `p` appears as two variants. For `provides`: `In::P(request)` and `Out::PReply(reply)`. For `requires`: `Out::P(request)` and `In::PReply(reply)`.
+- A parent may split its own provided port between children: wire `self.p` to the child that receives the request and wire another child's out port to `self.p_reply`.
+- Put an id in the request and repeat it in the reply, because replies can arrive later and in any order.
+
+### Aim for a tree
+
+In every view, the parts and ports should form a tree when arrow direction is ignored: no loops. The viewer reports the loop count. Ways to get there:
+
+- Use request-reply ports, so that a request and its reply are one connection and parts do not share a reply port.
+- Give each piece of state to the one part that uses it, so nothing has to be announced to several parts.
+- When several parts need the same facts, have them all connect to the one part that owns those facts, and not to each other.
+
+## Leaf code
+
+```rust
+#![no_std]
+#![forbid(unsafe_code)]
+extern crate alloc;
+
+mod ports;
+pub use ports::{In, Out};
+
+#[derive(Default)]
+pub struct State { /* private fields */ }
+
+pub fn step(state: State, msg: In) -> (State, Vec<Out>) { /* ... */ }
+```
+
+- `In` and `Out` are generated from the manifest: one variant per port, in CamelCase.
+- `State::default()` is the starting state. Use `pub struct State;` when the leaf remembers nothing.
+- `step` must be a pure function of its two arguments. It should not panic; turn bad input into an `out` message.
+
+Not allowed in leaves or the shared crate: `unsafe`, `static` items, atomics, `std`, any `extern` other than `extern crate alloc;`, `include!`/`env!` macros, linker or `#[path]` attributes, extra crate-level attributes, build scripts, and dependencies other than `shared`.
+
+## Contracts
+
+- A leaf's contract is a list of clauses. Write each one so a non-programmer can read and judge it. State what is guaranteed, not how.
+- Each clause names a test in `tests/contract.rs` that exercises `step` directly. The test must really check the clause.
+- Prefer a few strong clauses to many weak ones.
+
+## Size budgets
+
+Aim for at most 6 children and 8 ports per component. The checker warns beyond that. If a component is over budget, split it or group related ports; do not raise the budget.
+
+## Working method
+
+1. Read the component's manifest and its parent's wires. That is the whole of your context for this component.
+2. If the job is too big for one leaf (roughly more than 150 lines), make it a parent: choose children, write their manifests, wire them.
+3. Otherwise implement `step` and the contract tests.
+4. Run the checker. Fix every error. Repeat until `PASS`.
+5. Stay inside the subtree you were given. If you need a port changed, change the manifest of the component that owns it and say so in your report.
+
+## Commands
+
+```text
+python3 tool/pow.py check <system_dir>   validate, generate, build, test, export the viewer
+python3 tool/pow.py view  <system_dir>   validate structure and export the viewer only
+python3 tool/selftest.py                 confirm the checker still rejects known cheats
+```
+
+The viewer is written to `<system_dir>/generated/view.html`.
+
+## Bundles, shared ports and reference data
+
+### Bundles
+
+When several ports on one border belong together, gather them under one name. The viewer draws a bundle as a single pill that the reader can expand. A bundle counts as one against the port budget.
+
+```toml
+[bundles]
+chat = { ports = ["chat_requests", "chat_events"], about = "The chats: requests going in, and each answer coming back" }
+```
+
+Use a bundle only when you can say what the ports have in common without listing them. A bundle changes how the border is drawn and nothing else: the ports inside it keep their own types and wires.
+
+### A port with several callers
+
+A provided port normally has one caller. To let several parts send requests to the same port, mark it `many = true`.
+
+```toml
+next = { dir = "provides", request = "NumberRequest", reply = "Number", many = true }
+```
+
+- In leaf code such a port carries a `Caller` with each request: `In::Next(who, request)`. Return it unchanged with the reply, `Out::NextReply(who, reply)`, and the reply goes to that caller only.
+- A parent's own port must also be `many` if several children wire to it, or if it passes requests on to a `many` port.
+- Several parts sharing one part this way is still a tree. Several parts sharing an outside service through one root port makes a loop in the view, so give each its own root port unless the sharing matters.
+
+### Reference data
+
+Fixed material that parts read and nothing changes is declared once in `pow.toml`, and each part that reads it says so. It is not a wire, because nothing can be passed through it.
+
+```toml
+# pow.toml
+[reference]
+library = "The books and their search index. Built beforehand; never changed here."
+
+# component.toml
+reads = ["library"]
+```
+
+In this version reference data is declared and shown in the viewer only. Leaf code has no way to read it yet.
+
+## Explanations for the reader
+
+The person reading the diagram does not read code. Everything they see when they hover or click comes from text you write, so the checker requires all of it. Write for someone who knows the product but not software: plain words, full sentences, no type names or jargon unless the glossary explains them.
+
+| Where | Field | What to write |
+|---|---|---|
+| Every component | `purpose` | What it is and does, on its own terms |
+| Every component except the root | `role` | What it does for the parts around it: its place in the parent's picture |
+| Every port | `about` | What crosses here and what it is for |
+| Every wire | `why` | Why these two are connected: what one needs from the other |
+| `glossary.toml`, `[types]` | one entry per message type | What this kind of message is, in plain words |
+| `glossary.toml`, `[terms]` | as needed | Any other word a reader may not know (for example "hash" or "token") |
+
+```toml
+[[wires]]
+from = "joining.new_account"
+to = "accounts.new_account"
+why = "Joining decides whether someone may come in, but only accounts can make an account."
+```
+
+When you change a wire or a port, update its explanation in the same change. An explanation that no longer matches the wiring is worse than none.
+
+## Terms
+
+These follow common usage where there is one.
+
+| Term here | Meaning | Also known as |
+|---|---|---|
+| Component | A node in the tree: a parent or a leaf | Composite and primitive component |
+| Port | A named, typed point where messages cross a component's boundary | Port (UML, SysML, AUTOSAR) |
+| Provided port | Others send requests; this component replies | Provided interface, export, server port, inbound port |
+| Required port | This component sends requests; someone else replies | Required interface, import, client port, outbound port |
+| In and out ports | One-way messages with no reply | Sender and receiver ports, events |
+| Wire | A connection between two ports, declared by the parent | Connector |
+| Contract | The testable clauses a leaf guarantees | Postconditions and invariants |
+| Shared crate | Types and pure functions any leaf may use | Shared kernel, common schema |
+| `step` | The pure function from state and one message to new state and messages | Transition function, reducer |

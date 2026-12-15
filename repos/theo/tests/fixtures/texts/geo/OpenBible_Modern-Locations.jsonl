@@ -1,0 +1,155 @@
+{"id": "mb94c78", "friendly_id": "Abu Ghosh", "lonlat": "35.107541,31.807420", "precision": {"description": "point in modern settlement", "meters": 250, "radius_geometry_id": "g723914", "type": "settlement"}}
+{"id": "m7539ea", "friendly_id": "Artas", "lonlat": "35.186111,31.689167", "precision": {"description": "point in modern settlement", "meters": 250, "radius_geometry_id": "gc7b17e", "type": "settlement"}}
+{"id": "md414e6", "friendly_id": "El Qubeibeh", "lonlat": "35.136850,31.839933", "precision": {"description": "point in modern settlement", "meters": 250, "radius_geometry_id": "gb79592", "type": "settlement"}}
+{"id": "m77574e", "friendly_id": "Emmaus Nicopolis", "lonlat": "34.989458,31.839300", "precision": {"description": "point in visible remains", "meters": 5, "type": "visible"}}
+{"id": "m66c5b8", "friendly_id": "Jerusalem", "lonlat": "35.234167,31.776667", "precision": {"description": "point in modern settlement", "meters": 250, "radius_geometry_id": "gd974ad", "type": "settlement"}}
+{"id": "mbc6d8b", "friendly_id": "Khirbet Khamasa", "lonlat": "35.108160,31.706390", "precision": {"description": "50 m", "meters": 50, "radius_geometry_id": "g5b7905", "type": "distance"}}
+{"id": "mec5201", "friendly_id": "Philippi", "lonlat": "24.284576,41.012072", "precision": {"description": "point in visible remains", "meters": 5, "type": "visible"}}
+{"id": "m639fec", "friendly_id": "Qalunya", "lonlat": "35.164190,31.792890", "precision": {"description": "point in recent settlement", "meters": 250, "radius_geometry_id": "g05b253", "type": "settlement"}}
+{"id": "mbe432b", "friendly_id": "Antioch on the Orontes", "lonlat": "36.171743,36.226691", "precision": {"description": "point in visible remains", "meters": 5, "type": "visible"}}
+{"id": "me751fb", "friendly_id": "Cyprus", "lonlat": "33.000000,35.000000", "precision": {"description": "point on island", "type": "region"}}
+{"id": "m6da23a", "friendly_id": "Ain el Qudeirat", "lonlat": "34.422222,30.648333", "precision": {"meters": 50}}
+{"id": "md8dd4a", "friendly_id": "Ain Hawarah", "lonlat": "32.942840,29.346040", "precision": {"meters": 100}}
+{"id": "mb69a90", "friendly_id": "Ain Shams", "lonlat": "31.307500,30.129444", "precision": {"meters": 5}}
+{"id": "mebe332", "friendly_id": "Al Bira", "lonlat": "35.214958,31.905142", "precision": {"meters": 250}}
+{"id": "m770e08", "friendly_id": "Al Mahamdiyah", "lonlat": "32.660000,31.044722", "precision": {"meters": 300}}
+{"id": "m3cf986", "friendly_id": "Al Manifa", "lonlat": "35.292500,28.340500", "precision": {"meters": 1000}}
+{"id": "m0c88eb", "friendly_id": "Al Qantarah", "lonlat": "32.316667,30.850000", "precision": {"meters": 250}}
+{"id": "m5e72ac", "friendly_id": "Antalya", "lonlat": "30.703614,36.881272", "precision": {"meters": 5}}
+{"id": "m93f901", "friendly_id": "Antioch in Pisidia", "lonlat": "31.189167,38.306111", "precision": {"meters": 5}}
+{"id": "m47cd69", "friendly_id": "Armenia", "lonlat": "44.950000,40.383333", "precision": {"meters": null}}
+{"id": "m15a08e", "friendly_id": "Ar Ruwaysat", "lonlat": "32.956667,30.493333", "precision": {"meters": 300}}
+{"id": "m713b74", "friendly_id": "Bab edh Dhra", "lonlat": "35.523005,31.248729", "precision": {"meters": 50}}
+{"id": "md561de", "friendly_id": "Babylon", "lonlat": "44.422222,32.543333", "precision": {"meters": 5}}
+{"id": "m857530", "friendly_id": "Ballah Lakes", "lonlat": "32.333333,30.716667", "precision": {"meters": null}}
+{"id": "me58522", "friendly_id": "Beitin", "lonlat": "35.241389,31.922778", "precision": {"meters": 250}}
+{"id": "m9b8daa", "friendly_id": "Bethlehem", "lonlat": "35.207639,31.704306", "precision": {"meters": 250}}
+{"id": "maaba23", "friendly_id": "between Maghfar and Lake Timsah", "lonlat": "32.266667,30.566667", "precision": {"meters": null}}
+{"id": "me8880b", "friendly_id": "Bir Mara", "lonlat": "32.700000,29.966670", "precision": {"meters": 1000}}
+{"id": "md254e8", "friendly_id": "Bitter Lakes", "lonlat": "32.377778,30.338333", "precision": {"meters": null}}
+{"id": "m26f59b", "friendly_id": "Burj Beitin", "lonlat": "35.245478,31.921866", "precision": {"meters": 5}}
+{"id": "m39393a", "friendly_id": "Canaan", "lonlat": "35.333333,32.766667", "precision": {"meters": null}}
+{"id": "mdcf59e", "friendly_id": "Church of the Holy Sepulchre", "lonlat": "35.229750,31.778444", "precision": {"meters": 10}}
+{"id": "m878978", "friendly_id": "Damascus", "lonlat": "36.306390,33.511112", "precision": {"meters": 10}}
+{"id": "mc53c05", "friendly_id": "Debbet er Ramleh", "lonlat": "33.536667,29.147778", "precision": {"meters": null}}
+{"id": "m2ed468", "friendly_id": "Ein Qedeis", "lonlat": "34.484081,30.583378", "precision": {"meters": 100}}
+{"id": "m488d9e", "friendly_id": "El Marka", "lonlat": "33.183333,28.883333", "precision": {"meters": null}}
+{"id": "m679b51", "friendly_id": "El Qaa", "lonlat": "33.622200,28.241680", "precision": {"meters": null}}
+{"id": "meb169c", "friendly_id": "El Tor", "lonlat": "33.622200,28.241680", "precision": {"meters": 250}}
+{"id": "m84025e", "friendly_id": "Ephesus", "lonlat": "27.340700,37.939125", "precision": {"meters": 5}}
+{"id": "m902bcf", "friendly_id": "Et Tell", "lonlat": "35.261111,31.916944", "precision": {"meters": 50}}
+{"id": "mf7135b", "friendly_id": "Fayid", "lonlat": "32.298611,30.326111", "precision": {"meters": 250}}
+{"id": "m4241cc", "friendly_id": "Forum Appii", "lonlat": "12.997500,41.466390", "precision": {"meters": 200}}
+{"id": "m9282d4", "friendly_id": "Gordon’s Calvary", "lonlat": "35.230147,31.783957", "precision": {"meters": 5}}
+{"id": "ma80c62", "friendly_id": "Gulf of Aqaba", "lonlat": "34.750000,28.750000", "precision": {"meters": null}}
+{"id": "mec75f5", "friendly_id": "Gulf of Suez", "lonlat": "33.000000,28.750000", "precision": {"meters": null}}
+{"id": "mb43cbb", "friendly_id": "Har ‘Arif", "lonlat": "34.733400,30.426500", "precision": {"meters": 1000}}
+{"id": "m0cc900", "friendly_id": "Har Karkom", "lonlat": "34.750000,30.283333", "precision": {"meters": 1000}}
+{"id": "mc9a69d", "friendly_id": "Harran", "lonlat": "39.032778,36.864444", "precision": {"meters": 5}}
+{"id": "mbd8b3e", "friendly_id": "Hit", "lonlat": "42.823141,33.643918", "precision": {"meters": 5}}
+{"id": "m4c3dce", "friendly_id": "Ismailia", "lonlat": "32.266667,30.583333", "precision": {"meters": 250}}
+{"id": "m1876bb", "friendly_id": "Izmir", "lonlat": "27.137778,38.418889", "precision": {"meters": 5}}
+{"id": "m4d1277", "friendly_id": "Jabal al Lawz", "lonlat": "35.305833,28.654167", "precision": {"meters": 1000}}
+{"id": "mad096a", "friendly_id": "Jabal al Magharah", "lonlat": "33.376667,30.702222", "precision": {"meters": 1000}}
+{"id": "mf34f22", "friendly_id": "Jabal al Murr", "lonlat": "32.701667,29.952222", "precision": {"meters": 1000}}
+{"id": "m6e08ca", "friendly_id": "Jabal Ataqah", "lonlat": "32.307500,29.996111", "precision": {"meters": 1000}}
+{"id": "mee86ac", "friendly_id": "Jabal Harb", "lonlat": "35.657200,27.960700", "precision": {"meters": 1000}}
+{"id": "m574018", "friendly_id": "Jabal Huwayti", "lonlat": "33.861389,28.621667", "precision": {"meters": 1000}}
+{"id": "md89371", "friendly_id": "Jabal Maryam", "lonlat": "32.304200,30.546700", "precision": {"meters": 300}}
+{"id": "m468f4d", "friendly_id": "Jebel Abu Hasa", "lonlat": "32.516670,30.183330", "precision": {"meters": 4000}}
+{"id": "m91f093", "friendly_id": "Jebel Halal", "lonlat": "34.028889,30.653056", "precision": {"meters": 1000}}
+{"id": "m0c2d62", "friendly_id": "Jebel Hashem el Tarif", "lonlat": "34.633411,29.669217", "precision": {"meters": 1000}}
+{"id": "me89f58", "friendly_id": "Jebel Katherina", "lonlat": "33.955278,28.510833", "precision": {"meters": 1000}}
+{"id": "mb374b4", "friendly_id": "Jebel Musa", "lonlat": "33.973333,28.539722", "precision": {"meters": 1000}}
+{"id": "mb78572", "friendly_id": "Jebel Serbal", "lonlat": "33.651667,28.646389", "precision": {"meters": 1000}}
+{"id": "m1bfeb1", "friendly_id": "Jebel Sin Bishar", "lonlat": "32.961000,29.671000", "precision": {"meters": 1000}}
+{"id": "m582106", "friendly_id": "Jebel Yeleq", "lonlat": "33.523056,30.351111", "precision": {"meters": 1000}}
+{"id": "me7edbd", "friendly_id": "Jordan River", "lonlat": "35.558333,31.761389", "precision": {"meters": 100}}
+{"id": "maeb1dc", "friendly_id": "Khirbet el Maqatir", "lonlat": "35.249600,31.914760", "precision": {"meters": 50}}
+{"id": "ma056cd", "friendly_id": "Khirbet Haiyan", "lonlat": "35.270379,31.905169", "precision": {"meters": 50}}
+{"id": "ma3d35b", "friendly_id": "Khirbet Ibn Baraq", "lonlat": "35.246400,31.912500", "precision": {"meters": 150}}
+{"id": "m3b3ebc", "friendly_id": "Khirbet Nisieh", "lonlat": "35.228619,31.897515", "precision": {"meters": 50}}
+{"id": "m771c29", "friendly_id": "Kibrit", "lonlat": "32.469510,30.225180", "precision": {"meters": 250}}
+{"id": "m5ff141", "friendly_id": "Konya", "lonlat": "32.492331,37.872202", "precision": {"meters": 10}}
+{"id": "md61725", "friendly_id": "Lake Bardawil", "lonlat": "33.162222,31.190556", "precision": {"meters": null}}
+{"id": "m0f0213", "friendly_id": "Lake Manzala", "lonlat": "32.018000,31.291000", "precision": {"meters": null}}
+{"id": "mf9ae18", "friendly_id": "Lake Timsah", "lonlat": "32.288889,30.577778", "precision": {"meters": null}}
+{"id": "m3f5026", "friendly_id": "marsh west of the Bitter Lakes", "lonlat": "32.125787,30.308779", "precision": {"meters": 10000}}
+{"id": "m95db54", "friendly_id": "Mesčin", "lonlat": "44.244982,33.823671", "precision": {"meters": 50}}
+{"id": "mc78c4d", "friendly_id": "Mount Hermon", "lonlat": "35.850000,33.400000", "precision": {"meters": 1000}}
+{"id": "me461ba", "friendly_id": "Mount of Olives", "lonlat": "35.245686,31.777946", "precision": {"meters": 300}}
+{"id": "m039ea4", "friendly_id": "New Paphos", "lonlat": "32.404167,34.755667", "precision": {"meters": 5}}
+{"id": "m56a09d", "friendly_id": "north of the Dead Sea", "lonlat": "35.595278,31.795000", "precision": {"meters": null}}
+{"id": "m9c42da", "friendly_id": "Numeira", "lonlat": "35.529368,31.129757", "precision": {"meters": 50}}
+{"id": "m67252f", "friendly_id": "Opis", "lonlat": "44.699100,33.181500", "precision": {"meters": 50}}
+{"id": "m734ef6", "friendly_id": "Pamphylia", "lonlat": "31.000000,37.000000", "precision": {"meters": null}}
+{"id": "m5c4548", "friendly_id": "Patmos", "lonlat": "26.541667,37.325000", "precision": {"meters": null}}
+{"id": "mfd46de", "friendly_id": "Pelusiac branch of the Nile", "lonlat": "32.546139,31.042512", "precision": {"meters": 100}}
+{"id": "me63472", "friendly_id": "Perga", "lonlat": "30.853686,36.960353", "precision": {"meters": 5}}
+{"id": "me3cdde", "friendly_id": "plain near Jabal Jinayfah", "lonlat": "32.469510,30.225180", "precision": {"meters": null}}
+{"id": "m45cb10", "friendly_id": "Pozzuoli", "lonlat": "14.120556,40.826111", "precision": {"meters": 5}}
+{"id": "me46ed1", "friendly_id": "Rableh", "lonlat": "36.572623,34.459547", "precision": {"meters": 50}}
+{"id": "m5e6c65", "friendly_id": "Ras es Safsafeh", "lonlat": "33.967222,28.555556", "precision": {"meters": 1000}}
+{"id": "m366576", "friendly_id": "Reggio Calabria", "lonlat": "15.644120,38.108800", "precision": {"meters": 250}}
+{"id": "mb083bc", "friendly_id": "Rome", "lonlat": "12.485200,41.892200", "precision": {"meters": 5}}
+{"id": "md31e56", "friendly_id": "Salamis", "lonlat": "33.901944,35.184944", "precision": {"meters": 5}}
+{"id": "me64af8", "friendly_id": "Samaria", "lonlat": "35.195000,32.276111", "precision": {"meters": 250}}
+{"id": "m0438ff", "friendly_id": "Sea of Galilee", "lonlat": "35.590033,32.818906", "precision": {"meters": null}}
+{"id": "m094b0c", "friendly_id": "Seleucia Pieria", "lonlat": "35.922000,36.124000", "precision": {"meters": 250}}
+{"id": "m3edbe2", "friendly_id": "south of the Lisan", "lonlat": "35.449223,31.208490", "precision": {"meters": null}}
+{"id": "mb2d6b9", "friendly_id": "Straight Street", "lonlat": "36.311389,33.509167", "precision": {"meters": null}}
+{"id": "m4f5a82", "friendly_id": "Syracuse", "lonlat": "15.293056,37.063889", "precision": {"meters": 250}}
+{"id": "me47bf4", "friendly_id": "T-211", "lonlat": "32.450000,30.907000", "precision": {"meters": 1000}}
+{"id": "m874804", "friendly_id": "Tall al Qulzum", "lonlat": "32.552904,29.974189", "precision": {"meters": 250}}
+{"id": "m37a078", "friendly_id": "Tall el Hammam", "lonlat": "35.673680,31.840180", "precision": {"meters": 50}}
+{"id": "m56a432", "friendly_id": "Tall Iktanu", "lonlat": "35.671878,31.819256", "precision": {"meters": 50}}
+{"id": "m11a95b", "friendly_id": "Tall Kafrayn", "lonlat": "35.652960,31.850550", "precision": {"meters": 50}}
+{"id": "m92a579", "friendly_id": "Taylor Golgotha", "lonlat": "35.230688,31.776629", "precision": {"meters": 20}}
+{"id": "m392188", "friendly_id": "Tel Beer Sheva", "lonlat": "34.840833,31.244722", "precision": {"meters": 5}}
+{"id": "mff5782", "friendly_id": "Tel Habuwa", "lonlat": "32.366900,30.935200", "precision": {"meters": 50}}
+{"id": "m83f9b8", "friendly_id": "Tell Abu Sefeh", "lonlat": "32.352252,30.861009", "precision": {"meters": 5}}
+{"id": "m657590", "friendly_id": "Tell Balatah", "lonlat": "35.281944,32.213611", "precision": {"meters": 250}}
+{"id": "mb2507f", "friendly_id": "Tell Defenneh", "lonlat": "32.171389,30.860556", "precision": {"meters": 50}}
+{"id": "m6da49d", "friendly_id": "Tell el Farama", "lonlat": "32.546139,31.042512", "precision": {"meters": 5}}
+{"id": "m22cdaa", "friendly_id": "Tell el Herr", "lonlat": "32.492860,30.964780", "precision": {"meters": 50}}
+{"id": "mf20d69", "friendly_id": "Tell el Maskhuta", "lonlat": "32.099000,30.552700", "precision": {"meters": 50}}
+{"id": "m297af3", "friendly_id": "Tell el Muqayyar", "lonlat": "46.104444,30.962222", "precision": {"meters": 5}}
+{"id": "m6badf8", "friendly_id": "Tell er Retaba", "lonlat": "31.963611,30.547500", "precision": {"meters": 50}}
+{"id": "m29c6b3", "friendly_id": "Tell Ishnayt", "lonlat": "44.289872,33.775182", "precision": {"meters": 400}}
+{"id": "ma6f6dc", "friendly_id": "Tel Lystra", "lonlat": "32.338400,37.601700", "precision": {"meters": 50}}
+{"id": "m86f941", "friendly_id": "Tel Rumeida", "lonlat": "35.102220,31.525087", "precision": {"meters": 50}}
+{"id": "me0e0b1", "friendly_id": "Tel Sharuhen", "lonlat": "34.482500,31.281944", "precision": {"meters": 50}}
+{"id": "m8996a4", "friendly_id": "Three Taverns", "lonlat": "12.873889,41.561944", "precision": {"meters": 5}}
+{"id": "m08a591", "friendly_id": "Urartu", "lonlat": "44.300381,39.702761", "precision": {"meters": null}}
+{"id": "mfcf75f", "friendly_id": "Uyun Musa", "lonlat": "32.658333,29.876944", "precision": {"meters": 100}}
+{"id": "me00c08", "friendly_id": "Wadi ar Raynah", "lonlat": "32.748056,29.866111", "precision": {"meters": 100}}
+{"id": "ma7c343", "friendly_id": "Wadi as Sakriyat", "lonlat": "32.872500,29.955833", "precision": {"meters": 100}}
+{"id": "m229fd6", "friendly_id": "Wadi el Sheikh", "lonlat": "33.681667,28.699444", "precision": {"meters": 100}}
+{"id": "m26cac6", "friendly_id": "Wadi Feiran", "lonlat": "33.611944,28.712500", "precision": {"meters": 100}}
+{"id": "md37ab1", "friendly_id": "Wadi Gharandal", "lonlat": "32.915833,29.254722", "precision": {"meters": 100}}
+{"id": "md06df2", "friendly_id": "Wadi Rufaiyil", "lonlat": "33.880278,28.623056", "precision": {"meters": 100}}
+{"id": "mc7c3c3", "friendly_id": "Wadi Sudr", "lonlat": "32.805870,29.636250", "precision": {"meters": 100}}
+{"id": "mbba0a8", "friendly_id": "Zahr al Qais", "lonlat": "33.067000,31.213730", "precision": {"meters": 300}}
+{"id": "m904265", "friendly_id": "Adriatic and Ionian Seas", "lonlat": "19.000000,38.000000", "precision": {"meters": null}}
+{"id": "m363196", "friendly_id": "Alexandria", "lonlat": "29.896500,31.182500", "precision": {"meters": 5}}
+{"id": "mf8cbc7", "friendly_id": "Alexandria Troas", "lonlat": "26.158611,39.751944", "precision": {"meters": 5}}
+{"id": "m3c5a04", "friendly_id": "Asia", "lonlat": "28.300000,38.400000", "precision": {"meters": null}}
+{"id": "md70ac9", "friendly_id": "Athens", "lonlat": "23.726738,37.971851", "precision": {"meters": 5}}
+{"id": "m11da12", "friendly_id": "Caesarea Maritima", "lonlat": "34.891667,32.500000", "precision": {"meters": 5}}
+{"id": "mf98a4e", "friendly_id": "Cape Sideros", "lonlat": "26.311550,35.316030", "precision": {"meters": null}}
+{"id": "m259892", "friendly_id": "Cnidus", "lonlat": "27.375000,36.685833", "precision": {"meters": 5}}
+{"id": "mf93341", "friendly_id": "Crete", "lonlat": "24.893333,35.309722", "precision": {"meters": null}}
+{"id": "m297f75", "friendly_id": "Finikas", "lonlat": "24.072222,35.200000", "precision": {"meters": 250}}
+{"id": "m9e1f27", "friendly_id": "Gavdos", "lonlat": "24.083333,34.833333", "precision": {"meters": null}}
+{"id": "m3f310c", "friendly_id": "Kaloi Limenes", "lonlat": "24.800306,34.929694", "precision": {"meters": 250}}
+{"id": "mb61e8a", "friendly_id": "Lasaea", "lonlat": "24.811111,34.940556", "precision": {"meters": 75}}
+{"id": "m53a930", "friendly_id": "Loutro", "lonlat": "24.078580,35.200010", "precision": {"meters": 250}}
+{"id": "m9f6e4f", "friendly_id": "Lycia", "lonlat": "29.900000,36.733333", "precision": {"meters": null}}
+{"id": "me5a5eb", "friendly_id": "Macedonia", "lonlat": "22.540000,41.600000", "precision": {"meters": null}}
+{"id": "m2672d3", "friendly_id": "Malta", "lonlat": "14.411732,35.933464", "precision": {"meters": 250}}
+{"id": "m189d38", "friendly_id": "Myra", "lonlat": "29.985278,36.259167", "precision": {"meters": 5}}
+{"id": "me0645b", "friendly_id": "Oren", "lonlat": "26.932716,39.500667", "precision": {"meters": 250}}
+{"id": "mfccaed", "friendly_id": "Sandikli archaeological site in Sidon", "lonlat": "35.371944,33.560985", "precision": {"meters": 250}}
+{"id": "m0c0286", "friendly_id": "Sidra", "lonlat": "18.000000,31.500000", "precision": {"meters": null}}
+{"id": "mc9df1a", "friendly_id": "Tarsus", "lonlat": "34.892056,36.913028", "precision": {"meters": 250}}
+{"id": "m97d53f", "friendly_id": "Tell Ras el Ain", "lonlat": "34.930417,32.105000", "precision": {"meters": 50}}

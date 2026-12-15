@@ -1,0 +1,31 @@
+# Plain-language explanations shown in the viewer.
+# [types]: every kind of message that travels on a wire. The checker requires an entry for each.
+# [terms]: other words a reader may not know.
+
+[types]
+AccountRequest = "A request about one account or all of them: make one, check a username and password, set a new password, disable, approve, set a daily limit, or list them."
+SessionRequest = "A request about being signed in: sign this person in, say whose this token is, or sign this device out."
+JoinRequest = "A request about getting in: make an invitation, check a code, accept an invitation, sign up, or read or change the sign-up question."
+PreferenceRequest = "A request to read or save one person's answer settings."
+SiteRequest = "A request to read or change one of the owner's general settings or limits."
+UsageRequest = "A request about question allowances: count a question, say what a reader has left, change the question limits, or list people for the admin page."
+LogRequest = "A request to record a sign-up or sign-in problem, or to list recent ones."
+Reply = "The reply to any request from outside. It carries the same number as the request, so the two can be matched, and either the result or the reason it was refused."
+HasherRequest = "A password to be hashed, or a password and a stored hash to be compared."
+HasherAnswer = "The hasher's reply: the new hash, or whether the password matched."
+NewAccount = "The details of an account that joining wants made: username, name, password, and whether the person starts approved."
+AccountResult = "Whether the requested account was made, and if not, why (for example the username is taken or the password is too weak)."
+Seen = "A note that a signed-in person was just active, with the time."
+AccountEvent = "An announcement that an account was made or changed: who it is, their role and status, their own daily limit, when they were approved and last active, and whether their password just changed."
+
+[terms]
+hash = "A scrambled form of a password or code. The original cannot be worked out from it, but the same input always gives the same hash, so a password can be checked without ever being stored."
+hasher = "The thing outside the system that turns a password into a hash, or checks a password against a hash. It is deliberately slow, to make guessing passwords expensive, so it is kept outside."
+token = "A long random string given to a browser when someone signs in. The browser sends it back with every visit to show who it is."
+owner = "The one person who runs this copy of Theo. The owner approves people, sets limits and has no limit of their own."
+trial = "The state of someone who signed up but has not been approved. They get a small fixed number of free questions."
+approved = "The state of someone the owner has let in fully. They get a number of questions every 24 hours."
+invitation = "A code the owner makes and gives to someone. Whoever uses it gets an approved account."
+"sign-up question" = "A question only people from the church would know the answer to. Answering it correctly lets a stranger make a trial account."
+"daily limit" = "How many questions a person may ask in 24 hours."
+outside = "Anything beyond the outermost frame: the web pages, the database, the clock and the password hasher. The system can reach them only through its ports."
