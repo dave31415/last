@@ -1,0 +1,24 @@
+purpose = "An introduction to each book of the Bible: author and date, first readers, structure, themes and key passages. Only the owner has one written, ahead of time, from the library's own introductions to the book. Every passage an introduction names is checked to be a real passage of that book. Readers only read them."
+role = "One of the four study aids, and the only one a reader's click never causes to be written."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "IntroductionRequest", reply = "Reply", about = "Read the introduction to a book; and (the owner) have one written, withdraw one, or list them with their problems" }
+writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have an introduction written" }
+
+[[contract]]
+text = "Only the owner can have an introduction written."
+test = "only_the_owner_writes"
+
+[[contract]]
+text = "An introduction that names a passage not in the book is written again once. If it still does, it is kept with its problems listed for the owner."
+test = "bad_passages_are_retried_once"
+
+[[contract]]
+text = "An introduction is written only from works every reader may see."
+test = "only_from_works_everyone_sees"
+
+[[contract]]
+text = "A withdrawn introduction is shown to no reader."
+test = "withdrawn_is_hidden"

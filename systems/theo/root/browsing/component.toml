@@ -1,11 +1,29 @@
-purpose = "Looking around the library without the AI: the works on each shelf, a passage for the side panel, a chapter of the Bible, what the library has on a passage, and search by meaning or exact words. It keeps recent searches."
+purpose = "Looking around the library without the AI: the works on each shelf, a passage for the side panel, a chapter of the Bible, what the library has on a passage, the people, places and events the Bible names, and search by meaning or exact words."
 role = "Stands alone. It reads the library and answers; nothing else here depends on it and it depends on nothing here."
-leaf = true
-reads = ["library"]
+children = ["works", "bible", "names", "search"]
 
 [ports]
-requests = { dir = "provides", request = "BrowseRequest", reply = "Reply", about = "The shelves, a passage, a Bible chapter, what is written on a passage, a search" }
+works_requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves and the works on them, the outline of a work, a passage of a work, and the glossary of terms" }
+bible_requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, the list of its books, and what the commentaries and sermons have on a passage" }
+names_requests = { dir = "provides", request = "NamesRequest", reply = "Reply", about = "The people, places and events the Bible names: one of them in full, a family, the places for a map, the events for a timeline" }
+search_requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library by meaning or by exact words; and (the owner) see how many searches each reader has made" }
 
-[[contract]]
-text = "The text of a work still in copyright is shown only to the owner."
-test = "copyright_text_is_for_the_owner_only"
+[[wires]]
+from = "self.works_requests"
+to = "works.requests"
+why = "Works answers everything about the books on the shelves."
+
+[[wires]]
+from = "self.bible_requests"
+to = "bible.requests"
+why = "Bible answers everything about the text of Scripture and what is written on it."
+
+[[wires]]
+from = "self.names_requests"
+to = "names.requests"
+why = "Names answers everything about people, places and events."
+
+[[wires]]
+from = "self.search_requests"
+to = "search.requests"
+why = "Search is the part that finds passages."

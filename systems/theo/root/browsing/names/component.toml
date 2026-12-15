@@ -1,0 +1,15 @@
+purpose = "The people, places and events the Bible names: who someone was and their family, where a place is thought to be, when an event happened and where scholars differ, each with the verses that name it and its dictionary entries. It supplies the maps, family trees and timelines drawn in answers. It remembers nothing."
+role = "One of four ways to look around the library. The four share nothing but the library itself."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "NamesRequest", reply = "Reply", about = "One person, place or event in full, a family, the places for a map, the events for a timeline, or a search by name" }
+
+[[contract]]
+text = "Dictionary entries and proposals are shown only from works the reader may see."
+test = "entries_are_what_the_reader_may_see"
+
+[[contract]]
+text = "Something asked for by a name that is not a person, place or event is left out, not guessed at."
+test = "unknown_names_are_left_out"

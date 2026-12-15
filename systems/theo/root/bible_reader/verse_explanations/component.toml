@@ -1,0 +1,24 @@
+purpose = "Quick explanations of verses a reader has chosen: a few plain paragraphs on what they say and mean, or an answer to the reader's short question about them, written from the commentaries on exactly those verses. An explanation asked without a question is kept and given to the next reader with the same answer settings. It keeps the limit on how many new explanations a reader may have in a day."
+role = "One of the four study aids. It is the quick, cheap alternative to asking a full question in a chat."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them; and (the owner) set the daily limit" }
+writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have a new explanation written" }
+
+[[contract]]
+text = "An explanation asked without a question is kept, and given again to any reader with the same answer settings."
+test = "plain_explanations_are_reused"
+
+[[contract]]
+text = "An answer to a reader's own question is written fresh and is not kept."
+test = "questions_are_not_kept"
+
+[[contract]]
+text = "A reader is refused a new explanation once they reach the day's limit. Kept ones are still given."
+test = "daily_limit_is_enforced"
+
+[[contract]]
+text = "A reference that is not a real passage is refused without asking the model."
+test = "bad_references_are_refused"

@@ -1,0 +1,15 @@
+purpose = "The text of Scripture for the Bible reader: a chapter in the reader's chosen Bible, the books and their chapters, a reference read forgivingly however it is typed, and what the commentaries and sermons in the library have on a passage. It remembers nothing."
+role = "One of four ways to look around the library. The four share nothing but the library itself."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, the list of its books, and what the commentaries and sermons have on a passage" }
+
+[[contract]]
+text = "A reference is understood however it is spaced or abbreviated, and one that names no real passage is refused."
+test = "references_are_read_forgivingly"
+
+[[contract]]
+text = "What is listed on a passage comes only from works the reader may see, the most specific first within each work."
+test = "commentary_is_what_the_reader_may_see"

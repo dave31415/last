@@ -1,17 +1,64 @@
-purpose = "The study aids in the Bible reader: finding a passage from a description, plain summaries of the commentaries on a chapter, quick explanations of chosen verses, and introductions to each book. Each is written once by a small AI model from the library's own texts, then kept and reused. It keeps its own daily limits."
+purpose = "The study aids in the Bible reader: finding a passage from a description, plain summaries of the commentaries on a chapter, quick explanations of chosen verses, and introductions to each book. Each is written by a small AI model from the library's own texts, and most are kept and reused. It keeps its own daily limits."
 role = "A separate feature beside the chats. It tells readers what each study aid cost, and otherwise depends on nothing else here."
-leaf = true
-reads = ["library"]
+children = ["chapter_summaries", "verse_explanations", "book_introductions", "passage_finder", "writing"]
 
 [ports]
-requests = { dir = "provides", request = "StudyRequest", reply = "Reply", about = "Find a passage from a description, summarize the commentaries on a chapter, explain a verse, introduce a book" }
+summary_requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of the commentaries on a chapter; and (the owner) withdraw one or have it written again" }
+explanation_requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them" }
+introduction_requests = { dir = "provides", request = "IntroductionRequest", reply = "Reply", about = "Read the introduction to a book; and (the owner) have one written, withdraw one, or list them" }
+finder_requests = { dir = "provides", request = "FindPassageRequest", reply = "Reply", about = "Find the passage a reader describes in their own words" }
 writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model to write the study aid from passages of the library" }
 usage = { dir = "out", type = "UsageReport", about = "Reports each study aid written: for whom, and what it cost" }
 
-[[contract]]
-text = "A study aid already written is reused, not written again."
-test = "study_aids_are_reused"
+[bundles]
+paid_writing = { ports = ["writer", "usage"], about = "The paid work behind a study aid: the request to the small AI model, and the report of what it cost" }
 
-[[contract]]
-text = "A reader is refused once they reach the day's limit for that kind of study aid."
-test = "daily_limits_are_enforced"
+[[wires]]
+from = "self.summary_requests"
+to = "chapter_summaries.requests"
+why = "Chapter summaries keeps the summaries."
+
+[[wires]]
+from = "self.explanation_requests"
+to = "verse_explanations.requests"
+why = "Verse explanations keeps the explanations."
+
+[[wires]]
+from = "self.introduction_requests"
+to = "book_introductions.requests"
+why = "Book introductions keeps the introductions."
+
+[[wires]]
+from = "self.finder_requests"
+to = "passage_finder.requests"
+why = "The passage finder is the part that turns a description into a passage."
+
+[[wires]]
+from = "chapter_summaries.writing"
+to = "writing.pieces"
+why = "A summary that has not been written yet must be written by the small AI model, and writing is the only way to it."
+
+[[wires]]
+from = "verse_explanations.writing"
+to = "writing.pieces"
+why = "A new explanation must be written by the small AI model, and writing is the only way to it."
+
+[[wires]]
+from = "book_introductions.writing"
+to = "writing.pieces"
+why = "An introduction must be written by the small AI model, and writing is the only way to it."
+
+[[wires]]
+from = "passage_finder.writing"
+to = "writing.pieces"
+why = "The small AI model suggests which passage a description means, and writing is the only way to it."
+
+[[wires]]
+from = "writing.writer"
+to = "self.writer"
+why = "Writing is the only part that uses the small AI model."
+
+[[wires]]
+from = "writing.usage"
+to = "self.usage"
+why = "Writing sees every piece the model writes and what it cost, so it is the part that reports the cost."

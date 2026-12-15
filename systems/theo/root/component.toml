@@ -1,4 +1,4 @@
-purpose = "Theo's back end: a web service through which invited readers ask questions of a theological library, read the Bible with study aids, and browse the books. This is a design sketch with no code. Conversations is drawn one level down; the other three boxes are placeholders for designs still to be made (readers is built separately)."
+purpose = "Theo's back end: a web service through which invited readers ask questions of a theological library, read the Bible with study aids, and browse the books. This is a design sketch with no code. Conversations is drawn two levels down, and the Bible reader and browsing one level down. Readers is a placeholder here; it is built separately."
 children = ["readers", "conversations", "bible_reader", "browsing"]
 
 [ports]
@@ -14,8 +14,14 @@ link_requests = { dir = "provides", request = "LinkRequest", reply = "Reply", ab
 summary_requests = { dir = "provides", request = "SummaryRequest", reply = "Reply", about = "Shorten an answer into a brief summary" }
 feedback_requests = { dir = "provides", request = "FeedbackRequest", reply = "Reply", about = "Send a message or a note on an answer, see what you sent, and (the owner) review what everyone sent" }
 chat_events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece, for the browser to show" }
-study_requests = { dir = "provides", request = "StudyRequest", reply = "Reply", about = "The Bible reader's study aids: find a passage from a description, summarize the commentaries on a chapter, explain a verse, introduce a book" }
-browse_requests = { dir = "provides", request = "BrowseRequest", reply = "Reply", about = "Look around the library: the shelves, a passage, a Bible chapter, a search" }
+chapter_summary_requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of the commentaries on a chapter" }
+explanation_requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them" }
+introduction_requests = { dir = "provides", request = "IntroductionRequest", reply = "Reply", about = "Read the introduction to a book; and (the owner) have one written" }
+finder_requests = { dir = "provides", request = "FindPassageRequest", reply = "Reply", about = "Find the passage a reader describes in their own words" }
+works_requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves and the works on them, a passage of a work, and the glossary of terms" }
+bible_requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, and what the commentaries and sermons have on a passage" }
+names_requests = { dir = "provides", request = "NamesRequest", reply = "Reply", about = "The people, places and events the Bible names" }
+library_search_requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library by meaning or by exact words" }
 hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
 agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent that researches and writes each answer: start, here is a question, stop" }
 agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: what it looked up, the words of its answer, and when it has finished" }
@@ -25,6 +31,8 @@ writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult"
 [bundles]
 people = { ports = ["sign_in_requests", "people_requests"], about = "Everything about who the readers are and what they may do" }
 chat = { ports = ["chat_requests", "ask_requests", "missed_requests", "saved_requests", "search_requests", "export_requests", "link_requests", "summary_requests", "feedback_requests", "chat_events"], about = "Everything a browser does with the chats: asking, the saved conversations, public links, short versions and feedback going in, and each answer coming back piece by piece" }
+study = { ports = ["chapter_summary_requests", "explanation_requests", "introduction_requests", "finder_requests"], about = "The Bible reader's four study aids" }
+browse = { ports = ["works_requests", "bible_requests", "names_requests", "library_search_requests"], about = "Looking around the library without the AI" }
 agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
 
 [[wires]]
@@ -88,13 +96,43 @@ to = "self.chat_events"
 why = "The browser shows an answer while it is being written, so conversations passes each piece on as it comes."
 
 [[wires]]
-from = "self.study_requests"
-to = "bible_reader.requests"
+from = "self.chapter_summary_requests"
+to = "bible_reader.summary_requests"
 why = "The study aids belong to the Bible reader."
 
 [[wires]]
-from = "self.browse_requests"
-to = "browsing.requests"
+from = "self.explanation_requests"
+to = "bible_reader.explanation_requests"
+why = "The study aids belong to the Bible reader."
+
+[[wires]]
+from = "self.introduction_requests"
+to = "bible_reader.introduction_requests"
+why = "The study aids belong to the Bible reader."
+
+[[wires]]
+from = "self.finder_requests"
+to = "bible_reader.finder_requests"
+why = "The study aids belong to the Bible reader."
+
+[[wires]]
+from = "self.works_requests"
+to = "browsing.works_requests"
+why = "Browsing answers every request to look around the library."
+
+[[wires]]
+from = "self.bible_requests"
+to = "browsing.bible_requests"
+why = "Browsing answers every request to look around the library."
+
+[[wires]]
+from = "self.names_requests"
+to = "browsing.names_requests"
+why = "Browsing answers every request to look around the library."
+
+[[wires]]
+from = "self.library_search_requests"
+to = "browsing.search_requests"
 why = "Browsing answers every request to look around the library."
 
 [[wires]]

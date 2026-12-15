@@ -1,0 +1,28 @@
+purpose = "Plain summaries of what the commentaries say on a chapter of the Bible, like the notes in a study Bible. A summary is written the first time a reader asks for it, from the library's commentaries on that chapter, and then kept for everyone. The owner can withdraw a bad one or have it written again. It keeps the limit on how many new summaries a reader may ask for in a day."
+role = "One of the four study aids. It keeps what it has had written, so the same chapter is not paid for twice."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of a chapter; and (the owner) withdraw one, have it written again, or set the daily limit" }
+writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have a new summary written" }
+
+[[contract]]
+text = "A summary already written is given again, not written again."
+test = "summaries_are_reused"
+
+[[contract]]
+text = "Two readers who ask for the same chapter at the same moment share one writing."
+test = "one_writing_per_chapter"
+
+[[contract]]
+text = "A reader is refused a new summary once they reach the day's limit. Summaries already written are still given."
+test = "daily_limit_is_enforced"
+
+[[contract]]
+text = "A withdrawn summary is shown to no one. One the owner has had forgotten is written again for the next reader who asks."
+test = "withdrawn_and_forgotten"
+
+[[contract]]
+text = "A summary is written only from commentaries the asking reader may see."
+test = "only_from_what_the_reader_may_see"

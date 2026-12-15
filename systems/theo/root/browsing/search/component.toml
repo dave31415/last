@@ -1,0 +1,23 @@
+purpose = "The reader's own search of the library: by meaning for plain words, by exact words for a quoted phrase, and inside the reader's Bible by its words. Each result has a short excerpt with the matches marked. It uses the library's search index and no AI service. It counts each reader's searches, without their words, and limits how many may be made in a minute."
+role = "One of four ways to look around the library, and the only one that remembers anything: how many searches each reader has made."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library by meaning or by exact words; and (the owner) see how many searches each reader has made" }
+
+[[contract]]
+text = "A search finds nothing in works the reader may not see."
+test = "search_respects_hidden_works"
+
+[[contract]]
+text = "The words of a search are not kept, only that it was made."
+test = "search_words_are_not_kept"
+
+[[contract]]
+text = "A reader who has made too many searches in one minute is refused until the minute has passed."
+test = "searches_per_minute_are_limited"
+
+[[contract]]
+text = "A Bible reference typed on its own sends the reader to the passage and is not searched for."
+test = "a_reference_is_not_a_search"

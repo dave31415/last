@@ -64,7 +64,7 @@ Full rules are in `RULES.md`. The essentials:
 
   repos/theo/                        read-only snapshot of Theo (src, tests, docs)
 
-  systems/theo/                      top-level SKETCH of all of Theo: 4 placeholder boxes, no code
+  systems/theo/                      DESIGN of all of Theo: 20 leaf manifests under 6 parents, no code
   systems/readers/                   IMPLEMENTED: the accounts slice, 7 leaves in Rust
   systems/accounts/                  the earlier design-only version of readers (superseded; safe to delete)
 ```
@@ -144,7 +144,7 @@ Decisions made in this design, each open to David's correction:
 - `readers.study_usage` was renamed `writing_usage` and also takes the cost of short versions.
 - `answering` and `saved` are too big for one leaf each and need a further level. Done next (below).
 
-### `answering` and `saved` one level down (2026-12-14, design only, awaiting David's review)
+### `answering` and `saved` one level down (2026-12-14, design only; David reviewed it: "Looks fine")
 
 Both are now parents. Structure check passes; every view has 0 loops.
 
@@ -169,6 +169,26 @@ Decisions made, each open to David's correction:
 - `chats` passes the news that an answer ended on to `questions`. It adds only "the chat is now free", so it is close to a relay.
 - `record.turns` has three callers (`search`, `export`, and `public_links` outside) and can now give all of a reader's conversations at once, for search.
 - `search` gets every conversation of the reader in one message per search. Honest, but slow if taken literally; the alternative is a kept copy.
+
+### `bible_reader` and `browsing` one level down (2026-12-14, design only, awaiting David's review)
+
+Both are now parents. Structure check passes; every view has 0 loops. The whole sketch is 20 leaves under 6 parents.
+
+`bible_reader` is a star of four study aids around `writing`.
+
+- `chapter_summaries`, `verse_explanations`, `book_introductions`, `passage_finder`: each keeps what it has had written and its own daily limit. They do not connect to each other.
+- `writing`: the only part that uses the small AI model. It reports the cost of every piece.
+
+`browsing` is four leaves with no wires between them: `works`, `bible`, `names`, `search`. They share only the library, which is reference data. Only `search` remembers anything (search counts and the per-minute limit).
+
+Decisions made, each open to David's correction:
+
+- `study_requests` and `browse_requests` each became four ports, one per part, bundled at the root as `study` and `browse`.
+- `writing` is close to a relay. It exists so that the four study aids do not each hold a wire to the model and a wire to `readers`, which would make loops, and so the cost is counted in one place.
+- `browsing` is a group whose children share no wires. That is one of the honesty flags in section 8. It is kept because "browsing" is a noun used anyway and the parts really are independent.
+- Search by meaning uses a small local model in the original. Here it counts as part of the library's index (fixed data and a pure function), so it has no port.
+- The original streams a study aid as it is written. Here the reply comes whole.
+- Leaves still cannot read reference data, and nearly all of `browsing` is reading the library. This is the largest undesigned piece (the library index's read side, about 3,000 lines in the original).
 
 ### `readers` implemented (`systems/readers`)
 
@@ -264,7 +284,7 @@ Agreed direction: design top-down, implement bottom-up, parallelize the leaf wri
 
 1. Done 2026-12-14: `conversations` designed one level down, as manifests only (see section 6).
 2. Done 2026-12-14: `answering` and `saved` designed one level down. David reviews them in the viewer.
-3. Design `bible_reader` and `browsing` the same way.
+3. Done 2026-12-14: `bible_reader` and `browsing` designed one level down. David reviews them in the viewer.
 4. Settle the message types per box. Split the shared crate into one file per box, so parallel work does not collide.
 5. Write leaves in parallel, one agent per part, briefed from `RULES.md` and the manifests, using `scaffold` and `cargo test -p`. The checker is the gate.
 6. Add the missing pieces to `readers` (costs and the two neighbour ports).
