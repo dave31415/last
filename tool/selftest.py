@@ -62,6 +62,9 @@ CHEATS_NUMBERING = [
     ("a part that does not say how its state is kept", edit("root/counter/src/lib.rs", "shared::stored!(struct State { last });\n", ""), "must say how its state is kept"),
     ("a state that does not come back as it was kept", edit("shared/src/lib.rs", "stored!(struct Draft { label, number });",
         "impl Stored for Draft {\n    fn put(&self, out: &mut stored::Vec<u8>) { self.label.put(out); }\n    fn take(from: &mut stored::Bytes) -> Result<Self, stored::Lost> { Ok(Draft { label: Stored::take(from)?, number: None }) }\n}"), "with a stop and a start before every message"),
+    ("a store on a branch that is not in the tree", append("pow.toml", '\n[stores]\nledger = { branch = "nowhere", about = "A file of numbers." }\n'), "which is not in the tree"),
+    ("a store with no description", append("pow.toml", '\n[stores]\nledger = { branch = "" }\n'), "needs a lower_snake_case name and a plain description"),
+    ("a part that keeps state outside every declared store", append("pow.toml", '\n[stores]\nledger = { branch = "orders", about = "A file of numbers." }\n'), "no store declared under [stores] in pow.toml covers it"),
     ("the shared crate without the piece that keeps state", edit("shared/src/lib.rs", "pub use stored::Stored;\n", ""), "must contain `pub mod stored;` and `pub use stored::Stored;`"),
 ]
 

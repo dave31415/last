@@ -7,5 +7,9 @@ storage = true
 # Groups that can be run on their own, as if each were the whole system, for tests in acceptance/.
 groups = ["conversations/saved", "conversations/answering", "conversations", "bible_reader", "readers"]
 
+# Where the parts' state is kept. A store is a property of a branch, not a wire: here one store covers the whole tree.
+[stores]
+theo_state = { branch = "", about = "One file on the machine Theo runs on. After each message, the state of every part that ran is saved in it under that part's place in the tree, and given back at a start." }
+
 [reference]
 library = "The collection of Bibles, confessions, theology books, commentaries and sermons, with its search index. It is built beforehand by a separate program. Theo reads it and never changes it."

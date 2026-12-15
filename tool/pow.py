@@ -286,6 +286,43 @@ def check_reference(root: Comp, cfg, rep: Report):
     return {k: str(v) for k, v in ref.items()}
 
 
+def keeps_state(c: Comp) -> bool:
+    """Whether a leaf holds anything between one message and the next (its State has fields)."""
+    lib = c.dir / "src" / "lib.rs"
+    text = strip_rust(lib.read_text()) if lib.exists() else ""
+    return bool(text) and not re.search(r"pub\s+struct\s+State\s*(;|\{\s*\}|\(\s*\)\s*;)", text)
+
+
+STORE_ABOUT = "Where what the parts hold is kept across a stop and a start. Each part's state is kept under its own place in the tree, and no part can reach another's."
+
+def check_stores(root: Comp, cfg, rep: Report):
+    """A store is where a branch's parts have their state kept. It is a property of the branch, not a
+    wire: each part reaches only its own state, so a store carries nothing from one part to another.
+    Stores are declared in pow.toml; with storage on and none declared, one store covers the system.
+    Returns {name: {"branch": id of the branch, "about": text}} and sets `store` on every component."""
+    for c in walk(root): c.store = None
+    given = cfg.get("stores") or {}
+    if given and not cfg.get("storage"): rep.error("pow.toml", "stores are declared under [stores], so the system must also say `storage = true`")
+    if not cfg.get("storage"): return {}
+    stores, by_branch = {}, {}
+    for k, v in given.items():
+        if not NAME.match(k) or not isinstance(v, dict) or not str(v.get("about", "")).strip():
+            rep.error("pow.toml", f"store '{k}' needs a lower_snake_case name and a plain description (`about`)"); continue
+        path = tuple(x for x in str(v.get("branch", "")).split("/") if x)
+        c = next((x for x in walk(root) if x.path == path), None)
+        if c is None: rep.error("pow.toml", f"store '{k}' names the branch '{'/'.join(path)}', which is not in the tree"); continue
+        if c.id in by_branch: rep.error("pow.toml", f"stores '{by_branch[c.id]}' and '{k}' both name the branch '{c.label}': a branch has one store"); continue
+        by_branch[c.id] = k
+        stores[k] = {"branch": c.id, "about": str(v["about"])}
+    if not given: stores, by_branch = {"store": {"branch": "", "about": STORE_ABOUT}}, {"": "store"}
+    for c in walk(root):
+        a = c
+        while a is not None and a.id not in by_branch: a = a.parent
+        c.store = by_branch[a.id] if a is not None else None
+        if c.leaf and c.store is None and keeps_state(c): rep.error(c.label, "keeps state, but no store declared under [stores] in pow.toml covers it")
+    return stores
+
+
 def check_budgets(root: Comp, cfg, rep: Report):
     mc, mp = cfg.get("max_children", 6), cfg.get("max_ports", 8)
     for c in walk(root):
@@ -538,19 +575,16 @@ def generate(system: Path, root: Comp, dests, cfg, name):
 
 # ---------------------------------------------------------------- viewer export
 
-def export_view(system: Path, root: Comp, name, info, glossary, reference=None) -> Path:
+def export_view(system: Path, root: Comp, name, info, glossary, reference=None, stores=None) -> Path:
     nodes, edges = [], []
     def pid(c, port): return (c.id + "." if c.id else "") + "#" + port
     def lines(c): return sum(f.read_text().count("\n") + 1 for f in (c.dir / "src").rglob("*.rs") if f.name != "ports.rs") if (c.dir / "src").exists() else 0
     for c in walk(root):
         ports = [{"name": p, **s} for p, s in c.decl.items()]
         node = {"id": c.id, "name": name if c is root else c.path[-1], "parent": None if c is root else c.parent.id, "children": [k.id for k in c.children],
-                "kind": "leaf" if c.leaf else "group", "purpose": c.purpose, "role": c.role, "reads": c.reads, "ports": ports, "promises": [p.get("text", "") for p in c.promises]}
+                "kind": "leaf" if c.leaf else "group", "purpose": c.purpose, "role": c.role, "reads": c.reads, "store": getattr(c, "store", None), "ports": ports, "promises": [p.get("text", "") for p in c.promises]}
         if c.leaf:
-            lib = c.dir / "src" / "lib.rs"
-            text = strip_rust(lib.read_text()) if lib.exists() else ""
-            empty = re.search(r"pub\s+struct\s+State\s*(;|\{\s*\}|\(\s*\)\s*;)", text)
-            node.update(lines=lines(c), effects={}, state=[] if empty or not text else ["a private state value, held by the runtime"], defs=[])
+            node.update(lines=lines(c), effects={}, state=["a private state value, held by the runtime"] if keeps_state(c) else [], defs=[])
         for p, s in c.decl.items():
             nodes.append({"id": pid(c, p), "name": p, "parent": c.id, "children": [], "kind": "port", "dir": s["dir"], "type": s.get("type") or s.get("request"), "reply": s.get("reply"), "purpose": s["about"], "lines": 0, "many": bool(s.get("many")),
                           "bundle": next((pid(c, b) for b, spec in c.bundles.items() if p in spec["ports"]), None),
@@ -579,7 +613,7 @@ def export_view(system: Path, root: Comp, name, info, glossary, reference=None) 
                 except (KeyError, AttributeError, ValueError):
                     pass
         nodes.append(node)
-    data = {"title": name, "source": "wires", "nodes": nodes, "edges": edges, "glossary": glossary, "reference": reference or {}}
+    data = {"title": name, "source": "wires", "nodes": nodes, "edges": edges, "glossary": glossary, "reference": reference or {}, "stores": stores or {}}
     tpl = (Path(__file__).resolve().parent.parent / "viewer" / "template.html").read_text()
     out = system / "generated" / "view.html"
     write(out, tpl.replace("/*DATA*/null", json.dumps(data).replace("</", "<\\/")).replace("__TITLE__", name))
@@ -615,6 +649,7 @@ def main():
                 if s["dir"] == "in" and (c.path, p) not in fed: rep.error(c.label, f"in port '{p}' can never receive a message")
     check_budgets(root, cfg, rep)
     reference = check_reference(root, cfg, rep)
+    stores = check_stores(root, cfg, rep)
     structure_ok = not rep.errors
     glossary = check_glossary(system, root, rep)
     built = False
@@ -647,7 +682,7 @@ def main():
                     ok, log = cargo(system, "test", "-p", "acceptance", "--offline", "--quiet", "--features", feats)
                     if not ok: rep.error("storage", "with a stop and a start before every message, the end-to-end tests failed:\n" + log[-6000:])
                 built = ok
-    view = export_view(system, root, name, routes(root, dests) if structure_ok else {}, glossary, reference) if not [e for e in rep.errors if "component.toml" in e] else None
+    view = export_view(system, root, name, routes(root, dests) if structure_ok else {}, glossary, reference, stores) if not [e for e in rep.errors if "component.toml" in e] else None
 
     for w in rep.warnings: print(f"warning  {w}")
     for e in rep.errors: print(f"ERROR    {e}")

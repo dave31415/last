@@ -229,6 +229,22 @@ The kept bytes are meant to outlive the code that wrote them, so change a state 
 
 Whatever keeps the bytes is an adapter outside the system. It must: load before the first message; after each `deliver`, write what changed in one piece (all of it or none) before any reply is sent out; and stop if a write fails.
 
+### Stores
+
+A store is where a branch's parts have their state kept. It is a property of the branch, not a wire: each part reaches only its own state there, so a store carries nothing from one part to another (see `PersistenceIdea.md`, "pooling"). With `storage = true` and nothing more said, one store covers the whole system. To name it, or to give branches their own, declare stores in `pow.toml`:
+
+```toml
+[stores]
+ledger = { branch = "", about = "One file on the machine the system runs on." }          # "" is the whole tree
+drafts = { branch = "orders/drafts", about = "Kept apart, because it is cleared nightly." }
+```
+
+- A part's store is the one on its nearest ancestor that has one. A branch has at most one store.
+- With stores declared, every leaf that keeps state must be covered by one. `check` fails otherwise.
+- The declaration describes; it does not yet change how state is kept. Whatever keeps the bytes outside the system should follow it.
+
+The viewer shows, on each box: a dot when it (or a part inside) keeps state, a bar along the bottom when a store belongs to that branch, and a diamond when it reads reference data (solid on the part that reads, hollow on a parent with such a part inside). The opened component's frame says, beside its name, where its state is kept and what it reads. None of these are lines, because nothing travels along them.
+
 ## Testing a group on its own
 
 A parent can be run as if it were the whole system. List it in `pow.toml`:

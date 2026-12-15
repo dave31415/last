@@ -6,9 +6,9 @@
 <title>__TITLE__</title>
 <style>
 :root { --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2933; --muted:#66727f; --line:#d5dbe1;
-  --blue:#2f6fb3; --bluefill:#e6f0fb; --leaf:#ffffff; --out:#c2571a; --outfill:#fbf3ec; --hi:#111827; --state:#c2571a; }
+  --blue:#2f6fb3; --bluefill:#e6f0fb; --leaf:#ffffff; --out:#c2571a; --outfill:#fbf3ec; --hi:#111827; --state:#c2571a; --ref:#2c7a62; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --panel:#1b2128; --ink:#e6eaee; --muted:#98a4b0; --line:#343d47;
-  --blue:#6aa9e8; --bluefill:#1d2f44; --leaf:#222a33; --out:#e39a63; --outfill:#2e251d; --hi:#ffffff; --state:#e39a63; } }
+  --blue:#6aa9e8; --bluefill:#1d2f44; --leaf:#222a33; --out:#e39a63; --outfill:#2e251d; --hi:#ffffff; --state:#e39a63; --ref:#63c2a3; } }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { font: 14px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
@@ -42,6 +42,15 @@ table.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; 
 .node text { fill: var(--ink); font-size: 13px; text-anchor: middle; pointer-events: none; }
 .node text.sub { fill: var(--muted); font-size: 10.5px; }
 .node circle.state { fill: var(--state); }
+.node path.reads { fill: var(--ref); stroke: var(--ref); stroke-width: 1.4; }
+.node path.reads.inside { fill: none; }
+.node rect.storebar { fill: var(--state); stroke: none; }
+.frame-marks { font-size: 13px; text-anchor: end; fill: var(--muted); }
+.frame-marks .st { fill: var(--state); font-weight: 600; } .frame-marks .rf { fill: var(--ref); font-weight: 600; }
+.legend b.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--state); margin-right: 5px; }
+.legend b.dia { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); background: var(--ref); margin: 0 7px 0 2px; }
+.legend b.dia.inside { background: none; border: 1.4px solid var(--ref); }
+.legend b.bar { display: inline-block; width: 22px; height: 4px; background: var(--state); vertical-align: middle; margin-right: 5px; }
 .frame { fill: var(--panel); stroke: var(--out); stroke-width: 2; }
 .leaf-note { fill: var(--muted); font-size: 13px; text-anchor: middle; }
 .frame-label { fill: var(--out); font-size: 16px; font-weight: 600; }
@@ -248,7 +257,7 @@ function tipNode(id) {
   const n = N.get(id);
   if (n.isBundle) return `<b class="t">${esc(n.name)}</b> <span class="muted">· bundle of ${n.members.length} ports of ${esc(N.get(n.parent).name)}</span><p>${esc(n.purpose || '')}</p>` + n.members.map(m => `<p><b>${esc(N.get(m).name)}</b>: ${esc(N.get(m).purpose || '')}</p>`).join('') + `<div class="hint">Click this pill to show its ports separately</div>`;
   if (n.kind === 'port') return `<b class="t">${esc(n.name)}</b> <span class="muted">· ${kindWords(n)} of ${esc(N.get(n.parent).name)}</span><p>${esc(n.purpose || '')}</p><p>${esc(portStory(n))}</p>${carried(n)}<div class="hint">Click this pill to keep its explanation in the side panel</div>`;
-  return `<b class="t">${esc(n.name)}</b>` + (n.role ? `<p>${esc(n.role)}</p>` : '') + (n.purpose ? `<p class="muted">${esc(n.purpose)}</p>` : '') + readsOf(id).map(r => `<p><span class="muted">Reads the ${esc(r)}:</span> ${esc((DATA.reference || {})[r] || '')}</p>`).join('') + `<div class="hint">Click this box to open it and see inside</div>`;
+  return `<b class="t">${esc(n.name)}</b>` + (n.role ? `<p>${esc(n.role)}</p>` : '') + (n.purpose ? `<p class="muted">${esc(n.purpose)}</p>` : '') + readsOf(id).map(r => `<p><span class="muted">Reads the ${esc(r)}:</span> ${esc((DATA.reference || {})[r] || '')}</p>`).join('') + storeWords(id) + `<div class="hint">Click this box to open it and see inside</div>`;
 }
 function tipEdge(e) {
   return `<b class="t">${esc(N.get(e.from).name)} ${e.twoWay ? '⇄' : '→'} ${esc(N.get(e.to).name)}</b>` + e.items.filter(i => i.why || i.twoWay || !e.twoWay).map(i => (i.why ? `<p>${esc(i.why)}</p>` : '') + carried(wirePort(i))).join('') + `<div class="hint">Click this arrow to keep its explanation in the side panel</div>`;
@@ -256,6 +265,13 @@ function tipEdge(e) {
 
 const canOpen = id => N.has(id) && (N.get(id).kind === 'group' || (WIRES && N.get(id).kind === 'leaf'));
 const isPort = v => N.get(v.id || v).kind === 'port';
+// A store is where a branch's parts have their state kept. It is a property of the branch, not a wire.
+const STORES = DATA.stores || {};
+const storeOf = id => { const n = N.get(id); return n && n.store && STORES[n.store] ? n.store : null; };
+const storeAt = id => Object.keys(STORES).find(k => STORES[k].branch === id) || null;
+const storesUnder = id => [...new Set(DATA.nodes.filter(x => x.kind === 'leaf' && (x.state || []).length && under(x.id, id)).map(x => storeOf(x.id)).filter(Boolean))];
+const branchName = k => N.get(STORES[k].branch).name;
+const storeWords = id => { const a = agg(id), ks = storesUnder(id); return a.state.length && ks.length ? `<p><span class="muted">${a.leaves > 1 ? 'Parts inside keep state' : 'Keeps state'}, in the store</span> ${ks.map(k => esc(k)).join(', ')}<span class="muted">${ks.length === 1 && STORES[ks[0]].branch !== id ? ' (a property of ' + esc(branchName(ks[0])) + ')' : ''}.</span></p>` : ''; };
 const readsOf = id => { const n = N.get(id); return [...new Set([...(n.reads || []), ...n.children.flatMap(readsOf)])]; };
 const subText = id => { const n = N.get(id), a = agg(id); if (n.isBundle) return `${n.members.length} ports · ${[...new Set(n.members.map(m => arrives(N.get(m)) ? 'from' : 'to'))].join(' and ')} ${portPeers(n)}`; if (WIRES && n.kind !== 'port') { const r = readsOf(id); return (n.kind === 'group' ? `${a.leaves} parts · ` : '') + `${num(a.lines)} lines` + (r.length ? ` · reads ${r.join(', ')}` : ''); } if (n.kind === 'port') return `${{ in: 'from', out: 'to', provides: 'provided to', requires: 'required from' }[n.dir]} ${portPeers(n)}`; return n.kind === 'group' ? `${a.leaves} parts · ${num(a.lines)} lines` : `${num(a.lines)} lines`; };
 const boxW = id => Math.max(96, N.get(id).name.length * 7.6 + 30, subText(id).length * 5.9 + 24);
@@ -292,6 +308,19 @@ function render() {
   if (frame) {
     S('rect', { class: 'frame', x: frame.x, y: frame.y, width: frame.w, height: frame.h, rx: 14 }, svg);
     S('text', { class: 'frame-label', x: frame.x + 4, y: frame.y - 44 / 2 - 10 }, svg).textContent = N.get(cur).name;
+    if (storeAt(cur)) { const b = S('rect', { class: 'storebar', x: frame.x + 14, y: frame.y + frame.h - 5, width: frame.w - 28, height: 5, style: 'fill: var(--state)' }, svg); S('title', {}, b).textContent = `The store ${storeAt(cur)} belongs to this branch`; }
+    {
+      // What this branch keeps and reads, at the right of its name: in full where there is room, shorter where there is not.
+      const ks = storesUnder(cur), rs = readsOf(cur), t = S('text', { class: 'frame-marks', x: frame.x + frame.w - 4, y: frame.y - 44 / 2 - 10 }, svg);
+      const from = ks.length === 1 && STORES[ks[0]].branch !== cur ? ` (a property of ${branchName(ks[0])})` : '';
+      const forms = [['● kept in ' + ks.join(', '), from, '◆ reads the ' + rs.join(', ')], ['● kept in ' + ks.join(', '), '', '◆ reads the ' + rs.join(', ')], ['● ' + ks.join(', '), '', '◆ ' + rs.join(', ')]];
+      const room = frame.w - 24 - N.get(cur).name.length * 9.5, wide = f => ((ks.length ? f[0].length + f[1].length : 0) + (rs.length ? f[2].length : 0) + (ks.length && rs.length ? 3 : 0)) * 7;
+      const f = forms.find(f => wide(f) <= room) || forms[2];
+      if (ks.length) { S('tspan', { class: 'st' }, t).textContent = f[0]; if (f[1]) S('tspan', {}, t).textContent = f[1]; }
+      if (ks.length && rs.length) S('tspan', {}, t).textContent = '   ';
+      if (rs.length) S('tspan', { class: 'rf' }, t).textContent = f[2];
+      S('title', {}, t).textContent = [ks.length ? forms[0][0].slice(2) + from : '', rs.length ? forms[0][2].slice(2) + ' (fixed reference material)' : ''].filter(Boolean).join('; ');
+    }
     if (N.get(cur).kind === 'leaf') {
       const c = N.get(cur), mid = frame.x + frame.w / 2, y = frame.y + frame.h / 2;
       S('text', { class: 'leaf-note', x: mid, y: y - 8 }, svg).textContent = `Nothing further to open: this part is code (${num(c.lines || 0)} lines).`;
@@ -318,7 +347,9 @@ function render() {
     S('rect', { class: 'main', width: g0.w, height: g0.h, rx: n.kind === 'port' ? 22 : 7 }, g);
     S('text', { x: g0.w / 2, y: 19 }, g).textContent = n.name;
     S('text', { class: 'sub', x: g0.w / 2, y: 34 }, g).textContent = subText(vnode.id);
-    if (a.state.length) { const c = S('circle', { class: 'state', cx: g0.w - 9, cy: 9, r: 4 }, g); S('title', {}, c).textContent = 'Keeps state between calls'; }
+    if (n.kind !== 'port' && storeAt(vnode.id) && !vnode.outside) { const b = S('rect', { class: 'storebar', x: 7, y: g0.h - 4, width: g0.w - 14, height: 4 }, g); S('title', {}, b).textContent = `The store ${storeAt(vnode.id)} belongs to this branch`; }
+    if (a.state.length) { const c = S('circle', { class: 'state', cx: g0.w - 9, cy: 9, r: 4 }, g); S('title', {}, c).textContent = 'Keeps state between calls' + (storesUnder(vnode.id).length ? ', in the store ' + storesUnder(vnode.id).join(', ') : ''); }
+    if (n.kind !== 'port' && readsOf(vnode.id).length) { const own = (n.reads || []).length > 0, d = S('path', { class: 'reads' + (own ? '' : ' inside'), d: 'M9,4 L14,9 L9,14 L4,9 z' }, g); S('title', {}, d).textContent = (own ? 'Reads the ' : 'Parts inside read the ') + readsOf(vnode.id).join(', ') + ': fixed reference material'; }
     vnode.el = g;
     g.addEventListener('mouseenter', ev => { highlight(vnode.id); if (WIRES) showTip(tipNode(vnode.id), ev); }); g.addEventListener('mousemove', moveTip); g.addEventListener('mouseleave', () => { highlight(); hideTip(); });
     g.addEventListener('click', () => { if (n.isBundle) { expanded.add(vnode.id); render(); } else if (canOpen(vnode.id)) go(vnode.id); else showNode(vnode.id); });
@@ -370,6 +401,7 @@ function showView() {
      <table class="kv"><tr><td>Independent loops</td><td>${WHOLE.loops}</td></tr><tr><td>Normalized</td><td>${pct(WHOLE.norm)}</td></tr>
      <tr><td>Connections beyond what a tree needs</td><td>${pct(WHOLE.extra)}</td></tr></table>`) + `
      <h3>Key</h3><div class="legend"><span><i style="border-color:var(--blue)"></i>inside this view</span><span><i style="border-color:var(--out);border-top-style:dashed"></i>crosses the boundary</span></div>
+     <div class="legend"><span><b class="dot"></b>keeps state between calls</span><span><b class="bar"></b>a store belongs to this branch</span><span><b class="dia"></b>reads fixed reference material</span><span><b class="dia inside"></b>parts inside read it</span></div>
      <p class="muted">${WIRES ? 'An arrow is a wire: messages travel along it in the direction shown, and there are no other channels. A wire with an arrowhead at both ends is a request-reply connection: the request goes one way and the reply comes back. The frame is the component you have opened; the rounded pills on its border are its own ports (provided and in ports at the top, required and out ports at the bottom).' : 'An arrow points from the part that depends to the part it depends on.'} Stacked boxes can be opened. An orange dot marks state kept between calls. Hover anything for a plain explanation; click an arrow or pill for more.</p>
      <h3>Outside effects reachable from here</h3>${effectList(a)}
      <h3>State kept between calls</h3>${stateList(a)}`;
@@ -381,6 +413,7 @@ function showView() {
     (parts.length > 1 ? '<h3>How the parts are connected</h3>' + (partEdges.length ? '<dl>' + partEdges.map(e => `<dt>${esc(N.get(e.from).name)} ${e.twoWay ? '⇄' : '→'} ${esc(N.get(e.to).name)}</dt>` + [...new Set(e.items.map(i => i.why).filter(Boolean))].map(w => `<dd>${gl(w)}</dd>`).join('')).join('') + '</dl>' : '<p class="muted">They are not connected to each other. Each talks only through the ports.</p>') : '') +
     (ports.length ? '<h3>Its ports: every way in or out</h3><dl>' + ports.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${kindWords(p)}</span></dt><dd>${gl(p.purpose || '')}</dd><dd class="muted">${esc(portStory(p))}</dd>`).join('') + '</dl>' : '') +
     (readsOf(cur).length ? '<h3>Fixed reference material it reads</h3><dl>' + readsOf(cur).map(r => `<dt>${esc(r)}</dt><dd>${gl((DATA.reference || {})[r] || '')}</dd><dd class="muted">Read by ${esc(listNames(DATA.nodes.filter(x => (x.reads || []).includes(r) && under(x.id, cur)).map(x => x.name)))}. Nothing in the system can change it, so it cannot carry anything from one part to another.</dd>`).join('') + '</dl>' : '') +
+    (storesUnder(cur).length ? '<h3>Where its state is kept</h3><dl>' + storesUnder(cur).map(k => `<dt>${esc(k)}${STORES[k].branch === cur ? '' : ' <span class="muted" style="font-weight:400">· a property of ' + esc(branchName(k)) + '</span>'}</dt><dd>${gl(STORES[k].about)}</dd><dd class="muted">Holds the state of ${esc(listNames(DATA.nodes.filter(x => x.kind === 'leaf' && (x.state || []).length && under(x.id, cur) && storeOf(x.id) === k).map(x => x.name)))}. Each part reaches only its own state there, so the store is not drawn as wires: it cannot carry anything from one part to another.</dd>`).join('') + '</dl>' : '') +
     promiseList(n) + `<details><summary>Measurements and key</summary>${stats}</details>`;
 }
 
