@@ -4,12 +4,14 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 
 **Tried in a browser, and a change of aim (2026-12-15, evening).** Theo runs on the dev server as the service `theo` (port 8088, reached by a port forward) with the original's pages. The first question blanked the page: `/api/typical-times` answered `{}` where the chat page reads two values. Fixed in `5c98918`. David then said the goal is to learn about the approach, not to produce an application to serve; the original Theo will diverge and that is fine. So full parity, the data import and going live are no longer aims in themselves. The conversation that followed, on persistence and the edge, is written up in `PersistenceIdea.md`. The viewer now shows stores and reference data as marks (`97f4908`); David has not yet said how it looks, and nobody has seen it in a browser. The service `theo` is stopped (still enabled, so it starts with the server).
 
-**Next: work the ideas into persistence (David approved this plan on 2026-12-15).** Four steps, each judged before the next. Start with step 1 alone.
+**A change of direction (2026-12-15, night): own the facts, not the layout.** After step 1 David judged that keeping data under each part's place in the tree couples storage to computing too closely. He agreed to change over: the tree fixes who owns each fact and who may read it; where and how it is kept is free, behind a mapping the tool checks. Permissions travel the graph; data need not. It is written up in `PersistenceIdea.md`, "A change of direction". **David approved the redrafted steps below on 2026-12-15 ("Yes. Update the plans we can try this").** Each is still judged before the next.
 
-1. **Keep a part's data piece by piece, not as one lump.** A part's state may hold tables whose rows are saved one at a time. The part stays pure and never touches the store. Try it first on `conversations/answering/delivery`, which rewrote about 50 KB hundreds of times for one answer.
-2. **Let data follow the tree.** Give each part a kept name that survives a rename or a move; test by moving a part that holds data.
-3. **One relationship declared at a parent.** Move the one join the edge does today (readers with their usage, in `door_admin.rs`) into the `readers` branch, as messages and software only. Then see what a declaration would have to say for the tool to generate it.
-4. **The database as mechanism.** Published views, a generated SQL join, and a test that it matches the software version. Only if step 3 shows it is worth building.
+1. **Done: a part's data kept piece by piece.** Kept as built. See below.
+2. **Ownership declared, layout mapped.** Each part's kept facts get a kept name that survives a rename or a move. A mapping for each store says where each is kept and by which mechanism (whole, or a row at a time, to begin with); with nothing said it is as today. Two tests: move a part that holds data and lose nothing; and change how `delivery`'s pieces are laid out in the store without touching `delivery`.
+3. **One granted read.** `readers` with their usage, joined today by the edge in `door_admin.rs`. First as messages only, by a part. Then as a view the owner publishes, granted at the shared parent, drawn in the viewer and counted in the loops, and handed read-only to the reader's step. A test requires both to give the same rows. A reader sees the owner's data as it stood when the current outside message arrived (agreed with David).
+4. **The database as mechanism.** The granted read answered by a generated SQL query over the mapped tables. Only if step 3 shows it is worth building.
+
+The plan as first approved, for the record: (2) let data follow the tree, (3) one relationship declared at a parent, (4) the database as mechanism.
 
 **Step 1 is done, for David to judge (2026-12-15, late).** A part's state may hold tables, and their rows are kept one at a time.
 - **What a part writes.** `answers: Table<ChatId, Latest>` in its state, and `shared::stored!(struct State { } tables { answers, pieces });`. A table is a map that remembers which rows changed. `step` is as pure as before and names no key and no store. Only a state may hold tables; a table inside another kept type does not compile. `RULES.md` has the section "A state too large to keep whole: tables".
@@ -25,7 +27,7 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
   - **A whole row is still written.** `Latest` is small, so this costs nothing here. A part that keeps a growing list inside one row has only moved the problem.
   - **If a write fails, the rows it was about are not offered again.** This rests on the host's existing duty to stop when keeping fails. It is one more duty on trust.
   - **No example exercises tables.** The tool's self-test covers them only through the shared machinery; the proof is in Theo's own tests.
-- **Step 2 is not started.** It waits for David's word on step 1.
+- **Step 2 is not started.** David judged step 1 on 2026-12-15: it works, and it showed the coupling described above. It is committed as `0d9fc11`.
 
 Working notes for whoever continues: run `. ~/.cargo/env` before the tool; the tool already knows what each part reads (`reads` in `component.toml`) and whether it keeps state; the generated runtime handles one outside message to the end before the next (the queue loop in `generate`), which is what makes a join by messages consistent, but this is read from the code and not yet stated as a rule or tested.
 

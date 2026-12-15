@@ -14,6 +14,51 @@ A branch of the tree is then three things at once:
 
 There is no separate data model beside the diagram. Where a part sits says where its data is, and the part's contract is the only way to that data.
 
+## A change of direction: own the facts, not the layout
+
+Added 2026-12-15, after step 1 of the plan was built and judged. David agreed to change over to this. Where the rest of this note says storage follows the tree, read it in this light.
+
+**What step 1 showed.** Keeping a part's data under the part's place in the tree couples storage to computing almost exactly. The part's inside began to be shaped by the store (two tables and a key chosen for writing), and the first change to a kept shape dropped data quietly. A data platform wants the opposite: storage that can be made efficient, and rearranged, without touching the code that computes.
+
+**The more common answer** is data domains at the large branches only: free inside a domain, contracts between them. That decouples the domains, and leaves the original worry inside each one: two parts of a domain can talk through its tables with nothing in the diagram to show it.
+
+**What the rule needs.** The back-channel rule never needed storage to be shaped like the tree. It needs only this: nothing one part writes can reach another part except by a path the diagram shows. That is a rule about who may reach a fact, and it leaves where the fact is kept free.
+
+**The constraint, in three parts.**
+
+1. **One writer for every fact.** Each fact that can change is declared as owned by one part. This is ownership at the fine grain, but it is said of the logical data and costs nothing in the store.
+2. **Every read across owners is declared and drawn.** A part that needs another's fact asks by message, or is granted a view the owner publishes. Either way it is a dependency in the diagram, and those dependencies are held to the same rule as wires: loop-free in every view.
+3. **No part touches the store.** The tool generates the only access there is, from the declarations. A back channel then cannot be written, by accident or on purpose, even inside one domain.
+
+**What becomes free.** The physical schema is designed for each domain on ordinary database principles: tables, indexes, splits and merges that follow no part's boundary. A declared **mapping** joins the two: these facts of this part are kept there, keyed so. Rearranging storage changes the mapping and moves data, and no part changes. Rearranging the parts changes who owns a fact, and the tables stay. Storage that matches the tree is the special case where the mapping says nothing, which is what is built today.
+
+**The check** is a round trip: what the store gives back is what the parts hold. That is the test already run (a stop and a start before every message), made to go through the mapping.
+
+**Permissions travel the graph; data need not.** The diagram has to show who may read what. It does not have to carry the bytes. Once a read is granted and drawn, the data can go straight from the store to the reader, with no chain of messages through the parts between. What keeps this honest:
+
+- **Reads only.** Every change still goes to its owner as a message. One writer is what makes the rest safe.
+- **A view, not the owner's tables.** What is granted is a shape the owner publishes and promises. The owner can then still rearrange what is underneath.
+- **A granted read is a dependency.** It carries influence from the owner to the reader, so it is drawn, and it counts in the loop count like a wire. A grant is declared at the lowest parent the two share, which is where a relationship between them already belongs.
+- **The part stays pure.** A reader is handed the view as an argument to its step, read-only, the way a part is handed reference data today. It never opens anything.
+- **One moment.** A reader sees the owner's data as it stood when the current outside message arrived. Several parts run in turn for one outside message, and the store is written only when the message has been handled to the end; so what the store holds during a message is exactly that moment, for every owner at once. The count of messages is the version. (Databases call this a snapshot read.)
+- **The meaning is still the message version.** Asking the owner and being answered is the reference; the direct read is the same thing done faster, and a test requires the two to agree.
+
+**One rule, several mechanisms.** The three-part rule is the same everywhere; it is what a reader of the diagram relies on. How data is kept varies with the kind of data, and no one way fits all of it:
+
+- **Small state** (settings, sessions, counters): kept whole. Most parts need nothing more.
+- **Collections that grow** (pieces, saved conversations, accounts): a row at a time.
+- **Records that are only added to** (costs, a log, feedback): added to and never rewritten, with totals worked out from them.
+- **Data too large to hold or search in memory:** the store answers a question and the part is handed only the answer. Not built, and the weak point: it changes what a part is.
+- **Reference data:** built elsewhere, read-only.
+
+A part says only the logical kind (a value, a keyed collection, a record that grows). The mapping names the mechanism and can change it later without touching the part.
+
+**On mutability.** No data is shared and mutable: a part is given its state and returns a new one, and only its owner does that, one message at a time. The store, though, overwrites: it holds the latest state, not a history. The same ideas are well known in distributed databases: an ordered record of inputs fed to a deterministic machine (replicated state machines; Raft, Paxos), ordering first and then running each partition serially (Calvin, VoltDB), one writer for each partition (Kafka, actors), snapshot reads over versions that never change (multi-version stores, Datomic), and read models derived from the writer's data (materialised views).
+
+**A more radical alternative, kept in mind: keep only the messages.** The system is already a fixed function of the messages delivered to it. The record of those messages could be the one true store, and everything else a copy that can be rebuilt in any shape. Back channels are then impossible by construction, and reshaping the tree is replaying the record. It costs replay time and a record that grows without end, and old messages replayed through new code give a different state. It may be the answer to "changing the tree means moving data". It also makes deleting someone's data for good awkward, and a start slower as history grows. So it is not the base; it may be worth having beside the store, for rebuilding and for audit.
+
+**What stays hard either way.** A part that must look through more data than fits in memory needs to be handed only what it asks for, which is a change to what a part is. Tables (step 1) are kept as built: a keyed collection that knows what changed is a fair thing for a part to say. What should move out of the part is the choice of how it is laid out in the store.
+
 ## The rule underneath
 
 **Every fact that can change has exactly one owner on the tree. Anyone else who wants it asks the owner.**
