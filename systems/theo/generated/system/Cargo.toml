@@ -7,7 +7,14 @@ publish = false
 
 [dependencies]
 shared = { path = "../../shared" }
-c_readers = { path = "../../root/readers" }
+c_readers__membership__accounts = { path = "../../root/readers/membership/accounts" }
+c_readers__membership__sessions = { path = "../../root/readers/membership/sessions" }
+c_readers__membership__joining = { path = "../../root/readers/membership/joining" }
+c_readers__membership__preferences = { path = "../../root/readers/membership/preferences" }
+c_readers__site = { path = "../../root/readers/site" }
+c_readers__usage = { path = "../../root/readers/usage" }
+c_readers__log = { path = "../../root/readers/log" }
+c_readers__costs = { path = "../../root/readers/costs" }
 c_conversations__answering__questions = { path = "../../root/conversations/answering/questions" }
 c_conversations__answering__chats = { path = "../../root/conversations/answering/chats" }
 c_conversations__answering__directing = { path = "../../root/conversations/answering/directing" }

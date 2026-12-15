@@ -1,0 +1,46 @@
+purpose = "Keeps the account records: who each person is, their role, whether they are approved or disabled, and the hash of their password. Makes accounts, changes them, and checks a username and password at sign-in."
+role = "The centre of membership. It holds the account records, and the other three parts each connect only to it: joining requests new accounts from it, and sessions and preferences listen to its announcements."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "AccountRequest", reply = "PeopleReply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts, find the owner, make up a reset password" }
+new_account = { dir = "provides", request = "NewAccount", reply = "AccountResult", about = "Joining requests an account to be made and is told whether it was" }
+hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
+seen = { dir = "in", type = "Seen", about = "A signed-in person was just active" }
+account_events = { dir = "out", type = "AccountEvent", about = "Every change to an account" }
+
+[[contract]]
+text = "No two accounts have the same username."
+test = "usernames_are_unique"
+
+[[contract]]
+text = "A password is refused if it is shorter than 10 characters, or is little more than common words, the person's own name, or runs like 12345."
+test = "weak_passwords_are_refused"
+
+[[contract]]
+text = "Only the hash of a password is kept, never the password."
+test = "only_the_hash_is_kept"
+
+[[contract]]
+text = "A wrong password, an unknown username and a disabled account all get the same answer: no user."
+test = "failed_sign_in_looks_the_same"
+
+[[contract]]
+text = "Checking an unknown username still asks the hasher to do the same work, so the time taken gives nothing away."
+test = "unknown_username_still_asks_the_hasher"
+
+[[contract]]
+text = "A new password or a disabled account is announced, so that every device is signed out."
+test = "password_change_and_disable_are_announced"
+
+[[contract]]
+text = "Approving someone records when, so their free questions do not count against their first day."
+test = "approval_records_the_time"
+
+[[contract]]
+text = "A person's daily limit is between 0 and 1000 questions."
+test = "daily_limit_range"
+
+[[contract]]
+text = "Every question gets exactly one answer, including when the hasher has to be asked first."
+test = "one_answer_per_question"

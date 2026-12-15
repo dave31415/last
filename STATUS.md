@@ -313,6 +313,23 @@ Twenty parts became eighteen. Seventeen are written; the eighteenth is the `read
 
 Still loose: `BrowseAnswer::Text`/`Lines` and `LinkAnswer::Picture(String)`. These are to be tightened from what a real browser needs, after a real library adapter exists.
 
+### `readers` joined into Theo: every part is now written (2026-12-14)
+
+`pow.py check systems/theo` now **passes** for the first time: structure, source rules, build and tests. 25 leaves, 8 parents, 197 tests (38 of them on groups or the whole system).
+
+- The four parts of `systems/readers` (membership with its four leaves, site, usage, log) were copied into `systems/theo/root/readers/`, with their tests. Their types went into Theo's shared crate (`people.rs`, `readers.rs`, `readers_text.rs`).
+- **`usage` gained the port conversations needed**: `allowance` (may this reader ask; this reader asked, and it cost this). The refusal sentences are the original's. It passes each answer's cost on as a `QuestionCost`.
+- **`costs` is new** (67 lines, 3 tests): the one place money is added up. It hears answer costs from usage and small-model costs from conversations and the Bible reader, and gives the owner totals by reader and by kind (answers, short versions, study aids). An answer with no price is counted as unpriced, not free.
+- Theo's border has readers' seven request ports and `cost_requests` in place of the two placeholder ports.
+- `acceptance/tests/readers.rs` is the readers flow test, run as a group, plus one test of allowance and costs. `acceptance/tests/theo.rs` drives the whole of Theo from its outer border: an owner and a trial reader are made and sign in; the reader asks, is answered, is saved, runs out and is refused in readers' words; has a short version and a chapter summary written; the owner sees all three costs; approval lets her ask again. It passed the first time it compiled.
+
+Loose ends from the join:
+
+- **Two reply types.** Requests to readers are answered with `PeopleReply` (carrying `PeopleAnswer`); everything else with `Reply`. This was the cheap way to bring the parts in unchanged. One reply type is still the convention; unify when convenient.
+- **`systems/readers` still exists** as a separate system and is now a copy. Delete it, or keep it as an example, but do not develop both.
+- **Leftovers in `usage`** from when it stood alone: the outside can still count a question directly (`UseQuestion`) and record whose chat is whose (`RecordChat`). In Theo, conversations does both. Remove them.
+- Readers' requests carry no `Reader`: the web layer is trusted to have checked who is asking. Elsewhere in Theo a request carries the reader and the part checks the owner. Worth making consistent.
+
 ### `readers` implemented (`systems/readers`)
 
 `pow.py check systems/readers` passes. 57 tests pass, 9 of them end-to-end. 39 contract clauses, each with a test.

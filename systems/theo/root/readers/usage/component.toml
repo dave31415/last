@@ -1,0 +1,45 @@
+purpose = "Counts the questions each reader asks and works out what they have left, keeps the two question limits the owner sets, remembers whose chat is whose, and builds the admin page's table of people."
+role = "Decides how many questions each reader may still ask. It listens to membership to know who the readers are."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", about = "Count a question, ask what a reader has left, read or set the free-question and questions-a-day limits, record or forget whose chat is whose, list people and who was recently active" }
+allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Conversations asks whether a reader may ask another question, and afterwards reports each question asked and what it cost" }
+question_costs = { dir = "out", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
+account_events = { dir = "in", type = "AccountEvent", about = "Account changes: who exists, their status, their own limit, when they were approved and last seen" }
+
+[[contract]]
+text = "The owner has no limit."
+test = "the_owner_has_no_limit"
+
+[[contract]]
+text = "On the trial, questions are counted over all time against the free-question limit."
+test = "trial_counts_all_time"
+
+[[contract]]
+text = "Once approved, questions are counted over the last 24 hours, and never from before the approval."
+test = "approved_counts_one_day_since_approval"
+
+[[contract]]
+text = "A person's own daily limit, if set, replaces the default."
+test = "own_limit_replaces_default"
+
+[[contract]]
+text = "Each question limit is 10 until the owner sets it, and can only be set between 0 and 1000."
+test = "question_limits_default_and_range"
+
+[[contract]]
+text = "A chat belongs to the first person recorded for it."
+test = "a_chat_keeps_its_first_owner"
+
+[[contract]]
+text = "Someone on the trial who has used all their free questions, and is not disabled, is shown as waiting for approval."
+test = "used_up_trials_are_waiting"
+
+[[contract]]
+text = "A reader with no questions left is refused, in a sentence that says whether they are waiting for approval or have reached the day's limit."
+test = "a_reader_with_none_left_is_refused"
+
+[[contract]]
+text = "A question conversations reports as asked is counted once against its reader, and its cost is passed on once."
+test = "reported_questions_are_counted_once"

@@ -1,18 +1,85 @@
-purpose = "Who may use Theo and how much they have used: accounts and sign-in, invitations and sign-up, the owner's settings, each reader's question allowance, the sign-in log, and what the AI has cost. Inside it is the accounts design already drawn (membership, site, usage, log), with costs added."
+purpose = "Who may use Theo and how much they have used: accounts and sign-in, joining by invitation or sign-up, what the owner has set, each reader's question allowance, the sign-in log, and what the AI has cost. Every request gets exactly one reply."
 role = "The centre of this picture. Conversations and the Bible reader each connect to it and not to each other, so what one does can reach the other only through what readers records."
-leaf = true
+children = ["membership", "site", "usage", "log", "costs"]
 
 [ports]
-sign_in_requests = { dir = "provides", request = "SignInRequest", reply = "Reply", about = "Sign in or out, sign up, accept an invitation, and say whose a sign-in token is" }
-people_requests = { dir = "provides", request = "PeopleRequest", reply = "Reply", about = "A reader's own settings, and everything the owner manages: accounts, invitations, limits, the sign-in log and the costs" }
+account_requests = { dir = "provides", request = "AccountRequest", reply = "PeopleReply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts" }
+session_requests = { dir = "provides", request = "SessionRequest", reply = "PeopleReply", about = "Sign a person in, say whose a sign-in token is, sign out" }
+joining_requests = { dir = "provides", request = "JoinRequest", reply = "PeopleReply", about = "Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question" }
+preference_requests = { dir = "provides", request = "PreferenceRequest", reply = "PeopleReply", about = "Read or save a person's answer settings" }
+settings_requests = { dir = "provides", request = "SiteRequest", reply = "PeopleReply", about = "Read or change the site address and the limits that belong to no single part" }
+usage_requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", about = "Count a question, ask what a reader has left, set the question limits, record whose chat is whose, list people for the admin page" }
+log_requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", about = "Record or list sign-ups and sign-in problems" }
+cost_requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids" }
 chat_allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Says whether a reader may ask another question, and records each question asked and what it cost" }
 writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
 hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
 
-[[contract]]
-text = "A reader who has used up their allowance is refused another question until it renews."
-test = "allowance_is_enforced"
+[bundles]
+people = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests about the people themselves: their accounts, signing in, joining and their own settings" }
+records = { ports = ["settings_requests", "usage_requests", "log_requests"], about = "Requests about what is kept on record: the owner's settings, how many questions each reader has asked, and what happened at sign-in" }
 
-[[contract]]
-text = "Every question, study aid and short version is counted once, against the reader it was for."
-test = "usage_is_counted_once"
+[[wires]]
+from = "self.account_requests"
+to = "membership.account_requests"
+why = "Managing accounts and checking passwords is membership's job, so those requests go straight to it."
+
+[[wires]]
+from = "self.session_requests"
+to = "membership.session_requests"
+why = "Signing in and out is membership's job."
+
+[[wires]]
+from = "self.joining_requests"
+to = "membership.joining_requests"
+why = "Invitations and sign-up are membership's job."
+
+[[wires]]
+from = "self.preference_requests"
+to = "membership.preference_requests"
+why = "Each person's saved settings are kept inside membership, next to their account."
+
+[[wires]]
+from = "self.settings_requests"
+to = "site.requests"
+why = "Site keeps the owner's general settings, so every request about them goes there."
+
+[[wires]]
+from = "self.usage_requests"
+to = "usage.requests"
+why = "Usage keeps the question counts and limits, so every request about them goes there."
+
+[[wires]]
+from = "self.log_requests"
+to = "log.requests"
+why = "Log keeps the record of sign-ups and sign-in problems."
+
+[[wires]]
+from = "membership.hasher"
+to = "self.hasher"
+why = "Hashing a password is slow, deliberate work done outside the system. Membership is the only part that handles passwords, so it is the only part connected to the hasher."
+
+[[wires]]
+from = "membership.account_events"
+to = "usage.account_events"
+why = "Usage needs to know who exists, who is approved and each person's own limit, to work out what they have left. Instead of asking membership each time, it is told whenever an account changes and keeps its own copy."
+
+[[wires]]
+from = "self.chat_allowance"
+to = "usage.allowance"
+why = "Usage keeps each reader's count of questions, so it is the part that can say whether one more is allowed, and the part that is told when one was asked."
+
+[[wires]]
+from = "usage.question_costs"
+to = "costs.question_costs"
+why = "When usage is told a question was asked, it passes on what the answer cost. Usage counts questions; costs counts money. Neither does the other's sum."
+
+[[wires]]
+from = "self.writing_usage"
+to = "costs.writing_usage"
+why = "What the small AI model costs for study aids and short versions goes into the same account as the answers."
+
+[[wires]]
+from = "self.cost_requests"
+to = "costs.requests"
+why = "Costs keeps the account, so the owner's request to see it goes there."

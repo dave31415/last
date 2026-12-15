@@ -1,9 +1,15 @@
-purpose = "Theo's back end: a web service through which invited readers ask questions of a theological library, read the Bible with study aids, and browse the books. This is a design sketch with no code. Conversations is drawn two levels down, and the Bible reader and browsing one level down. Readers is a placeholder here; it is built separately."
+purpose = "Theo's back end: a web service through which invited readers ask questions of a theological library, read the Bible with study aids, and browse the books. Everything that touches the world (the web pages, the database, the AI agent and models, the library on disk) is outside this frame."
 children = ["readers", "conversations", "bible_reader", "browsing"]
 
 [ports]
-sign_in_requests = { dir = "provides", request = "SignInRequest", reply = "Reply", about = "Sign in or out, sign up, accept an invitation, and say whose a sign-in token is" }
-people_requests = { dir = "provides", request = "PeopleRequest", reply = "Reply", about = "A reader's own settings, and everything the owner manages: accounts, invitations, limits, the sign-in log and what Theo has cost" }
+account_requests = { dir = "provides", request = "AccountRequest", reply = "PeopleReply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts" }
+session_requests = { dir = "provides", request = "SessionRequest", reply = "PeopleReply", about = "Sign a person in, say whose a sign-in token is, sign out" }
+joining_requests = { dir = "provides", request = "JoinRequest", reply = "PeopleReply", about = "Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question" }
+preference_requests = { dir = "provides", request = "PreferenceRequest", reply = "PeopleReply", about = "Read or save a person's answer settings" }
+settings_requests = { dir = "provides", request = "SiteRequest", reply = "PeopleReply", about = "Read or change the site address and the limits that belong to no single part" }
+usage_requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", about = "Ask what a reader has left, set the question limits, list people for the admin page" }
+log_requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", about = "Record or list sign-ups and sign-in problems" }
+cost_requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids" }
 chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
 ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
 missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
@@ -29,21 +35,52 @@ summarizer = { dir = "requires", request = "WritingRequest", reply = "WritingRes
 writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to write a study aid from passages of the library" }
 
 [bundles]
-people = { ports = ["sign_in_requests", "people_requests"], about = "Everything about who the readers are and what they may do" }
+people = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests about the people themselves: their accounts, signing in, joining and their own settings" }
+records = { ports = ["settings_requests", "usage_requests", "log_requests", "cost_requests"], about = "Requests about what is kept on record: the owner's settings, how many questions each reader has asked, what happened at sign-in, and what the AI has cost" }
 chat = { ports = ["chat_requests", "ask_requests", "missed_requests", "saved_requests", "search_requests", "export_requests", "link_requests", "summary_requests", "feedback_requests", "chat_events"], about = "Everything a browser does with the chats: asking, the saved conversations, public links, short versions and feedback going in, and each answer coming back piece by piece" }
 study = { ports = ["chapter_summary_requests", "explanation_requests", "introduction_requests", "finder_requests"], about = "The Bible reader's four study aids" }
 browse = { ports = ["works_requests", "bible_requests", "names_requests", "library_search_requests"], about = "Looking around the library without the AI" }
 agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
 
 [[wires]]
-from = "self.sign_in_requests"
-to = "readers.sign_in_requests"
-why = "Readers is the part that knows who the people are, so signing in and joining go to it."
+from = "self.account_requests"
+to = "readers.account_requests"
+why = "Readers is the part that knows who the people are and what they may do."
 
 [[wires]]
-from = "self.people_requests"
-to = "readers.people_requests"
-why = "Readers keeps everything about the people and what they may do, so managing them goes to it."
+from = "self.session_requests"
+to = "readers.session_requests"
+why = "Readers is the part that knows who the people are and what they may do."
+
+[[wires]]
+from = "self.joining_requests"
+to = "readers.joining_requests"
+why = "Readers is the part that knows who the people are and what they may do."
+
+[[wires]]
+from = "self.preference_requests"
+to = "readers.preference_requests"
+why = "Readers is the part that knows who the people are and what they may do."
+
+[[wires]]
+from = "self.settings_requests"
+to = "readers.settings_requests"
+why = "Readers keeps the records about the people: settings, counts, the sign-in log and costs."
+
+[[wires]]
+from = "self.usage_requests"
+to = "readers.usage_requests"
+why = "Readers keeps the records about the people: settings, counts, the sign-in log and costs."
+
+[[wires]]
+from = "self.log_requests"
+to = "readers.log_requests"
+why = "Readers keeps the records about the people: settings, counts, the sign-in log and costs."
+
+[[wires]]
+from = "self.cost_requests"
+to = "readers.cost_requests"
+why = "Readers keeps the records about the people: settings, counts, the sign-in log and costs."
 
 [[wires]]
 from = "self.chat_requests"

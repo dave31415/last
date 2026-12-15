@@ -10,6 +10,7 @@ dependencies = [
  "g_conversations",
  "g_conversations__answering",
  "g_conversations__saved",
+ "g_readers",
  "shared",
  "system",
 ]
@@ -134,7 +135,56 @@ dependencies = [
 ]
 
 [[package]]
-name = "c_readers"
+name = "c_readers__costs"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__log"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__membership__accounts"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__membership__joining"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__membership__preferences"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__membership__sessions"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__site"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__usage"
 version = "0.0.0"
 dependencies = [
  "shared",
@@ -191,6 +241,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "g_readers"
+version = "0.0.0"
+dependencies = [
+ "c_readers__costs",
+ "c_readers__log",
+ "c_readers__membership__accounts",
+ "c_readers__membership__joining",
+ "c_readers__membership__preferences",
+ "c_readers__membership__sessions",
+ "c_readers__site",
+ "c_readers__usage",
+ "shared",
+]
+
+[[package]]
 name = "shared"
 version = "0.0.0"
 
@@ -215,6 +280,13 @@ dependencies = [
  "c_conversations__saved__record",
  "c_conversations__saved__search",
  "c_conversations__short_versions",
- "c_readers",
+ "c_readers__costs",
+ "c_readers__log",
+ "c_readers__membership__accounts",
+ "c_readers__membership__joining",
+ "c_readers__membership__preferences",
+ "c_readers__membership__sessions",
+ "c_readers__site",
+ "c_readers__usage",
  "shared",
 ]

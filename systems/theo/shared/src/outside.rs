@@ -95,28 +95,3 @@ pub struct UsageReport {
     pub kind: WritingKind,
     pub cost_micros: u64,
 }
-
-/// A password to be hashed, or a password and a stored hash to be compared.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HasherRequest {
-    pub id: u64,
-    pub op: HasherOp,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HasherOp {
-    Hash { password: String, salt: Vec<u8> },
-    Verify { password: String, hash: String },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HasherAnswer {
-    pub id: u64,
-    pub result: HasherResult,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HasherResult {
-    Hash(String),
-    Matches(bool),
-}

@@ -1,0 +1,20 @@
+purpose = "Keeps the account of what the AI has cost: every answer, every short version and every study aid, with the reader it was for. The owner can see the totals for any recent stretch of days."
+role = "The one place money is added up. Usage tells it what each answer cost; conversations and the Bible reader tell it what the small model cost."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids" }
+question_costs = { dir = "in", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
+writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
+
+[[contract]]
+text = "Every cost reported is counted once, against the reader it was for and the kind of thing it paid for."
+test = "every_cost_is_counted_once"
+
+[[contract]]
+text = "An answer whose price the agent did not give is still counted, and is shown as unpriced, not as free."
+test = "an_unpriced_answer_is_not_free"
+
+[[contract]]
+text = "Only the owner sees what Theo has cost."
+test = "only_the_owner_sees_costs"

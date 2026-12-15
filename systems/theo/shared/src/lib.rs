@@ -28,7 +28,9 @@ mod feedback;
 mod library;
 mod links;
 mod outside;
+mod people;
 mod readers;
+mod readers_text;
 mod saved;
 mod short_versions;
 pub use answering::*;
@@ -39,7 +41,9 @@ pub use feedback::*;
 pub use library::*;
 pub use links::*;
 pub use outside::*;
+pub use people::*;
 pub use readers::*;
+pub use readers_text::*;
 pub use saved::*;
 pub use short_versions::*;
 
@@ -73,5 +77,4 @@ pub enum Answer {
     Feedback(FeedbackAnswer),
     Study(StudyAnswer),
     Browse(BrowseAnswer),
-    People(PeopleAnswer),
 }

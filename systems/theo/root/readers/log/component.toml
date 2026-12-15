@@ -1,0 +1,22 @@
+purpose = "Records sign-ups and sign-in problems for the admin page. Nothing else in accounts reads it or writes to it."
+role = "Stands alone at this level. It keeps the record of sign-ups and sign-in problems and talks only to the outside."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", about = "Record an event, list recent events, count today's sign-ups" }
+
+[[contract]]
+text = "Events older than 90 days are dropped."
+test = "old_events_are_dropped"
+
+[[contract]]
+text = "It can say how many sign-ups there were in the last 24 hours, from one address and in all."
+test = "counts_sign_ups_today"
+
+[[contract]]
+text = "Events are listed newest first."
+test = "newest_first"
+
+[[contract]]
+text = "Over-long addresses, names and details are cut to a fixed length."
+test = "long_fields_are_cut"
