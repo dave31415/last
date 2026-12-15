@@ -10,8 +10,23 @@ This is an experiment in progress.
 - `RULES.md`: the rules a coding agent follows.
 - `tool/pow.py`: the checker, code generator and viewer export.
 - `examples/`: two small systems.
-- `systems/readers/`: a real slice, implemented in Rust.
-- `systems/theo/`: the design of a whole application, in progress.
+- `systems/theo/`: a whole application, designed and written in Rust. Start with its diagram.
+- `systems/readers/`: an earlier slice, now also inside `systems/theo/`.
 - `repos/theo/`: a snapshot of the application being rewritten. It has its own licence.
+
+## What you need
+
+- **Rust 1.85 or later.** The code is written in the 2024 edition, which older compilers do not have. Developed with 1.98.
+- **Python 3.11 or later.** The tool reads its files with `tomllib`, which arrived in 3.11. Developed with 3.15. It uses only the standard library.
+- Nothing else. The Rust code depends on no outside libraries, so there is nothing to download and every build can run with `--offline`.
+
+To check that everything works after cloning (the first build takes a few minutes):
+
+```
+python3 tool/pow.py check systems/theo     # should end: PASS: structure, source rules, build and tests
+python3 tool/selftest.py                   # should end: 35 of 35 checks behaved as expected
+```
+
+## Looking at a design
 
 To look at a design, run `python3 tool/pow.py view systems/theo` and open `systems/theo/generated/view.html`.

@@ -19,6 +19,14 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 4. Then the reply types for chapters, maps, family trees and timelines, driven by what the real data looks like.
 5. After that, by the coordinator's suggestion and not yet agreed: storage (state is in memory only), then the web layer with one real question end to end.
 
+**Picking this up on another machine.** David may continue on a dev server by pulling the repo.
+- Everything in the project is in git: the tool, rules, this note, all of Theo's design, code and tests, the generated diagram page, and the snapshot in `repos/theo/`. Only build output (`target/`) and Python caches are left out, and both are rebuilt.
+- It needs Rust 1.85 or later (2024 edition; developed with 1.98) and Python 3.11 or later (`tomllib`; developed with 3.15), and nothing else. `README.md` has the two commands that prove a fresh clone works.
+- **Paths in this note are from David's Mac** (`/Users/david/code/last`, `/Users/david/code/theology`). On another machine, ask David where the project and the original Theo are, and do not assume.
+- **The real library is not in this repo.** The 2.3 GB index is in the original Theo's `data/` folder. The library adapter needs it, so on a machine without it that step cannot be tested against real data. Ask David whether the index is on that machine, and where.
+- This conversation and its session memory do not travel. Nothing was saved to session memory (this session was not allowed to write there). This note is the whole handoff.
+- The rule "never modify the original Theo" applies wherever it lives.
+
 **How David works.** He reads the diagram (`systems/theo/generated/view.html`; click a box to open it) and plain text, not code. Ask before every commit and push; each yes covers that round only. Ask before spawning agents. He runs `caffeinate -s`, which only holds on mains power; the machine slept once mid-run.
 
 Sections 9 to 11 below were written on 2026-12-13 and are out of date where they conflict with this section or with section 6.
