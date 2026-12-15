@@ -35,6 +35,8 @@ Decisions made without David, each easy to undo:
 - **`understand` gives the first passage only** of a reference that names several ("John 3:16, 18"): `Reference` holds one range. It refuses a chapter the KJV does not have.
 - Tests against real data skip themselves (and say so) when `data/` is absent, so a fresh clone passes.
 
+**Checked against the original's own code**: the original's Python (run from a scratch copy of the snapshot, never in its own folder) and the adapter were given the same 2,639 inputs against the same index, and agree on every one: 95 typed references, the citation and the Sources line of 1,164 divisions (every 97th in the index), what is written on 18 passages, and the introductions, dictionary entries and sections of all 66 books. To repeat it: `systems/theo/adapters/library/examples/expect.py` and `compare.rs`.
+
 Ported from the original rule for rule, with its own examples as tests: reading a reference as authors write it and as people type it (`bible.py`), the four citation styles and Sources lines (`cite.py`), what is written on a passage, book introductions, dictionary entries and JFB's sections (`passages.py`).
 
 Known gaps in the adapter:
@@ -43,7 +45,7 @@ Known gaps in the adapter:
 - People, places and events are loose text, as the types are. `NameRecord.name` is the library's id (`abraham_58`); a lookup also takes the plain name and then means whoever of that name is named most.
 - A period's events are taken to be those of the same kind (`bible` or `church`) between its years. Not checked against the original.
 - The verses a modern Bible leaves out (shown from the KJV with a note in the original) are not handled.
-- Nothing was compared against the original Python output on sample inputs, beyond the examples in its doc comments. Learning 13 below says to do this for every ported rule; it needs the original's Python environment, and was left because running the original's code inside its folder risks writing there.
+- The verses a modern Bible leaves out and a search that is a reference were not compared with the original; nor was search ranking (the query and its weights are the original's).
 
 Things noticed in the real data, for step 4:
 - Only three works are kept to the owner on this server (`wcf`, `wsc`, `wlc`: modern editions), each with a 1647 stand-in. Grudem and the 2024 Bavinck, which the original's notes mention, are not in this index.

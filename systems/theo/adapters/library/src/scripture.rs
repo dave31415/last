@@ -91,12 +91,16 @@ fn on(db: &Connection, ord: u32, lo: u32, hi: u32) -> Vec<On> {
     let sql = "SELECT p.node_id, p.work_id, p.kind, p.start, p.stop, p.span, w.year FROM passages p JOIN works w ON w.id = p.work_id \
                WHERE p.book_ord=?1 AND p.start<=?2 AND p.stop>=?3 AND p.kind IN ('commentary', 'sermon')";
     let mut found: BTreeMap<String, (On, bool)> = BTreeMap::new();
+    let mut met: Vec<String> = Vec::new(); // in the order the index gives them, which settles ties
     for (row, stop) in index::all(db, sql, rusqlite::params![ord, hi, lo], |r| {
         let (start, stop) = (index::number(r, "start")? as u32, index::number(r, "stop")? as u32);
         Ok((On { node: index::text(r, "node_id")?, work: index::text(r, "work_id")?, kind: index::text(r, "kind")?, start, width: stop.saturating_sub(start), span: index::text(r, "span")?, year: index::number(r, "year")? }, stop))
     }) {
         let inside = row.start >= lo && stop <= hi;
         let before = found.get(&row.node).is_some_and(|(_, was)| *was);
+        if !found.contains_key(&row.node) {
+            met.push(row.node.clone());
+        }
         found.insert(row.node.clone(), (row, inside || before));
     }
     let ids: BTreeSet<String> = found.keys().cloned().collect();
@@ -117,7 +121,7 @@ fn on(db: &Connection, ord: u32, lo: u32, hi: u32) -> Vec<On> {
             drop.insert(id.clone());
         }
     }
-    let mut keep: Vec<On> = found.into_iter().filter(|(id, _)| !drop.contains(id)).map(|(_, (row, _))| row).collect();
+    let mut keep: Vec<On> = met.iter().filter(|id| !drop.contains(*id)).filter_map(|id| found.remove(id)).map(|(row, _)| row).collect();
     keep.sort_by(|a, b| (a.kind != "commentary", a.year, &a.work, a.start, a.width).cmp(&(b.kind != "commentary", b.year, &b.work, b.start, b.width)));
     keep
 }
