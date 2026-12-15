@@ -22,3 +22,7 @@ test = "missed_pieces_can_be_fetched"
 [[contract]]
 text = "The pieces of a chat's answer are given only to the reader whose chat it is."
 test = "pieces_are_private"
+
+[[contract]]
+text = "Each piece is kept as a row of its own. A new piece is kept without writing the earlier pieces again, however long the answer; a new answer, or half a day, takes the old pieces out."
+test = "a_piece_is_kept_without_writing_the_earlier_ones_again"

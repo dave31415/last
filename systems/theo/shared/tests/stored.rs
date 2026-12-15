@@ -136,3 +136,105 @@ fn damaged_bytes_fail_and_never_panic() {
     // A count far larger than what follows is refused before any room is set aside for it.
     assert!(bring_back::<Vec<u64>>(&[0xff, 0xff, 0xff, 0xff, 0x0f]).is_err());
 }
+
+// A state that holds tables: the rows are kept one at a time.
+
+use shared::Stored;
+use shared::stored::{Row, Table};
+
+#[derive(Debug, Default)]
+struct Shelf {
+    last: u32,
+    books: Table<(String, u32), Old>,
+    marks: Table<Id, bool>,
+}
+shared::stored!(struct Shelf { last } tables { books, marks });
+
+fn book(name: &str) -> Old {
+    Old { name: name.into(), count: 1 }
+}
+
+fn shelf() -> Shelf {
+    let mut shelf = Shelf { last: 7, ..Shelf::default() };
+    for (n, name) in ["Acts", "Romans", "Jude"].iter().enumerate() {
+        shelf.books.insert(("nt".into(), n as u32), book(name));
+    }
+    shelf.marks.insert(Id(4), true);
+    shelf
+}
+
+fn key<K: Stored>(key: K) -> Vec<u8> {
+    keep(&key)
+}
+
+#[test]
+fn only_the_rows_that_changed_are_asked_to_be_kept() {
+    let mut shelf = shelf();
+    assert_eq!(shelf.take_rows().len(), 4);
+    assert_eq!(shelf.take_rows(), [], "asked once, they are not given again");
+
+    // One row put in, one changed, one taken out, one only read: three rows to keep, one of them a removal.
+    shelf.books.insert(("nt".into(), 9), book("James"));
+    shelf.books.get_mut(&("nt".into(), 0)).unwrap().count = 28;
+    assert_eq!(shelf.books.remove(&("nt".into(), 2)), Some(book("Jude")));
+    assert_eq!(shelf.books.get(&("nt".into(), 1)), Some(&book("Romans")));
+    assert_eq!(shelf.books.remove(&("ot".into(), 0)), None);
+    assert_eq!(
+        shelf.take_rows(),
+        [
+            Row { table: "books", key: key((String::from("nt"), 0u32)), value: Some(keep(&Old { name: "Acts".into(), count: 28 })) },
+            Row { table: "books", key: key((String::from("nt"), 2u32)), value: None },
+            Row { table: "books", key: key((String::from("nt"), 9u32)), value: Some(keep(&book("James"))) },
+        ]
+    );
+    // A row put in and taken out again before anyone asked is one removal: whatever is kept under it goes.
+    shelf.marks.insert(Id(5), false);
+    shelf.marks.remove(&Id(5));
+    shelf.marks.retain(|id, _| *id != Id(4));
+    assert_eq!(shelf.take_rows(), [Row { table: "marks", key: key(Id(4)), value: None }, Row { table: "marks", key: key(Id(5)), value: None }]);
+}
+
+#[test]
+fn a_state_with_tables_comes_back_from_its_bytes_and_its_rows() {
+    let before = shelf();
+    // The state's own bytes leave the tables out.
+    let mut after: Shelf = bring_back(&keep(&before)).unwrap();
+    assert_eq!((after.last, after.books.len(), after.marks.len()), (7, 0, 0));
+    for row in before.rows() {
+        after.put_row(row.table, &row.key, &row.value.unwrap()).unwrap();
+    }
+    assert_eq!(after.rows(), before.rows());
+    assert_eq!(after.books.range(("nt".into(), 1)..).map(|(_, b)| b.name.as_str()).collect::<Vec<_>>(), ["Romans", "Jude"]);
+    // Being given its rows back is not a change to keep.
+    assert_eq!(after.take_rows(), []);
+}
+
+#[test]
+fn rows_that_do_not_fit_fail_and_say_where() {
+    let mut shelf = shelf();
+    let lost = shelf.put_row("drafts", &[0], &[0]).unwrap_err();
+    assert!(lost.0.contains("Shelf") && lost.0.contains("`drafts`"), "{}", lost.0);
+    let lost = shelf.put_row("books", &key((String::from("nt"), 1u32)), &[0xff]).unwrap_err();
+    assert!(lost.0.contains("Shelf") && lost.0.contains("books"), "{}", lost.0);
+    let lost = shelf.put_row("books", &[0xff], &keep(&book("Acts"))).unwrap_err();
+    assert!(lost.0.contains("key"), "{}", lost.0);
+    // A state with no tables takes no rows.
+    assert!(everything().put_row("books", &[0], &[0]).is_err());
+    assert_eq!(everything().rows(), []);
+}
+
+/// The same state before `books` became a table: it was kept whole.
+#[derive(Debug, Default)]
+struct ShelfBefore {
+    last: u32,
+    books: BTreeMap<(String, u32), Old>,
+}
+shared::stored!(struct ShelfBefore { last, books });
+
+#[test]
+fn what_was_kept_whole_does_not_load_as_a_table() {
+    let bytes = keep(&ShelfBefore { last: 7, books: BTreeMap::from([(("nt".into(), 0), book("Acts"))]) });
+    // Loading it would quietly lose the books. It fails, and says which.
+    let lost = bring_back::<Shelf>(&bytes).unwrap_err();
+    assert!(lost.0.contains("Shelf") && lost.0.contains("`books`") && lost.0.contains("now a table"), "{}", lost.0);
+}

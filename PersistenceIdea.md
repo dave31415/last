@@ -112,15 +112,16 @@ The first fault found when Theo was tried in a browser is the example. Every par
 ## What is built today
 
 - **Storage is the simplest case of pooling.** Each part says how its state becomes bytes; the runtime saves it under the part's place in the tree. A part never calls the store or names a key, so it cannot reach another part's data.
+- **A part's data can be kept piece by piece** (step 1 of the plan, 2026-12-15). A state may hold tables: maps that remember which rows changed. After a message the store writes only those rows, under the part's place in the tree, the table's name and the row's key. The part is still pure and still names no key. Tried on `conversations/answering/delivery`. The rules are in `RULES.md`, "A state too large to keep whole: tables".
 - **Reference data is read directly** by the parts that need it, without a wire, on the principle that it is fixed.
 - **Leaves are bundles** with a size budget.
-- **Not built:** tables per part, published views, declared relationships, joins compiled to SQL, bundles of tables, a loop count for the schema, store marks and reference-data badges in the viewer, and the edge's deciding as parts.
+- **Not built:** published views, declared relationships, joins compiled to SQL, bundles of tables, a loop count for the schema, store marks and reference-data badges in the viewer, and the edge's deciding as parts.
 - **Known breaks of the rule at the edge:** the AI program's own memory of a chat has no owner on the tree; and one merge of two owners' data is done by the edge, not by a part.
 
 ## Open questions
 
 - **Changing the tree means moving data.** If a part is split, merged, renamed or moved, what it kept must follow. Code and database can no longer be rearranged separately. This decides whether the tree can keep being reshaped once real data is in it, and there is no answer yet beyond "the store must report state it could not place".
-- **Large data.** Saving a part's whole state after every message does not scale. A part with a lot of data needs a store it can query and change piece by piece.
+- **Large data.** Saving a part's whole state after every message does not scale. A part with a lot of data needs a store it can query and change piece by piece. Changing piece by piece is built (tables). Querying is not: a part's tables are all in memory and all loaded at a start, so what a part may hold is still bounded by memory, and a part that looks through its rows still looks through all of them. A table the store could answer from without loading it would need `step` to say what it wants and be given it, which is a change to what a part is.
 - **How big may a bundle be?** Leaves have a size budget in lines. What is the budget for a bundle of tables?
 - **Things that act.** The picture covers things that hold data. An AI program with its own memory needs a part that owns the dealings with it, and a way to say whose copy of the conversation is the true one.
 - **Parents that own relationships.** Does a declared relationship keep a parent "wiring only", or is it the start of state and logic in parents?

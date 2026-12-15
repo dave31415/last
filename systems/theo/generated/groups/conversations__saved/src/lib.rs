@@ -165,7 +165,7 @@ impl System {
         out
     }
 
-    /// What part `part` holds now, as bytes to keep. Parts are numbered as in `PARTS`.
+    /// What part `part` holds now, as bytes to keep, without the rows of its tables. Parts are numbered as in `PARTS`.
     pub fn kept(&self, part: usize) -> Vec<u8> {
         match part {
             0 => shared::stored::keep(&self.s0),
@@ -188,6 +188,39 @@ impl System {
         Ok(())
     }
 
+    /// The rows of part `part`'s tables that were put in, changed or taken out since this was last asked.
+    /// `kept` leaves tables out: a part that holds tables is kept as `kept` and these.
+    pub fn take_rows(&mut self, part: usize) -> Vec<shared::stored::Row> {
+        match part {
+            0 => shared::Stored::take_rows(&mut self.s0),
+            1 => shared::Stored::take_rows(&mut self.s1),
+            2 => shared::Stored::take_rows(&mut self.s2),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Every row part `part` holds in its tables now.
+    pub fn rows(&self, part: usize) -> Vec<shared::stored::Row> {
+        match part {
+            0 => shared::Stored::rows(&self.s0),
+            1 => shared::Stored::rows(&self.s1),
+            2 => shared::Stored::rows(&self.s2),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Give part `part` back one row that was kept. Do this after `put_back`, which leaves its tables empty,
+    /// and before the first message. On failure nothing changes, and the reason names the part.
+    pub fn put_row(&mut self, part: usize, table: &str, key: &[u8], value: &[u8]) -> Result<(), String> {
+        let named = |e: shared::stored::Lost| format!("{}: {}", PARTS.get(part).copied().unwrap_or("?"), e.0);
+        match part {
+            0 => shared::Stored::put_row(&mut self.s0, table, key, value).map_err(named),
+            1 => shared::Stored::put_row(&mut self.s1, table, key, value).map_err(named),
+            2 => shared::Stored::put_row(&mut self.s2, table, key, value).map_err(named),
+            _ => Err(format!("there is no part numbered {part}")),
+        }
+    }
+
     /// The parts that have run since this was last asked: the only ones whose state can have changed.
     pub fn take_changed(&mut self) -> Vec<usize> {
         std::mem::take(&mut self.changed).into_iter().collect()
@@ -198,8 +231,13 @@ impl System {
     fn restart(&mut self) {
         for part in 0..PARTS.len() {
             let bytes = self.kept(part);
+            let rows = self.rows(part);
             self.put_back(part, &bytes).expect("a part's state did not come back from its own bytes");
+            for row in &rows {
+                self.put_row(part, row.table, &row.key, row.value.as_deref().unwrap_or_default()).expect("a row did not come back from its own bytes");
+            }
             assert_eq!(self.kept(part), bytes, "{}: its state came back different", PARTS[part]);
+            assert_eq!(self.rows(part), rows, "{}: its rows came back different", PARTS[part]);
         }
     }
 }

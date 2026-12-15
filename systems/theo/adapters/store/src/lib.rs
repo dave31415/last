@@ -5,6 +5,11 @@
 //! asks it to `load` what was kept into a fresh system. It keeps one row for each part, in one
 //! SQLite file: the part's path and its state as the bytes the part's own code makes of it.
 //!
+//! A part whose state holds tables is kept in pieces: the rest of its state in its one row as
+//! before, and each row of its tables as a row of its own, under the part's path, the table's name
+//! and the row's key. After a message only the table rows that changed are written or removed. The
+//! part does not know: it never names a key here, and no part can reach another's rows.
+//!
 //! How the host must use it:
 //!
 //! 1. At a start: `Store::open`, `System::new`, then `load`. If `load` fails, do not serve: throw the
@@ -37,6 +42,19 @@ pub struct Loaded {
     pub unknown: Vec<String>,
 }
 
+/// How much one `keep` wrote.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Wrote {
+    /// Parts that ran, each written as its one row.
+    pub parts: usize,
+    /// Rows of parts' tables written.
+    pub rows: usize,
+    /// Rows of parts' tables removed.
+    pub removed: usize,
+    /// Bytes handed to the file, in all.
+    pub bytes: usize,
+}
+
 fn why(doing: &str) -> impl Fn(rusqlite::Error) -> String + '_ {
     move |e| format!("the store could not {doing}: {e}")
 }
@@ -58,6 +76,8 @@ impl Store {
         db.pragma_update(None, "synchronous", "FULL").map_err(why("set how it writes"))?;
         db.execute_batch("CREATE TABLE IF NOT EXISTS parts (path TEXT PRIMARY KEY, bytes BLOB NOT NULL, messages INTEGER NOT NULL) WITHOUT ROWID")
             .map_err(why("make its table"))?;
+        db.execute_batch("CREATE TABLE IF NOT EXISTS table_rows (path TEXT NOT NULL, name TEXT NOT NULL, key BLOB NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY (path, name, key)) WITHOUT ROWID")
+            .map_err(why("make its table of rows"))?;
         Ok(Store { db })
     }
 
@@ -77,6 +97,22 @@ impl Store {
                 None => loaded.unknown.push(path),
             }
         }
+        // Then the rows of their tables, one at a time. `put_back` left the tables empty.
+        let mut rows = self.db.prepare("SELECT path, name, key, bytes FROM table_rows ORDER BY path, name, key").map_err(why("read its table of rows"))?;
+        let rows = rows.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Vec<u8>>(2)?, r.get::<_, Vec<u8>>(3)?))).map_err(why("read its table of rows"))?;
+        for row in rows {
+            let (path, name, key, bytes) = row.map_err(why("read a row"))?;
+            match PARTS.iter().position(|p| *p == path) {
+                Some(part) => {
+                    sys.put_row(part, &name, &key, &bytes).map_err(|e| format!("what was kept does not load. {e}"))?;
+                    if !loaded.restored.contains(&path) {
+                        loaded.restored.push(path);
+                    }
+                }
+                None if !loaded.unknown.contains(&path) => loaded.unknown.push(path),
+                None => {}
+            }
+        }
         // Being given its state is not a change to keep.
         sys.take_changed();
         Ok(loaded)
@@ -85,26 +121,55 @@ impl Store {
     /// Write the state of every part that has run since the last call: all of them, or on failure
     /// none. Returns how many parts were written.
     pub fn keep(&mut self, sys: &mut System) -> Result<usize, String> {
+        self.keep_counting(sys).map(|written| written.parts)
+    }
+
+    /// As `keep`, and says how much was written.
+    pub fn keep_counting(&mut self, sys: &mut System) -> Result<Wrote, String> {
         let changed = sys.take_changed();
+        let mut written = Wrote { parts: changed.len(), ..Wrote::default() };
         if changed.is_empty() {
-            return Ok(0);
+            return Ok(written);
         }
         let tx = self.db.transaction().map_err(why("begin writing"))?;
         {
             let mut write = tx
                 .prepare_cached("INSERT INTO parts (path, bytes, messages) VALUES (?1, ?2, 1) ON CONFLICT (path) DO UPDATE SET bytes = ?2, messages = messages + 1")
                 .map_err(why("write a part"))?;
+            let mut put = tx
+                .prepare_cached("INSERT INTO table_rows (path, name, key, bytes) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (path, name, key) DO UPDATE SET bytes = ?4")
+                .map_err(why("write a row"))?;
+            let mut remove = tx.prepare_cached("DELETE FROM table_rows WHERE path = ?1 AND name = ?2 AND key = ?3").map_err(why("remove a row"))?;
             for part in &changed {
-                write.execute(params![PARTS[*part], sys.kept(*part)]).map_err(why("write a part"))?;
+                let bytes = sys.kept(*part);
+                written.bytes += bytes.len();
+                write.execute(params![PARTS[*part], bytes]).map_err(why("write a part"))?;
+                // If the writing fails these rows are not asked for again: the host must stop, as it is told to.
+                for row in sys.take_rows(*part) {
+                    match row.value {
+                        Some(bytes) => {
+                            written.rows += 1;
+                            written.bytes += row.key.len() + bytes.len();
+                            put.execute(params![PARTS[*part], row.table, row.key, bytes]).map_err(why("write a row"))?;
+                        }
+                        None => {
+                            written.removed += 1;
+                            remove.execute(params![PARTS[*part], row.table, row.key]).map_err(why("remove a row"))?;
+                        }
+                    }
+                }
             }
         }
         tx.commit().map_err(why("finish writing"))?;
-        Ok(changed.len())
+        Ok(written)
     }
 
     /// How many bytes each part's kept state takes, largest first. For a person watching growth.
     pub fn sizes(&self) -> Result<Vec<(String, u64)>, String> {
-        let mut rows = self.db.prepare("SELECT path, length(bytes) FROM parts ORDER BY length(bytes) DESC, path").map_err(why("read its table"))?;
+        let mut rows = self
+            .db
+            .prepare("SELECT path, sum(n) FROM (SELECT path, length(bytes) AS n FROM parts UNION ALL SELECT path, length(key) + length(bytes) FROM table_rows) GROUP BY path ORDER BY sum(n) DESC, path")
+            .map_err(why("read its table"))?;
         let rows = rows.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))).map_err(why("read its table"))?;
         rows.collect::<Result<_, _>>().map_err(why("read a row"))
     }

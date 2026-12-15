@@ -227,6 +227,31 @@ The kept bytes are meant to outlive the code that wrote them, so change a state 
 - **Renaming a field or a variant, removing a variant, changing a field's type, or adding a field that cannot start empty** makes old bytes fail to load, with a reason naming the type and the field. That is deliberate: it never loads as something else. Such a change needs a step that rewrites what was kept, written for that change.
 - **Renaming or moving a part** leaves its kept state under the old path. Whatever keeps the bytes must report that and not start quietly without it.
 
+### A state too large to keep whole: tables
+
+A state is kept whole: one change, and all of its bytes are written again. That is right for most parts. A part whose state grows with use (every piece of every answer, every saved conversation) may instead hold some of its data in **tables**, whose rows are kept one at a time.
+
+```rust
+use shared::stored::Table;
+
+#[derive(Default)]
+pub struct State {
+    last_id: u64,
+    answers: Table<ChatId, Latest>,
+    pieces: Table<(ChatId, u32), ChatEvent>,
+}
+shared::stored!(struct State { last_id } tables { answers, pieces });
+```
+
+- A `Table<K, V>` is a map (`get`, `get_mut`, `insert`, `remove`, `retain`, `iter`, `range`, `len`) that remembers which rows were put in, changed or taken out. It is a value like any other: the part stays pure, reads and writes nothing, and never names where a row is kept. `step` is written as before.
+- Only a state may hold tables, and only as its own fields. A table inside another kept type does not compile.
+- The generated `System` has `take_rows(part)` (the rows that changed since last asked; one with no value was taken out), `rows(part)` (all of them) and `put_row(part, table, key, value)`. `kept(part)` leaves the tables out. Whatever keeps the bytes writes, for each part that ran, its `kept` bytes and its changed rows, in the same one piece; at a start it calls `put_back` and then `put_row` for every row.
+- Choose the rows so that one message changes few of them. A row is still written whole: a list that grows inside one row has only moved the problem. Give each thing that is added its own row (a key of two parts, such as chat and number, and `range` to read them back together).
+- `get_mut` counts the row as changed whether or not anything is then changed. Read with `get`.
+- Say in the contract what is kept a row at a time, with a test that asks the state for its changed rows (`shared::Stored::take_rows`), as for any other promise.
+- A field that was kept whole and is made a table under the same name refuses to load ("was kept whole and is now a table"): its rows would otherwise be quietly lost. A table under a new name starts empty, and the old field is dropped like any removed field. A row kept for a table the state no longer has refuses to load. Within a row, the rules above for changing a type hold.
+- Everything is still held in memory and loaded at a start. Tables change what is written, not what is held.
+
 Whatever keeps the bytes is an adapter outside the system. It must: load before the first message; after each `deliver`, write what changed in one piece (all of it or none) before any reply is sent out; and stop if a write fails.
 
 ### Stores

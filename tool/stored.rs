@@ -21,6 +21,17 @@
 //     shared::stored!(enum Waiting { Create { asker, now }, Outside(a), Nobody });
 //
 // Leave a field out and it does not compile.
+//
+// A state is kept whole: one change, and all its bytes are written again. A state that grows large
+// may instead hold some of its data in tables, whose rows are kept one at a time:
+//
+//     pub struct State { last_id: u64, answers: Table<ChatId, Answer>, pieces: Table<(ChatId, u32), Piece> }
+//     shared::stored!(struct State { last_id } tables { answers, pieces });
+//
+// A table is a map that remembers which of its rows were put in, changed or taken out. Whatever
+// keeps the bytes asks for those rows after each message and writes only them. The part still
+// reads and writes nothing: a table is a value like any other. Only a state may hold tables, and
+// only as its own fields: a table cannot be kept inside anything else, and that does not compile.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::boxed::Box;
@@ -39,6 +50,131 @@ pub trait Stored: Sized {
     fn absent() -> Option<Self> {
         None
     }
+    /// For a state with tables: the rows that were put in, changed or taken out since this was last
+    /// asked. `put` leaves the tables out.
+    fn take_rows(&mut self) -> Vec<Row> {
+        Vec::new()
+    }
+    /// For a state with tables: every row it holds now.
+    fn rows(&self) -> Vec<Row> {
+        Vec::new()
+    }
+    /// For a state with tables: give back one row that was kept. `take` brings a state back with its
+    /// tables empty; its rows are then given back one at a time.
+    fn put_row(&mut self, table: &str, _key: &[u8], _value: &[u8]) -> Result<(), Lost> {
+        Err(no_table("this state", table))
+    }
+}
+
+/// One row of a table, as bytes to keep: the table's name, the row's key, and what the row holds.
+/// `value` is `None` when the row was taken out, and whatever is kept under that key should go.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Row {
+    pub table: &'static str,
+    pub key: Vec<u8>,
+    pub value: Option<Vec<u8>>,
+}
+
+/// A map whose rows are kept one at a time. It remembers which rows have changed since they were
+/// last asked for, so that only those are written. Only a part's state may hold one; see the top
+/// of this file.
+#[derive(Debug, Clone)]
+pub struct Table<K, V> {
+    rows: BTreeMap<K, V>,
+    changed: BTreeSet<K>,
+}
+
+impl<K, V> Default for Table<K, V> {
+    fn default() -> Self {
+        Table { rows: BTreeMap::new(), changed: BTreeSet::new() }
+    }
+}
+
+impl<K: Ord + Clone, V> Table<K, V> {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+    pub fn get(&self, key: &K) -> Option<&V> {
+        self.rows.get(key)
+    }
+    pub fn contains_key(&self, key: &K) -> bool {
+        self.rows.contains_key(key)
+    }
+    /// The row, to be changed. It counts as changed from here on, whatever is then done with it.
+    pub fn get_mut(&mut self, key: &K) -> Option<&mut V> {
+        let row = self.rows.get_mut(key)?;
+        self.changed.insert(key.clone());
+        Some(row)
+    }
+    /// Put a row in, in place of any row with that key. Gives back the row it replaced.
+    pub fn insert(&mut self, key: K, value: V) -> Option<V> {
+        self.changed.insert(key.clone());
+        self.rows.insert(key, value)
+    }
+    /// Take a row out, and give it back if it was there.
+    pub fn remove(&mut self, key: &K) -> Option<V> {
+        let row = self.rows.remove(key)?;
+        self.changed.insert(key.clone());
+        Some(row)
+    }
+    /// Take out every row for which `keep` says no.
+    pub fn retain(&mut self, mut keep: impl FnMut(&K, &V) -> bool) {
+        let changed = &mut self.changed;
+        self.rows.retain(|key, value| {
+            let stays = keep(key, value);
+            if !stays {
+                changed.insert(key.clone());
+            }
+            stays
+        });
+    }
+    /// Every row, in the order of their keys.
+    pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
+        self.rows.iter()
+    }
+    /// The rows whose keys lie in `keys`, in the order of their keys.
+    pub fn range(&self, keys: impl core::ops::RangeBounds<K>) -> impl Iterator<Item = (&K, &V)> {
+        self.rows.range(keys)
+    }
+}
+
+impl<K: Stored + Ord + Clone, V: Stored> Table<K, V> {
+    /// Used by `stored!`: the rows that changed since this was last asked, under the table's name.
+    #[doc(hidden)]
+    pub fn take_changed(&mut self, table: &'static str) -> Vec<Row> {
+        let changed = core::mem::take(&mut self.changed);
+        changed.iter().map(|key| Row { table, key: keep(key), value: self.rows.get(key).map(keep) }).collect()
+    }
+    /// Used by `stored!`: every row, under the table's name.
+    #[doc(hidden)]
+    pub fn all(&self, table: &'static str) -> Vec<Row> {
+        self.rows.iter().map(|(key, value)| Row { table, key: keep(key), value: Some(keep(value)) }).collect()
+    }
+    /// Used by `stored!`: give back a row that was kept. That is not a change to keep.
+    #[doc(hidden)]
+    pub fn put_row(&mut self, key: &[u8], value: &[u8]) -> Result<(), Lost> {
+        let key = bring_back(key).map_err(|e| e.inside("a row's key"))?;
+        self.rows.insert(key, bring_back(value).map_err(|e| e.inside("a row"))?);
+        Ok(())
+    }
+}
+
+/// Used by `stored!`: a row was kept for a table the state does not have.
+#[doc(hidden)]
+pub fn no_table(of: &str, table: &str) -> Lost {
+    Lost(format!("{of}: a row was kept for a table `{table}`, and there is no such table"))
+}
+
+/// Used by `stored!`: the bytes hold, kept whole, what is now a table.
+#[doc(hidden)]
+pub fn now_a_table(of: &str, name: &str) -> Lost {
+    Lost(format!("{of}: `{name}` was kept whole and is now a table"))
 }
 
 /// Why kept bytes could not be brought back.
@@ -374,6 +510,35 @@ macro_rules! stored {
             }
         }
     };
+    (struct $name:ident { $($f:ident),* $(,)? } tables { $($t:ident),* $(,)? }) => {
+        impl $crate::Stored for $name {
+            fn put(&self, out: &mut $crate::stored::Vec<u8>) {
+                let Self { $($f,)* $($t: _,)* } = self;
+                $crate::stored_fields!(@put out; $($f),*);
+            }
+            fn take(from: &mut $crate::stored::Bytes) -> Result<Self, $crate::stored::Lost> {
+                $crate::stored_fields!(@take from, stringify!($name); $($f),*; tables $($t),*);
+                Ok(Self { $($f,)* $($t: $crate::stored::Table::new(),)* })
+            }
+            fn take_rows(&mut self) -> $crate::stored::Vec<$crate::stored::Row> {
+                let mut rows = $crate::stored::Vec::new();
+                $(rows.extend(self.$t.take_changed(stringify!($t)));)*
+                rows
+            }
+            fn rows(&self) -> $crate::stored::Vec<$crate::stored::Row> {
+                let mut rows = $crate::stored::Vec::new();
+                $(rows.extend(self.$t.all(stringify!($t)));)*
+                rows
+            }
+            fn put_row(&mut self, table: &str, key: &[u8], value: &[u8]) -> Result<(), $crate::stored::Lost> {
+                $(if table == stringify!($t) {
+                    return self.$t.put_row(key, value).map_err(|e| e.inside(stringify!($t)).inside(stringify!($name)));
+                })*
+                let _ = (key, value);
+                Err($crate::stored::no_table(stringify!($name), table))
+            }
+        }
+    };
     (enum $name:ident { $($variants:tt)* }) => {
         impl $crate::Stored for $name {
             #[allow(irrefutable_let_patterns)]
@@ -397,12 +562,16 @@ macro_rules! stored_fields {
         $crate::stored::put_number(0 $(+ { let _ = stringify!($f); 1 })*, $out);
         $($crate::stored::put_field(stringify!($f), $f, $out);)*
     };
-    (@take $from:ident, $of:expr; $($f:ident),*) => {
+    (@take $from:ident, $of:expr; $($f:ident),* $(; tables $($t:ident),*)?) => {
         $(let mut $f = None;)*
         for _ in 0..$from.count()? {
             let name = $from.text()?;
             #[allow(unused_mut, unused_variables)]
             let mut piece = $from.piece()?;
+            // What was kept whole does not load as a table: its rows would be quietly lost.
+            $($(if name == stringify!($t) {
+                return Err($crate::stored::now_a_table($of, stringify!($t)));
+            })*)?
             $(if name == stringify!($f) {
                 $f = Some($crate::Stored::take(&mut piece).map_err(|e| e.inside(stringify!($f)).inside($of))?);
                 continue;

@@ -1,4 +1,5 @@
 use c_conversations__answering__delivery::{step, In, Out, State};
+use shared::Stored;
 use shared::{Answer, AskAnswer, ChatEvent, MissedRequest, Piece, PieceKind, Reader, Reply, DAY};
 
 const T: u64 = 1_000 * DAY;
@@ -120,4 +121,30 @@ fn pieces_are_dropped_after_half_a_day() {
     // A piece that is not a first one, arriving for a chat with nothing kept, is numbered from one.
     let (_, e) = piece(s, "a", ANN, T + DAY, false, "late");
     assert_eq!(e.number, 1);
+}
+
+#[test]
+fn a_piece_is_kept_without_writing_the_earlier_ones_again() {
+    let mut s = three();
+    s.take_rows();
+    // A fourth piece: two rows to keep, the piece and its answer's count of pieces.
+    let (mut s, e) = piece(s, "a", ANN, T + 3, false, "four");
+    let rows = s.take_rows();
+    assert_eq!(rows.iter().map(|r| r.table).collect::<Vec<_>>(), ["answers", "pieces"]);
+    assert!(rows.iter().all(|r| r.value.is_some()));
+    assert_eq!(rows[1].value, Some(shared::stored::keep(&e)));
+    // Nothing of what it holds is kept any other way: its state apart from the rows is empty.
+    assert_eq!(shared::stored::keep(&s), shared::stored::keep(&State::default()));
+    // Sending missed pieces again changes nothing that is kept.
+    let (mut s, _) = missed(s, "a", ANN, false, T + 4, 0);
+    assert!(s.take_rows().is_empty());
+    // A new answer takes the old one's place: its pieces are taken out, each one a row.
+    let (mut s, _) = piece(s, "a", ANN, T + 5, true, "again");
+    let rows = s.take_rows();
+    assert_eq!(rows.iter().filter(|r| r.table == "pieces" && r.value.is_none()).count(), 3);
+    assert_eq!(rows.iter().filter(|r| r.value.is_some()).count(), 2);
+    // So does half a day.
+    let (mut s, _) = missed(s, "a", ANN, false, T + 5 + DAY / 2, 0);
+    assert!(s.take_rows().iter().all(|r| r.value.is_none()));
+    assert_eq!((s.chats_kept(), s.rows().len()), (0, 0));
 }
