@@ -248,3 +248,27 @@ pub const PARTS: [&str; 3] = [
     "conversations/saved/search",
     "conversations/saved/export",
 ];
+
+/// The name each part's state is kept under, in the same order. It is the part's path unless its manifest
+/// says another (`kept`): a part that is renamed or moved keeps its name, so what it held follows it.
+pub const KEPT: [&str; 3] = [
+    "conversations/saved/record",
+    "conversations/saved/search",
+    "conversations/saved/export",
+];
+
+/// How one table of one part is laid out in the store. The part does not know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Layout {
+    /// The part, as `KEPT` numbers it.
+    pub part: usize,
+    pub table: &'static str,
+    /// Kept as one piece, not a row at a time.
+    pub whole: bool,
+    /// A table of the store for these rows alone. `None`: the store's common table.
+    pub into: Option<&'static str>,
+}
+
+/// The layout declared in pow.toml. A table not named here is kept a row at a time in the store's common table.
+pub const LAYOUT: [Layout; 0] = [
+];

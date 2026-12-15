@@ -13,6 +13,23 @@ Written 2026-12-13, at the end of the first working session; updated 2026-12-14.
 
 The plan as first approved, for the record: (2) let data follow the tree, (3) one relationship declared at a parent, (4) the database as mechanism.
 
+**Step 2 is done, for David to judge (2026-12-15, night).** Data is kept under a name and laid out by a declaration, both apart from the parts.
+- **Kept names.** A leaf's `component.toml` may say `kept = "old/path"`. Its state is kept under that name, not its path, and caller tokens are made from it. With nothing said the name is the path, so nothing in Theo changed. The runtime lists the names as `KEPT`; the store keys everything by them.
+- **Layout.** `pow.toml` may say, under `[[layout]]`, how one table of one part is laid out: a row at a time in the common table (nothing said), a row at a time in a table of its own (`into`), or as one piece (`how = "whole"`). The checker refuses a layout for a part or table that is not there. The runtime carries it as `LAYOUT`.
+- **The store follows it and moves data.** The file records the layout it is in. At `open`, if the declared layout differs, what is kept is moved in one transaction before anything loads, and the host prints what moved.
+- **Theo declares one layout:** `delivery`'s pieces in a table of their own, `answer_pieces`. An existing state file is moved to it at the next start.
+- **The two tests the plan asked for:**
+  - *Move a part that holds data.* In the tool's self-test, on a copy of the numbering example: the system is stopped with an invoice half made; `counter` and `invoices` are renamed and keep their kept names; a new system is given the old state by name, the clock's answer still reaches the renamed part, the invoice is finished and the numbers carry on. Renamed without the name, the start fails and says what could not be placed.
+  - *Change the layout without touching the part.* In the store's tests, on Theo: 30 pieces are written, then the same file is opened with the pieces as one piece, then in the common table, then as declared. Each time the data moves, every part holds exactly what it held, and `delivery` carries on. `delivery`'s code was not touched in this step.
+- **Checked:** `check` passes on Theo and both examples; the self-test is 48 of 48 (four new cheats, three steps of the rename); the store's tests are 9, the host's and the library's pass.
+- **What David should know before judging:**
+  - **Only tables can be laid out.** A part's state apart from its tables is still one piece under the part's name. `record`, the large one, has no tables yet, so nothing here helps it until it does.
+  - **The move test renames; it does not split or merge.** A part cut in two, or two made one, still needs a rewriting step, and there is still no tool for that.
+  - **The layouts are few and plain.** The store cannot see inside a key or a row (they are the part's bytes), so it cannot give a key's parts columns of their own. Step 4 needs that, for a query the database can answer.
+  - **A kept name must be written by hand** when a part moves. The tool does not notice a move; the store notices afterwards, as before.
+  - **The viewer does not show kept names or layouts.**
+- **Step 3 is not started.** It waits for David's word on step 2. Agreed for it already: a reader sees the owner's data as it stood when the outside message arrived; the writer publishes a view and parents grant it.
+
 **Step 1 is done, for David to judge (2026-12-15, late).** A part's state may hold tables, and their rows are kept one at a time.
 - **What a part writes.** `answers: Table<ChatId, Latest>` in its state, and `shared::stored!(struct State { } tables { answers, pieces });`. A table is a map that remembers which rows changed. `step` is as pure as before and names no key and no store. Only a state may hold tables; a table inside another kept type does not compile. `RULES.md` has the section "A state too large to keep whole: tables".
 - **The tool** (`tool/stored.rs`, `tool/pow.py`): the generated runtime gained `take_rows(part)`, `rows(part)` and `put_row(part, ...)`. The second run of the end-to-end tests (a stop and a start before every message) now also takes every row out and puts it back. Broken on purpose (rows not given back), that run failed, naming `delivery`.

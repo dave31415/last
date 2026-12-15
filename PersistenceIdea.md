@@ -38,6 +38,7 @@ Added 2026-12-15, after step 1 of the plan was built and judged. David agreed to
 
 - **Reads only.** Every change still goes to its owner as a message. One writer is what makes the rest safe.
 - **A view, not the owner's tables.** What is granted is a shape the owner publishes and promises. The owner can then still rearrange what is underneath.
+- **The writer publishes; parents grant.** Only the owner can say what shape it promises. Who may read it is wiring, and wiring belongs to parents: each parent on the way up decides whether a child's view shows at its border, and may pass it on, narrow it or withhold it. A parent cannot grant what the writer never published, nor reach the writer's tables. This is how ports and wires already work.
 - **A granted read is a dependency.** It carries influence from the owner to the reader, so it is drawn, and it counts in the loop count like a wire. A grant is declared at the lowest parent the two share, which is where a relationship between them already belongs.
 - **The part stays pure.** A reader is handed the view as an argument to its step, read-only, the way a part is handed reference data today. It never opens anything.
 - **One moment.** A reader sees the owner's data as it stood when the current outside message arrived. Several parts run in turn for one outside message, and the store is written only when the message has been handled to the end; so what the store holds during a message is exactly that moment, for every owner at once. The count of messages is the version. (Databases call this a snapshot read.)
@@ -160,6 +161,8 @@ The first fault found when Theo was tried in a browser is the example. Every par
 - **A part's data can be kept piece by piece** (step 1 of the plan, 2026-12-15). A state may hold tables: maps that remember which rows changed. After a message the store writes only those rows, under the part's place in the tree, the table's name and the row's key. The part is still pure and still names no key. Tried on `conversations/answering/delivery`. The rules are in `RULES.md`, "A state too large to keep whole: tables".
 - **Reference data is read directly** by the parts that need it, without a wire, on the principle that it is fixed.
 - **Leaves are bundles** with a size budget.
+- **A part's data is kept under a name, not a place** (step 2, 2026-12-15). The name is the part's path unless its manifest says another, so a part that is renamed or moved finds what it held.
+- **Layout is declared apart from the parts** (step 2). `pow.toml` says how a part's table is laid out in the store: a row at a time in the common table, a row at a time in a table of its own, or as one piece. The store records which layout its file is in and moves the data when the declaration changes. No part changes.
 - **Not built:** published views, declared relationships, joins compiled to SQL, bundles of tables, a loop count for the schema, store marks and reference-data badges in the viewer, and the edge's deciding as parts.
 - **Known breaks of the rule at the edge:** the AI program's own memory of a chat has no owner on the tree; and one merge of two owners' data is done by the edge, not by a part.
 

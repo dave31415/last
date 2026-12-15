@@ -3,7 +3,7 @@
 
 Usage: python3 tool/selftest.py
 """
-import shutil, subprocess, sys, tempfile
+import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -65,6 +65,10 @@ CHEATS_NUMBERING = [
     ("a store on a branch that is not in the tree", append("pow.toml", '\n[stores]\nledger = { branch = "nowhere", about = "A file of numbers." }\n'), "which is not in the tree"),
     ("a store with no description", append("pow.toml", '\n[stores]\nledger = { branch = "" }\n'), "needs a lower_snake_case name and a plain description"),
     ("a part that keeps state outside every declared store", append("pow.toml", '\n[stores]\nledger = { branch = "orders", about = "A file of numbers." }\n'), "no store declared under [stores] in pow.toml covers it"),
+    ("two parts kept under one name", edit("root/orders/component.toml", "leaf = true", 'leaf = true\nkept = "invoices"'), "two parts' state would be kept in one place"),
+    ("a kept name on a part that holds nothing", edit("root/component.toml", "children = ", 'kept = "all"\nchildren = '), "`kept` belongs on a leaf"),
+    ("a layout for a part that is not there", append("pow.toml", '\n[[layout]]\npart = "ledger"\ntable = "lines"\nabout = "Many lines."\n'), "no part is kept under the name 'ledger'"),
+    ("a layout for a table the part does not have", append("pow.toml", '\n[[layout]]\npart = "counter"\ntable = "lines"\nabout = "Many lines."\n'), "has no table 'lines'"),
     ("the shared crate without the piece that keeps state", edit("shared/src/lib.rs", "pub use stored::Stored;\n", ""), "must contain `pub mod stored;` and `pub use stored::Stored;`"),
 ]
 
@@ -93,8 +97,97 @@ def suite(example, cheats):
     shutil.rmtree(work, ignore_errors=True)
     return failures, len(cheats) + 1
 
+MOVED_TEST = r"""//! Written by the self-test: a system is stopped, two of its parts are renamed, and it starts again.
+use shared::{Label, Letterhead, Time};
+use system::{Caller, KEPT, RootIn, RootOut, System};
+
+struct Paper;
+impl Letterhead for Paper {
+    fn heading(&self) -> &str { "Acme Ltd" }
+}
+fn file() -> String { std::env::var("KEPT_FILE").expect("KEPT_FILE") }
+
+/// One invoice is made, and a second is begun: it waits for the clock, half made. Then everything
+/// the parts hold is written to a file, under the name each is kept under.
+#[test]
+#[ignore]
+fn before() {
+    let mut sys = System::new(Box::new(Paper));
+    let out = sys.deliver(RootIn::MakeInvoice(Label("first".into())));
+    let RootOut::Clock(who, _) = &out[0] else { panic!("{out:?}") };
+    let out = sys.deliver(RootIn::ClockReply(*who, Time(100)));
+    assert!(matches!(out.as_slice(), [RootOut::Documents(d)] if d.number == 1), "{out:?}");
+    let out = sys.deliver(RootIn::MakeInvoice(Label("second".into())));
+    let RootOut::Clock(who, _) = &out[0] else { panic!("{out:?}") };
+    let mut text = format!("caller {}\n", who.0);
+    for (part, name) in KEPT.iter().enumerate() {
+        text += &format!("{name} {}\n", sys.kept(part).iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
+    std::fs::write(file(), text).unwrap();
+}
+
+/// A new system is given what the file holds, by name. The clock's answer still finds the part
+/// that asked, the invoice it had begun is finished, and the numbers carry on.
+#[test]
+#[ignore]
+fn after() {
+    let mut sys = System::new(Box::new(Paper));
+    let mut who = 0;
+    for line in std::fs::read_to_string(file()).unwrap().lines() {
+        let (name, value) = line.split_once(' ').unwrap();
+        if name == "caller" { who = value.parse().unwrap(); continue; }
+        let part = KEPT.iter().position(|k| *k == name).unwrap_or_else(|| panic!("nothing in this system is kept under the name {name}"));
+        let bytes: Vec<u8> = (0..value.len() / 2).map(|i| u8::from_str_radix(&value[2 * i..2 * i + 2], 16).unwrap()).collect();
+        sys.put_back(part, &bytes).unwrap();
+    }
+    let out = sys.deliver(RootIn::ClockReply(Caller(who), Time(200)));
+    assert!(matches!(out.as_slice(), [RootOut::Documents(d)] if d.kind == "invoice" && d.number == 2 && d.time == 200), "{out:?}");
+    let out = sys.deliver(RootIn::MakeOrder(Label("third".into())));
+    let RootOut::Clock(who, _) = &out[0] else { panic!("{out:?}") };
+    let out = sys.deliver(RootIn::ClockReply(*who, Time(300)));
+    assert!(matches!(out.as_slice(), [RootOut::Documents(d)] if d.kind == "order" && d.number == 3), "{out:?}");
+}
+"""
+
+def moving(example):
+    """A part that holds data is renamed, and what it held follows it, because it keeps the name
+    its state is kept under. Without that name, the start fails and says what could not be placed."""
+    work = Path(tempfile.mkdtemp(prefix="pow-selftest-"))
+    d, kept = work / "sys", work / "kept.txt"
+    shutil.copytree(example, d, ignore=shutil.ignore_patterns("target", "generated"))
+    (d / "acceptance" / "tests" / "moved.rs").write_text(MOVED_TEST)
+    def test(name):
+        r = subprocess.run(["cargo", "test", "--offline", "-p", "acceptance", "--test", "moved", "--", "--ignored", "--exact", name], cwd=d, capture_output=True, text=True, env={**os.environ, "KEPT_FILE": str(kept)})
+        return r.returncode, r.stdout + r.stderr
+    def rename(old, new, keep_name):
+        (d / "root" / old).rename(d / "root" / new)
+        top = d / "root" / "component.toml"
+        top.write_text(top.read_text().replace(f'"{old}"', f'"{new}"').replace(f'"{old}.', f'"{new}.'))
+        for f in (d / "root" / new / "tests").glob("*.rs"): f.write_text(f.read_text().replace(f"c_{old}", f"c_{new}"))
+        (d / "root" / new / "Cargo.toml").unlink()
+        mf = d / "root" / new / "component.toml"
+        text = "\n".join(l for l in mf.read_text().split("\n") if not l.startswith("kept = "))
+        mf.write_text((f'kept = "{old}"\n' if keep_name else "") + text)
+    results = []
+    def say(good, what, out):
+        results.append(good)
+        print(("ok    " if good else "WRONG ") + what + ("" if good else "\n" + out[-1500:]))
+    code, out = run(d)
+    code2, out2 = test("before") if code == 0 else (1, "")
+    say(code == 0 and code2 == 0 and kept.exists(), "a system is stopped with an invoice half made", out + out2)
+    rename("counter", "tally", True); rename("invoices", "bills", True)
+    code, out = run(d)
+    code2, out2 = test("after") if code == 0 else (1, "")
+    say(code == 0 and code2 == 0, "two parts are renamed, keep their kept names, and carry on with what they held", out + out2)
+    rename("tally", "sums", False)
+    code, out = run(d)
+    code2, out2 = test("after") if code == 0 else (0, "")
+    say(code == 0 and code2 != 0 and "nothing in this system is kept under the name counter" in out2, "rejected: a part renamed without its kept name", out + out2)
+    shutil.rmtree(work, ignore_errors=True)
+    return results.count(False), len(results)
+
 def main():
-    results = [suite(EXAMPLE, CHEATS), suite(NUMBERING, CHEATS_NUMBERING)]
+    results = [suite(EXAMPLE, CHEATS), suite(NUMBERING, CHEATS_NUMBERING), moving(NUMBERING)]
     failures, total = sum(f for f, _ in results), sum(t for _, t in results)
     print(f"\n{total - failures} of {total} checks behaved as expected")
     sys.exit(1 if failures else 0)

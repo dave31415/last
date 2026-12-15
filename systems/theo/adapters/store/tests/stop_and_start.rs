@@ -259,7 +259,7 @@ fn a_piece_of_an_answer_is_kept_as_a_row_of_its_own_and_the_earlier_pieces_are_n
 
     // The next answer in the chat takes the place of this one: its rows are removed from the file.
     assert_eq!(w.agent_says(&chat, AgentReport::Finished { cost_micros: None, model_ms: None, steps: 1, reused: Reused::None, error: None }).removed, 0);
-    let rows_in_file = |w: &World| rusqlite::Connection::open(&w.file.0).unwrap().query_row("SELECT count(*) FROM table_rows WHERE path = ?1 AND name = 'pieces'", [DELIVERY], |r| r.get::<_, i64>(0)).unwrap();
+    let rows_in_file = |w: &World| rusqlite::Connection::open(&w.file.0).unwrap().query_row("SELECT count(*) FROM t_answer_pieces", [], |r| r.get::<_, i64>(0)).unwrap();
     assert_eq!(rows_in_file(&w), 201);
     assert_eq!(w.question(&david, &chat, "And mercy?"), Ok(Answer::Asking(AskAnswer::Asked)));
     let written = w.agent_says(&chat, AgentReport::Words("Mercy is".into()));
@@ -272,6 +272,73 @@ fn a_piece_of_an_answer_is_kept_as_a_row_of_its_own_and_the_earlier_pieces_are_n
     assert_eq!(w.missed(&david, &chat, 0).len(), 1);
 }
 
+/// A layout for delivery's pieces other than the one Theo declares.
+fn pieces(whole: bool, into: Option<&'static str>) -> Vec<system::Layout> {
+    vec![system::Layout { part: PARTS.iter().position(|p| *p == DELIVERY).unwrap(), table: "pieces", whole, into }]
+}
+
+impl World {
+    /// The server stops, and starts again with the store laid out another way.
+    fn stop_and_start_laid_out(&mut self, layout: &[system::Layout]) -> Vec<String> {
+        self.store = Store::open_laid_out(&self.file.0, layout).unwrap();
+        self.sys = System::new(Box::new(NoBooks));
+        self.store.load(&mut self.sys).unwrap();
+        self.store.moved().to_vec()
+    }
+    fn count(&self, sql: &str) -> i64 {
+        rusqlite::Connection::open(&self.file.0).unwrap().query_row(sql, [], |r| r.get(0)).unwrap()
+    }
+}
+
+#[test]
+fn the_layout_of_the_store_changes_and_no_part_does() {
+    let mut w = World::new("laid-out");
+    w.create("david", Role::Owner, Status::Approved);
+    let token = w.sign_in("david");
+    let david = w.reader_for(&token).unwrap();
+    let chat = w.chat(&david, 3);
+    assert_eq!(w.question(&david, &chat, "What is grace?"), Ok(Answer::Asking(AskAnswer::Asked)));
+    for _ in 0..30 {
+        w.agent_says(&chat, AgentReport::Words("Grace is unmerited favour. ".into()));
+    }
+    // As Theo declares it: the pieces are rows of a table of their own.
+    assert_eq!(w.count("SELECT count(*) FROM t_answer_pieces"), 30);
+    let before = w.everything();
+
+    // The same file opened with the pieces kept as one piece. They are moved, every part holds
+    // what it held, and delivery, which was not told, carries on.
+    let moved = w.stop_and_start_laid_out(&pieces(true, None));
+    assert!(matches!(moved.as_slice(), [one] if one.contains(DELIVERY) && one.contains("pieces") && one.contains("30 rows")), "{moved:?}");
+    assert_eq!(w.everything(), before);
+    assert_eq!(w.count("SELECT count(*) FROM whole_tables"), 1);
+    assert_eq!(w.count("SELECT count(*) FROM sqlite_master WHERE name = 't_answer_pieces'"), 0);
+    let wrote = w.agent_says(&chat, AgentReport::Words("It is not earned.".into()));
+    assert!(wrote.bytes > 30 * 27, "kept as one piece, a new piece writes them all again: {wrote:?}");
+    assert_eq!(w.missed(&david, &chat, 29).len(), 2);
+    // Opened the same way again, nothing moves.
+    let before = w.everything();
+    assert_eq!(w.stop_and_start_laid_out(&pieces(true, None)), [] as [String; 0]);
+    assert_eq!(w.everything(), before);
+
+    // With nothing said about them: rows of the table every part shares.
+    assert_eq!(w.stop_and_start_laid_out(&[]).len(), 1);
+    assert_eq!(w.everything(), before);
+    assert_eq!((w.count("SELECT count(*) FROM table_rows WHERE name = 'pieces'"), w.count("SELECT count(*) FROM whole_tables"), w.count("SELECT count(*) FROM layouts")), (31, 0, 0));
+    w.agent_says(&chat, AgentReport::Words("It is given.".into()));
+
+    // And back to what Theo declares. A new answer then clears the old pieces from where they now are.
+    let before = w.everything();
+    w.stop_and_start();
+    assert_eq!(w.store.moved().len(), 1);
+    assert_eq!(w.everything(), before);
+    assert_eq!((w.count("SELECT count(*) FROM t_answer_pieces"), w.count("SELECT count(*) FROM table_rows WHERE name = 'pieces'")), (32, 0));
+    assert_eq!(w.missed(&david, &chat, 0), w.events);
+    w.agent_says(&chat, AgentReport::Finished { cost_micros: None, model_ms: None, steps: 1, reused: Reused::None, error: None });
+    assert_eq!(w.question(&david, &chat, "And mercy?"), Ok(Answer::Asking(AskAnswer::Asked)));
+    w.agent_says(&chat, AgentReport::Words("Mercy is".into()));
+    assert_eq!(w.count("SELECT count(*) FROM t_answer_pieces"), 1);
+}
+
 #[test]
 fn a_row_that_cannot_be_loaded_stops_the_start_and_names_the_part() {
     let mut w = World::new("damaged-row");
@@ -281,10 +348,16 @@ fn a_row_that_cannot_be_loaded_stops_the_start_and_names_the_part() {
     db.execute("INSERT INTO table_rows (path, name, key, bytes) VALUES (?1, 'drafts', x'00', x'00')", [DELIVERY]).unwrap();
     let failed = Store::open(&w.file.0).unwrap().load(&mut System::new(Box::new(NoBooks))).unwrap_err();
     assert!(failed.contains(DELIVERY) && failed.contains("drafts"), "{failed}");
-    // A row whose bytes are not a piece.
-    db.execute("UPDATE table_rows SET name = 'pieces', bytes = x'ff'", []).unwrap();
+    // A row whose bytes are not what the table holds, in the common table and in a table of its own.
+    db.execute("UPDATE table_rows SET name = 'answers', bytes = x'ff'", []).unwrap();
+    let failed = Store::open(&w.file.0).unwrap().load(&mut System::new(Box::new(NoBooks))).unwrap_err();
+    assert!(failed.contains(DELIVERY) && failed.contains("answers"), "{failed}");
+    db.execute("DELETE FROM table_rows", []).unwrap();
+    db.execute("INSERT INTO t_answer_pieces (key, bytes) VALUES (x'00', x'ff')", []).unwrap();
     let failed = Store::open(&w.file.0).unwrap().load(&mut System::new(Box::new(NoBooks))).unwrap_err();
     assert!(failed.contains(DELIVERY) && failed.contains("pieces"), "{failed}");
+    db.execute("DELETE FROM t_answer_pieces", []).unwrap();
+    db.execute("INSERT INTO table_rows (path, name, key, bytes) VALUES ('x', 'pieces', x'00', x'00')", []).unwrap();
     // Rows for a part Theo does not have are reported, once, and left alone.
     db.execute("UPDATE table_rows SET path = 'readers/guestbook'", []).unwrap();
     db.execute("INSERT INTO table_rows (path, name, key, bytes) VALUES ('readers/guestbook', 'pieces', x'01', x'00')", []).unwrap();

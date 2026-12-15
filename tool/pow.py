@@ -39,6 +39,7 @@ class Comp:
         self.children, self.ports, self.decl, self.wires, self.promises = [], {}, {}, [], []
         self.leaf, self.purpose = False, ""
         self.bundles, self.reads, self.role = {}, [], ""
+        self.kept = "/".join(path)   # the name its state is kept under; a leaf's manifest may say another
 
     @property
     def label(self): return "/".join(self.path) or "(root)"
@@ -63,7 +64,7 @@ def load(directory: Path, path, parent, rep: Report) -> Comp:
         m = tomllib.loads(mf.read_text())
     except tomllib.TOMLDecodeError as e:
         rep.error(c.label, f"component.toml does not parse: {e}"); return c
-    unknown = set(m) - {"purpose", "leaf", "ports", "children", "wires", "contract", "role", "bundles", "reads"}
+    unknown = set(m) - {"purpose", "leaf", "ports", "children", "wires", "contract", "role", "bundles", "reads", "kept"}
     if unknown: rep.error(c.label, f"unknown keys in component.toml: {sorted(unknown)}")
     c.purpose = str(m.get("purpose", "")).strip()
     if not c.purpose: rep.error(c.label, "purpose is missing; say in a sentence or two what this component does for its parent")
@@ -108,6 +109,11 @@ def load(directory: Path, path, parent, rep: Report) -> Comp:
         for q in members: taken[q] = name
         c.bundles[name] = {"ports": members, "about": str(spec["about"])}
     c.reads = list(m.get("reads") or [])
+    if "kept" in m:
+        # A part that is renamed or moved keeps the name its state was kept under, so the state follows it.
+        if not c.leaf: rep.error(c.label, "`kept` belongs on a leaf: only a leaf holds state")
+        elif not isinstance(m["kept"], str) or not KEPT_NAME.match(m["kept"]): rep.error(c.label, "`kept` must be a name such as \"orders/drafts\": lower_snake_case words joined by `/`")
+        else: c.kept = m["kept"]
     c.promises = list(m.get("contract") or [])
     if c.leaf:
         for name, d in c.decl.items():
@@ -293,6 +299,47 @@ def keeps_state(c: Comp) -> bool:
     return bool(text) and not re.search(r"pub\s+struct\s+State\s*(;|\{\s*\}|\(\s*\)\s*;)", text)
 
 
+KEPT_NAME = re.compile(r"^[a-z][a-z0-9_]*(/[a-z][a-z0-9_]*)*$")
+RESERVED_TABLES = {"parts", "table_rows", "whole_tables", "layouts"}
+
+def state_tables(c: Comp):
+    """The tables a leaf's state holds, as its `stored!` line names them."""
+    src = c.dir / "src"
+    text = "\n".join(strip_rust(f.read_text()) for f in sorted(src.rglob("*.rs"))) if src.exists() else ""
+    m = re.search(r"\bstored\s*!\s*[({\[]\s*struct\s+State\s*\{[^}]*\}\s*tables\s*\{([^}]*)\}", text)
+    return [t.strip() for t in m.group(1).split(",") if t.strip()] if m else []
+
+
+def check_layout(root: Comp, cfg, rep: Report):
+    """How the rows of parts' tables are laid out in the store. The parts do not know: this is said
+    in pow.toml, under [[layout]], and whatever keeps the bytes follows it. With nothing said, a
+    table's rows are kept one at a time in the store's common table.
+    Returns [{"part": kept name, "table", "whole": bool, "into": name or None, "about"}]."""
+    leaves = [c for c in walk(root) if c.leaf]
+    names = {}
+    for c in leaves:
+        if c.kept in names: rep.error(c.label, f"is kept under the name '{c.kept}', and so is {names[c.kept].label}: two parts' state would be kept in one place")
+        names.setdefault(c.kept, c)
+    given = cfg.get("layout") or []
+    if given and not cfg.get("storage"): rep.error("pow.toml", "a layout is declared under [[layout]], so the system must also say `storage = true`")
+    out, seen, places = [], set(), set()
+    for v in given if isinstance(given, list) else []:
+        part, table, how, into = str(v.get("part", "")), str(v.get("table", "")), v.get("how", "rows"), v.get("into")
+        where = f"layout of '{part}', table '{table}'"
+        c = names.get(part)
+        if c is None: rep.error("pow.toml", f"{where}: no part is kept under the name '{part}'"); continue
+        if table not in state_tables(c): rep.error("pow.toml", f"{where}: the state of {c.label} has no table '{table}' (its `stored!` line names its tables)"); continue
+        if (part, table) in seen: rep.error("pow.toml", f"{where}: laid out twice"); continue
+        seen.add((part, table))
+        if how not in ("rows", "whole"): rep.error("pow.toml", f"{where}: `how` must be \"rows\" (each row kept on its own) or \"whole\" (the table kept as one piece)"); continue
+        if into is not None and (not isinstance(into, str) or not NAME.match(into) or into in RESERVED_TABLES or into in places or how != "rows"):
+            rep.error("pow.toml", f"{where}: `into` names a table of the store for these rows alone: lower_snake_case, used once, not one of {sorted(RESERVED_TABLES)}, and only with how = \"rows\""); continue
+        if into: places.add(into)
+        if not str(v.get("about", "")).strip(): rep.error("pow.toml", f"{where}: needs `about`: one plain sentence saying why it is laid out so"); continue
+        out.append({"part": part, "table": table, "whole": how == "whole", "into": into, "about": str(v["about"])})
+    return out
+
+
 STORE_ABOUT = "Where what the parts hold is kept across a stop and a start. Each part's state is kept under its own place in the tree, and no part can reach another's."
 
 def check_stores(root: Comp, cfg, rep: Report):
@@ -466,7 +513,7 @@ def gen_ports(c: Comp, storage=False) -> str:
     return GEN + caller + "\n/// Messages this component can receive.\n" + enum("In", "in") + "\n/// Messages this component can send.\n" + enum("Out", "out")
 
 
-def generate(system: Path, root: Comp, dests, cfg, name):
+def generate(system: Path, root: Comp, dests, cfg, name, layout=()):
     leaves = [c for c in walk(root) if c.leaf]
     shared = system / "shared"
     write(shared / "Cargo.toml", GEN_TOML + '[package]\nname = "shared"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[lints.rust]\nunsafe_code = "forbid"\n')
@@ -489,8 +536,8 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         # A caller token names the place a reply must return to: a leaf's reply port, or one of the root's.
         tokens = {}
         def token(comp, port):
-            # With storage a part may keep a token, so it must mean the same caller after the wiring changes: it is made from the caller's place, not from a count.
-            t = tokens.setdefault((comp.path, port), zlib.crc32(("/".join(comp.path) + "." + port).encode()) if storage else len(tokens) + 1)
+            # With storage a part may keep a token, so it must mean the same caller after the wiring changes: it is made from the name the caller's state is kept under (its place, unless its manifest says another), not from a count.
+            t = tokens.setdefault((comp.path, port), zlib.crc32(((comp.kept if comp.leaf else "/".join(comp.path)) + "." + port).encode()) if storage else len(tokens) + 1)
             assert [v for v in tokens.values()].count(t) == 1 and t != 0, "two callers were given the same token; rename a port"
             return t
         def variant(enum, port, spec, bind): return f"{enum}::{camel(port)}" + (f"({bind})" if spec["type"] else "")
@@ -564,6 +611,11 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         L.append("}\n")
         if storage:
             L.append(f"\n/// The parts, by path, in the order `kept` and `put_back` number them.\npub const PARTS: [&str; {len(leaves)}] = [\n" + "".join(f'    "{c.label}",\n' for c in leaves) + "];\n")
+            L.append(f"\n/// The name each part's state is kept under, in the same order. It is the part's path unless its manifest\n/// says another (`kept`): a part that is renamed or moved keeps its name, so what it held follows it.\npub const KEPT: [&str; {len(leaves)}] = [\n" + "".join(f'    "{c.kept}",\n' for c in leaves) + "];\n")
+            here = [(i, l) for l in layout for i, c in enumerate(leaves) if c.kept == l["part"]]
+            L.append("\n/// How one table of one part is laid out in the store. The part does not know.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Layout {\n    /// The part, as `KEPT` numbers it.\n    pub part: usize,\n    pub table: &'static str,\n    /// Kept as one piece, not a row at a time.\n    pub whole: bool,\n    /// A table of the store for these rows alone. `None`: the store's common table.\n    pub into: Option<&'static str>,\n}\n"
+                     f"\n/// The layout declared in pow.toml. A table not named here is kept a row at a time in the store's common table.\npub const LAYOUT: [Layout; {len(here)}] = [\n"
+                     + "".join(f'    Layout {{ part: {i}, table: "{l["table"]}", whole: {str(l["whole"]).lower()}, into: {chr(83) + "ome(" + chr(34) + l["into"] + chr(34) + ")" if l["into"] else "None"} }},\n' for i, l in here) + "];\n")
         write(sysdir / "src" / "lib.rs", "".join(L))
 
     emit(root, system / "generated" / "system", "system")
@@ -656,6 +708,7 @@ def main():
     check_budgets(root, cfg, rep)
     reference = check_reference(root, cfg, rep)
     stores = check_stores(root, cfg, rep)
+    layout = check_layout(root, cfg, rep)
     structure_ok = not rep.errors
     glossary = check_glossary(system, root, rep)
     built = False
@@ -669,14 +722,14 @@ def main():
                       "// " + STUB + ": this part is not written yet. `pow.py check` refuses it while this line is here.\n"
                       "#[derive(Default)]\npub struct State;\n\n" + "pub fn step(state: State, _msg: In" + "".join(f", _{r}: &dyn shared::{camel(r)}" for r in c.reads) + ") -> (State, Vec<Out>) {\n    (state, Vec::new())\n}\n")
                 if fresh: print(f"scaffold: wrote a starting lib.rs for {c.label} ({c.crate})")
-        generate(system, root, dests, cfg, name)
+        generate(system, root, dests, cfg, name, layout)
     if mode == "check":
         check_sources("shared", system / "shared" / "src", rep)
         check_reference_traits(system, root, rep)
         for c in leaves: check_leaf_code(c, rep)
         if cfg.get("storage"): check_storage(system, leaves, rep)
         if not rep.errors:
-            generate(system, root, dests, cfg, name)
+            generate(system, root, dests, cfg, name, layout)
             ok, log = cargo(system, "build", "--workspace", "--offline", "--quiet")
             if not ok: rep.error("build", "the Rust build failed:\n" + log[-6000:])
             else:

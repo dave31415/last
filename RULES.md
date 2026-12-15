@@ -225,7 +225,13 @@ The kept bytes are meant to outlive the code that wrote them, so change a state 
 - **Removing a field** is safe. Old bytes load and the field is dropped.
 - **Adding a variant** to an enum, or reordering variants, is safe.
 - **Renaming a field or a variant, removing a variant, changing a field's type, or adding a field that cannot start empty** makes old bytes fail to load, with a reason naming the type and the field. That is deliberate: it never loads as something else. Such a change needs a step that rewrites what was kept, written for that change.
-- **Renaming or moving a part** leaves its kept state under the old path. Whatever keeps the bytes must report that and not start quietly without it.
+- **Renaming or moving a part**: its state is kept under a name, which is its path unless its manifest says another. So when a part that holds state is renamed or moved, give it the name it had, in its `component.toml`, and what it held follows it:
+
+  ```toml
+  kept = "orders/drafts"      # where this part was when its state was first kept
+  ```
+
+  Caller tokens are made from this name too, so a token another part is holding still means this part. Two parts may not be kept under one name. Without the line, the state stays under the old name and the part starts empty: whatever keeps the bytes must report what it could not place, and not start quietly without it. The generated `System` lists the names as `KEPT`, beside `PARTS`.
 
 ### A state too large to keep whole: tables
 
@@ -251,6 +257,24 @@ shared::stored!(struct State { last_id } tables { answers, pieces });
 - Say in the contract what is kept a row at a time, with a test that asks the state for its changed rows (`shared::Stored::take_rows`), as for any other promise.
 - A field that was kept whole and is made a table under the same name refuses to load ("was kept whole and is now a table"): its rows would otherwise be quietly lost. A table under a new name starts empty, and the old field is dropped like any removed field. A row kept for a table the state no longer has refuses to load. Within a row, the rules above for changing a type hold.
 - Everything is still held in memory and loaded at a start. Tables change what is written, not what is held.
+
+### How tables are laid out in the store
+
+A part says only that something is a table. How its rows are laid out in the store is said apart from the part, in `pow.toml`, and can change without the part changing:
+
+```toml
+[[layout]]
+part = "conversations/answering/delivery"   # the name the part is kept under
+table = "pieces"
+how = "rows"                 # "rows": each row kept on its own (the default). "whole": the table kept as one piece.
+into = "answer_pieces"       # optional, with "rows": a table of the store for these rows alone
+about = "Pieces are by far the most rows kept, so they have a table of their own."
+```
+
+- A table not named is kept a row at a time in the store's common table.
+- The checker refuses a layout for a part or a table that is not there, and one with no `about`.
+- The generated `System` carries the declaration as `LAYOUT`. Whatever keeps the bytes follows it, records in what it keeps which layout that is in, and, when the declared layout differs at a start, moves what is kept to the new one, all of it or none, before anything is loaded.
+- This is the first piece of a wider rule (see `PersistenceIdea.md`, "A change of direction"): the tree says who owns each fact; where and how it is kept is free, behind a mapping that is checked.
 
 Whatever keeps the bytes is an adapter outside the system. It must: load before the first message; after each `deliver`, write what changed in one piece (all of it or none) before any reply is sent out; and stop if a write fails.
 

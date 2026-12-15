@@ -11,5 +11,15 @@ groups = ["conversations/saved", "conversations/answering", "conversations", "bi
 [stores]
 theo_state = { branch = "", about = "One file on the machine Theo runs on. After each message, the state of every part that ran is saved in it under that part's place in the tree, and given back at a start." }
 
+# How parts' tables are laid out in the store. The parts do not know, and none changes when this does:
+# at the next start the store moves what it holds to the new layout. A table not named here is kept
+# a row at a time in the store's common table.
+[[layout]]
+part = "conversations/answering/delivery"
+table = "pieces"
+how = "rows"
+into = "answer_pieces"
+about = "Pieces are by far the most rows Theo keeps and are written hundreds of times for one answer, so they have a table of their own."
+
 [reference]
 library = "The collection of Bibles, confessions, theology books, commentaries and sermons, with its search index. It is built beforehand by a separate program. Theo reads it and never changes it."

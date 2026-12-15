@@ -48,6 +48,10 @@ fn serve(args: &[String]) -> Result<(), String> {
         let library = theo_library::IndexLibrary::open(&library_at)?;
         println!("theo: the library is build {}", library.build_id());
         let store = theo_store::Store::open(&state_file)?;
+        // The state file was in another layout than this Theo declares, and has been moved to it.
+        for moved in store.moved() {
+            println!("theo: the state file was laid out anew. {moved}");
+        }
         let mut sys = system::System::new(Box::new(library));
         let loaded = store.load(&mut sys)?;
         // State kept for a part this Theo does not have means a part was renamed or removed. What it
