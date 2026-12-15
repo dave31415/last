@@ -10,6 +10,7 @@ extern crate alloc;
 //   answering.rs, saved.rs, links.rs, short_versions.rs, feedback.rs   the parts of conversations
 //   bible_reader.rs, browsing.rs, readers.rs                           the other three boxes
 //   library.rs       the library: reference data, and what a part may look up in it
+//   stored.rs        how a part's state is kept as bytes and brought back (written by the tool)
 //
 // Conventions (the same as in systems/readers):
 // - Every request from outside carries `id`, which the reply repeats so the two can be matched,
@@ -33,6 +34,7 @@ mod readers;
 mod readers_text;
 mod saved;
 mod short_versions;
+pub mod stored;
 pub use answering::*;
 pub use bible_reader::*;
 pub use browsing::*;
@@ -46,6 +48,7 @@ pub use readers::*;
 pub use readers_text::*;
 pub use saved::*;
 pub use short_versions::*;
+pub use stored::Stored;
 
 pub const DAY: u64 = 86_400;
 
@@ -58,6 +61,7 @@ pub struct Reader {
     /// The one person who runs this copy of Theo, and may see every work.
     pub owner: bool,
 }
+crate::stored!(struct Reader { id, owner });
 
 /// The reply to any request from outside. `Err` is the sentence the person is shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,3 +82,4 @@ pub enum Answer {
     Study(StudyAnswer),
     Browse(BrowseAnswer),
 }
+crate::stored!(enum Answer { Done, Asking(a), Saved(a), Link(a), Summary(a), Feedback(a), Study(a), Browse(a) });

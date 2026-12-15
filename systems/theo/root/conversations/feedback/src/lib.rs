@@ -26,6 +26,7 @@ pub struct State {
     /// Oldest first. An entry's number is its place here, counted from 1; nothing is ever removed.
     entries: Vec<FeedbackEntry>,
 }
+shared::stored!(struct State { entries });
 
 impl State {
     /// How many entries are kept.

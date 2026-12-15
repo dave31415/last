@@ -22,6 +22,7 @@ struct Job {
     reader: Reader,
     op: PutOp,
 }
+shared::stored!(struct Job { request, now, reader, op });
 
 /// What a request to readers or chats was for.
 enum Waiting {
@@ -32,6 +33,7 @@ enum Waiting {
     /// Chats is putting the next question of a fresh answer's sequence to this chat.
     Step(ChatId),
 }
+shared::stored!(enum Waiting { Allowance(a), Put(a), Step(a) });
 
 /// An answer being written, or the whole sequence of a fresh answer. It holds one slot.
 struct Run {
@@ -47,6 +49,7 @@ struct Run {
     /// For a fresh answer: how many earlier questions are asked again first.
     restoring: u32,
 }
+shared::stored!(struct Run { reader, question, since, kind, cost, rest, restoring });
 
 #[derive(Default)]
 pub struct State {
@@ -57,6 +60,7 @@ pub struct State {
     /// Chat -> the answer being written in it.
     running: BTreeMap<ChatId, Run>,
 }
+shared::stored!(struct State { at_once, last_request, waiting, running });
 
 impl State {
     /// How many answers are being written or are on their way to being started.

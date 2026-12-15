@@ -19,12 +19,14 @@ struct Asked {
     reader: Option<ReaderId>,
     kind: WritingKind,
 }
+shared::stored!(struct Asked { caller, id, at, reader, kind });
 
 #[derive(Default)]
 pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Asked>,
 }
+shared::stored!(struct State { last_request, waiting });
 
 impl State {
     /// How many pieces the model has been asked for and has not yet answered.

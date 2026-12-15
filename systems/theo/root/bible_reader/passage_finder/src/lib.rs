@@ -34,6 +34,7 @@ struct Waiting {
     /// What they typed, kept only until the reply, which repeats it when nothing is found.
     description: String,
 }
+shared::stored!(struct Waiting { request, description });
 
 #[derive(Default)]
 pub struct State {
@@ -44,6 +45,7 @@ pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { limit, used, last_request, waiting });
 
 impl State {
     /// For tests: everything a reader typed that is held at this moment.

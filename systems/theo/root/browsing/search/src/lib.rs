@@ -30,6 +30,7 @@ const OWNER_ONLY: &str = "Only the owner can do that.";
 pub struct State {
     made: BTreeMap<ReaderId, Vec<u64>>,
 }
+shared::stored!(struct State { made });
 
 impl State {
     /// Everything this part remembers: each search as (reader, when).

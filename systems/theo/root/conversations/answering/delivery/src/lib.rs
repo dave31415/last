@@ -22,11 +22,13 @@ struct Kept {
     last: u64,
     events: Vec<ChatEvent>,
 }
+shared::stored!(struct Kept { reader, last, events });
 
 #[derive(Default)]
 pub struct State {
     chats: BTreeMap<ChatId, Kept>,
 }
+shared::stored!(struct State { chats });
 
 impl State {
     /// How many chats have pieces kept.

@@ -28,6 +28,7 @@ struct Kept {
     /// Its place among the front page's examples, if the owner chose it.
     example: Option<u64>,
 }
+shared::stored!(struct Kept { key, maker, conversation, up_to, page, example });
 
 /// A preview or a link waiting for saved to give the turns.
 struct Waiting {
@@ -40,6 +41,7 @@ struct Waiting {
     /// The key the link will have; None for a preview.
     key: Option<String>,
 }
+shared::stored!(struct Waiting { request, now, maker, conversation, up_to, version, key });
 
 #[derive(Default)]
 pub struct State {
@@ -48,6 +50,7 @@ pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { pages, last_request, waiting });
 
 impl State {
     /// How many pages are kept, emptied ones included.

@@ -10,3 +10,7 @@ shared = { path = "../../shared" }
 c_invoices = { path = "../../root/invoices" }
 c_orders = { path = "../../root/orders" }
 c_counter = { path = "../../root/counter" }
+
+[features]
+# For tests of storage: before every message, every part's state is kept as bytes and brought back.
+restarts = []

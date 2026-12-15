@@ -8,12 +8,14 @@ pub enum Role {
     Owner,
     Friend,
 }
+crate::stored!(enum Role { Owner, Friend });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Trial,
     Approved,
 }
+crate::stored!(enum Status { Trial, Approved });
 
 /// One person's account, as every part sees it. The password hash is not part of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +34,9 @@ pub struct Account {
     pub abroad: bool,
     pub approved_at: Option<u64>,
 }
+crate::stored!(struct Account {
+    id, username, name, role, status, disabled, created, last_seen, own_limit, abroad, approved_at,
+});
 
 impl Account {
     pub fn is_owner(&self) -> bool {
@@ -199,6 +204,7 @@ pub struct Pref {
     pub key: String,
     pub value: String,
 }
+crate::stored!(struct Pref { key, value });
 
 // ---------------------------------------------------------------- usage
 
@@ -236,6 +242,7 @@ pub enum AllowanceKind {
     Trial,
     Daily,
 }
+crate::stored!(enum AllowanceKind { None, Trial, Daily });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Allowance {
@@ -243,6 +250,7 @@ pub struct Allowance {
     pub used: u32,
     pub limit: Option<u32>,
 }
+crate::stored!(struct Allowance { kind, used, limit });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Person {

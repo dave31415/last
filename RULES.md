@@ -22,6 +22,7 @@ A system is a tree of components. A person reads it as a diagram and never reads
   root/<child>/...         one directory per child, recursively  (you write)
   acceptance/              ordinary Rust crate, end-to-end tests (you write)
   generated/               runtime and viewer                    (never edit)
+  shared/src/stored.rs     how state is kept as bytes, when storage is on (written by the tool; never edit)
   Cargo.toml               workspace                             (never edit)
 ```
 
@@ -191,6 +192,42 @@ pub fn step(state: State, msg: In, library: &dyn shared::Library) -> (State, Vec
 Reference data is outside the diagram, so nothing a reader of the diagram needs to trust may be decided inside it. A lookup is never told who is asking. It returns what it finds, marked with whatever a part needs in order to decide (who may see it, where it may be sent), and the part that asked does the withholding. A promise such as "a reader sees nothing from a work kept from them" then belongs to a part, with a contract clause and a test, and the test can use a stand-in that hands back everything.
 
 A sign this rule is being broken: a part whose contract test can only check that it passed the right argument to a lookup.
+
+## Keeping state across a stop
+
+A system whose state must outlive a stop and a start says so in `pow.toml`:
+
+```toml
+storage = true
+```
+
+The parts still read and write nothing. Each one says how its state becomes bytes; something outside the system keeps the bytes and hands them back at a start.
+
+- The tool writes `shared/src/stored.rs`: the trait `Stored`, and the macro `stored!`. The shared crate's `lib.rs` must contain `pub mod stored;` and `pub use stored::Stored;`.
+- Every leaf says how its state is kept, by naming its fields next to the definition. So does every type the state is made of. Leave a field out and it does not compile.
+
+```rust
+#[derive(Default)]
+pub struct State { records: BTreeMap<u64, Record>, last_id: u64 }
+shared::stored!(struct State { records, last_id });
+
+struct Record { name: String, role: Role }
+shared::stored!(struct Record { name, role });
+shared::stored!(enum Waiting { Create { asker, now }, Outside(a), Nobody });
+```
+
+- The generated `System` then has `kept(part)` (a part's state as bytes), `put_back(part, bytes)`, `take_changed()` (the parts that have run since last asked) and the list `PARTS`. A caller token (`Caller`) is made from the caller's place in the diagram, so one that a part is holding means the same caller after the wiring changes.
+- `check` runs every test in `acceptance/` a second time, with every part's state kept as bytes and brought back before every message. A state that does not come back as it was fails there.
+
+The kept bytes are meant to outlive the code that wrote them, so change a state with this in mind:
+
+- **Adding a field** is safe when it can start empty: a number, a text, a list, a map, an `Option`. Old bytes load with it empty.
+- **Removing a field** is safe. Old bytes load and the field is dropped.
+- **Adding a variant** to an enum, or reordering variants, is safe.
+- **Renaming a field or a variant, removing a variant, changing a field's type, or adding a field that cannot start empty** makes old bytes fail to load, with a reason naming the type and the field. That is deliberate: it never loads as something else. Such a change needs a step that rewrites what was kept, written for that change.
+- **Renaming or moving a part** leaves its kept state under the old path. Whatever keeps the bytes must report that and not start quietly without it.
+
+Whatever keeps the bytes is an adapter outside the system. It must: load before the first message; after each `deliver`, write what changed in one piece (all of it or none) before any reply is sent out; and stop if a write fails.
 
 ## Testing a group on its own
 

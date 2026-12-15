@@ -20,12 +20,14 @@ struct Record {
     /// The hash of the password, as the hasher gave it. The password itself is never kept.
     hash: String,
 }
+shared::stored!(struct Record { account, hash });
 
 /// Who is waiting for a new account: someone outside, or joining.
 enum Asker {
     Outside(u64),
     Joining(u64),
 }
+shared::stored!(enum Asker { Outside(a), Joining(a) });
 
 /// A request that is waiting for the hasher.
 enum Waiting {
@@ -33,6 +35,10 @@ enum Waiting {
     Authenticate { request: u64, user: Option<u64> },
     SetPassword { request: u64, user: u64 },
 }
+shared::stored!(enum Waiting {
+    Create { asker, username, name, role, status, now }, Authenticate { request, user },
+    SetPassword { request, user },
+});
 
 #[derive(Default)]
 pub struct State {
@@ -41,6 +47,7 @@ pub struct State {
     last_hasher_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { records, last_id, last_hasher_request, waiting });
 
 const TAKEN: &str = "That username is taken.";
 

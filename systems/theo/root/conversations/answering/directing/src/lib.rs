@@ -40,6 +40,10 @@ struct Draft {
     /// A piece of this answer has gone to the reader, so the next is not the first.
     begun: bool,
 }
+shared::stored!(struct Draft {
+    reader, conversation, question, kind, settings, asked, first_report_ms, said, lookups, commands, outputs,
+    open, spans, stopped, begun,
+});
 
 impl Draft {
     /// A restoring question is asked again only to rebuild the chat; the reader is shown a note, not the answer.
@@ -69,6 +73,7 @@ pub struct State {
     /// same run of pieces for the reader.
     carrying_on: BTreeSet<ChatId>,
 }
+shared::stored!(struct State { drafts, carrying_on });
 
 impl State {
     /// How many answers are being written.

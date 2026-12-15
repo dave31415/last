@@ -15,3 +15,7 @@ c_readers__site = { path = "../../../root/readers/site" }
 c_readers__usage = { path = "../../../root/readers/usage" }
 c_readers__log = { path = "../../../root/readers/log" }
 c_readers__costs = { path = "../../../root/readers/costs" }
+
+[features]
+# For tests of storage: before every message, every part's state is kept as bytes and brought back.
+restarts = []

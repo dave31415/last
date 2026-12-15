@@ -31,6 +31,7 @@ struct Kept {
     problems: Vec<String>,
     withdrawn: bool,
 }
+shared::stored!(struct Kept { text, sources, model, written, problems, withdrawn });
 
 /// An introduction the model has been asked for.
 struct Waiting {
@@ -40,6 +41,7 @@ struct Waiting {
     /// It has already been written once and failed the check.
     again: bool,
 }
+shared::stored!(struct Waiting { request, now, book, again });
 
 #[derive(Default)]
 pub struct State {
@@ -48,6 +50,7 @@ pub struct State {
     waiting: BTreeMap<u64, Waiting>,
     last_request: u64,
 }
+shared::stored!(struct State { kept, waiting, last_request });
 
 /// How the reader names the book.
 fn title(book: &str) -> &str {

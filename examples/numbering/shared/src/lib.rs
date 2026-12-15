@@ -4,6 +4,10 @@ extern crate alloc;
 
 use alloc::string::String;
 
+// How a part's state is kept as bytes and brought back. The tool writes stored.rs.
+pub mod stored;
+pub use stored::Stored;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Label(pub String);
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +34,7 @@ pub struct Draft {
     pub label: Option<String>,
     pub number: Option<u32>,
 }
+stored!(struct Draft { label, number });
 
 /// Reference data: the fixed wording printed at the top of every document. A part that says it
 /// reads the letterhead is handed one of these with each message. It can only be looked at.

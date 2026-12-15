@@ -28,6 +28,7 @@ pub struct State {
     chats: BTreeMap<String, u64>,
     limits: BTreeMap<String, i64>,
 }
+shared::stored!(struct State { accounts, questions, chats, limits });
 
 fn spec(key: &str) -> Option<&'static LimitSpec> {
     LIMITS.iter().find(|s| s.key == key)

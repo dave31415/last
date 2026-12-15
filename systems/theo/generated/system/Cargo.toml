@@ -32,3 +32,7 @@ c_bible_reader__passage_finder = { path = "../../root/bible_reader/passage_finde
 c_bible_reader__writing = { path = "../../root/bible_reader/writing" }
 c_browsing__reading = { path = "../../root/browsing/reading" }
 c_browsing__search = { path = "../../root/browsing/search" }
+
+[features]
+# For tests of storage: before every message, every part's state is kept as bytes and brought back.
+restarts = []

@@ -21,6 +21,7 @@ use shared::{Answer, BrowseAnswer, BrowseLine, Library, Marks, Reader, Reply};
 /// This part remembers nothing: every answer is read from the library afresh.
 #[derive(Default)]
 pub struct State;
+shared::stored!(struct State;);
 
 /// What one reader may be shown.
 pub(crate) struct Seen<'a> {

@@ -10,3 +10,7 @@ shared = { path = "../../../shared" }
 c_conversations__saved__record = { path = "../../../root/conversations/saved/record" }
 c_conversations__saved__search = { path = "../../../root/conversations/saved/search" }
 c_conversations__saved__export = { path = "../../../root/conversations/saved/export" }
+
+[features]
+# For tests of storage: before every message, every part's state is kept as bytes and brought back.
+restarts = []

@@ -24,6 +24,7 @@ struct Waiting {
     extended: bool,
     form: DocumentForm,
 }
+shared::stored!(struct Waiting { request, now, conversation, turn, extended, form });
 
 /// Nothing is kept but the requests the record has not yet answered.
 #[derive(Default)]
@@ -31,6 +32,7 @@ pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { last_request, waiting });
 
 impl State {
     /// How many requests are waiting for the record.

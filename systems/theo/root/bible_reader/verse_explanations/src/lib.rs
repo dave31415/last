@@ -56,6 +56,7 @@ struct Waiting {
     sources: Vec<String>,
     asked: u64,
 }
+shared::stored!(struct Waiting { requests, key, sources, asked });
 
 #[derive(Default)]
 pub struct State {
@@ -66,6 +67,7 @@ pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { kept, begun, limit, last_request, waiting });
 
 impl State {
     /// For tests: how many explanations are kept.

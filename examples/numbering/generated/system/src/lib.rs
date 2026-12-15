@@ -33,6 +33,8 @@ pub struct System {
     s2: c_counter::State, // counter
     /// Reference data: lent, read-only, to the parts that read it.
     r_letterhead: Box<dyn shared::Letterhead>,
+    /// The parts that have run since `take_changed` was last asked.
+    changed: std::collections::BTreeSet<usize>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
@@ -40,13 +42,15 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(letterhead: Box<dyn shared::Letterhead>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), r_letterhead: letterhead, trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), r_letterhead: letterhead, changed: Default::default(), trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
         let mut q: VecDeque<Task> = VecDeque::new();
         let mut out: Vec<RootOut> = Vec::new();
         let mut budget: u32 = 100000;
+        #[cfg(feature = "restarts")]
+        self.restart();
         match msg {
             RootIn::MakeInvoice(v) => {
                 self.trace.push(format!("(outside).make_invoice -> invoices.make: {:?}", v));
@@ -57,11 +61,11 @@ impl System {
                 q.push_back(Task::L1(c_orders::In::Make(v.clone())));
             }
             RootIn::ClockReply(who, v) => {
-                if who.0 == 1 {
+                if who.0 == 2355527129 {
                     self.trace.push(format!("(outside).clock_reply -> invoices.clock_reply: {:?}", v));
                     q.push_back(Task::L0(c_invoices::In::ClockReply(v.clone())));
                 }
-                if who.0 == 2 {
+                if who.0 == 929154759 {
                     self.trace.push(format!("(outside).clock_reply -> orders.clock_reply: {:?}", v));
                     q.push_back(Task::L1(c_orders::In::ClockReply(v.clone())));
                 }
@@ -74,15 +78,16 @@ impl System {
                     let state = std::mem::take(&mut self.s0);
                     let (state, outs): (c_invoices::State, Vec<c_invoices::Out>) = c_invoices::step(state, m, &*self.r_letterhead);
                     self.s0 = state;
+                    self.changed.insert(0);
                     for o in outs {
                         match o {
                             c_invoices::Out::Numbers(v) => {
                                 self.trace.push(format!("invoices.numbers -> counter.next: {:?}", v));
-                                q.push_back(Task::L2(c_counter::In::Next(c_counter::Caller(3), v.clone())));
+                                q.push_back(Task::L2(c_counter::In::Next(c_counter::Caller(520864158), v.clone())));
                             }
                             c_invoices::Out::Clock(v) => {
                                 self.trace.push(format!("invoices.clock -> (outside).clock: {:?}", v));
-                                out.push(RootOut::Clock(Caller(1), v.clone()));
+                                out.push(RootOut::Clock(Caller(2355527129), v.clone()));
                             }
                             c_invoices::Out::Made(v) => {
                                 self.trace.push(format!("invoices.made -> (outside).documents: {:?}", v));
@@ -95,15 +100,16 @@ impl System {
                     let state = std::mem::take(&mut self.s1);
                     let (state, outs): (c_orders::State, Vec<c_orders::Out>) = c_orders::step(state, m, &*self.r_letterhead);
                     self.s1 = state;
+                    self.changed.insert(1);
                     for o in outs {
                         match o {
                             c_orders::Out::Numbers(v) => {
                                 self.trace.push(format!("orders.numbers -> counter.next: {:?}", v));
-                                q.push_back(Task::L2(c_counter::In::Next(c_counter::Caller(4), v.clone())));
+                                q.push_back(Task::L2(c_counter::In::Next(c_counter::Caller(2549690178), v.clone())));
                             }
                             c_orders::Out::Clock(v) => {
                                 self.trace.push(format!("orders.clock -> (outside).clock: {:?}", v));
-                                out.push(RootOut::Clock(Caller(2), v.clone()));
+                                out.push(RootOut::Clock(Caller(929154759), v.clone()));
                             }
                             c_orders::Out::Made(v) => {
                                 self.trace.push(format!("orders.made -> (outside).documents: {:?}", v));
@@ -116,14 +122,15 @@ impl System {
                     let state = std::mem::take(&mut self.s2);
                     let (state, outs): (c_counter::State, Vec<c_counter::Out>) = c_counter::step(state, m);
                     self.s2 = state;
+                    self.changed.insert(2);
                     for o in outs {
                         match o {
                             c_counter::Out::NextReply(who, v) => {
-                                if who.0 == 3 {
+                                if who.0 == 520864158 {
                                     self.trace.push(format!("counter.next_reply -> invoices.numbers_reply: {:?}", v));
                                     q.push_back(Task::L0(c_invoices::In::NumbersReply(v.clone())));
                                 }
-                                if who.0 == 4 {
+                                if who.0 == 2549690178 {
                                     self.trace.push(format!("counter.next_reply -> orders.numbers_reply: {:?}", v));
                                     q.push_back(Task::L1(c_orders::In::NumbersReply(v.clone())));
                                 }
@@ -135,4 +142,49 @@ impl System {
         }
         out
     }
+
+    /// What part `part` holds now, as bytes to keep. Parts are numbered as in `PARTS`.
+    pub fn kept(&self, part: usize) -> Vec<u8> {
+        match part {
+            0 => shared::stored::keep(&self.s0),
+            1 => shared::stored::keep(&self.s1),
+            2 => shared::stored::keep(&self.s2),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Give part `part` back what it held, from bytes that `kept` made. Do this before the first message.
+    /// On failure nothing changes, and the reason names the part.
+    pub fn put_back(&mut self, part: usize, bytes: &[u8]) -> Result<(), String> {
+        let named = |e: shared::stored::Lost| format!("{}: {}", PARTS.get(part).copied().unwrap_or("?"), e.0);
+        match part {
+            0 => self.s0 = shared::stored::bring_back(bytes).map_err(named)?,
+            1 => self.s1 = shared::stored::bring_back(bytes).map_err(named)?,
+            2 => self.s2 = shared::stored::bring_back(bytes).map_err(named)?,
+            _ => return Err(format!("there is no part numbered {part}")),
+        }
+        Ok(())
+    }
+
+    /// The parts that have run since this was last asked: the only ones whose state can have changed.
+    pub fn take_changed(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.changed).into_iter().collect()
+    }
+
+    /// Keep every part's state as bytes and bring it back, as a stop and a start would.
+    #[cfg(feature = "restarts")]
+    fn restart(&mut self) {
+        for part in 0..PARTS.len() {
+            let bytes = self.kept(part);
+            self.put_back(part, &bytes).expect("a part's state did not come back from its own bytes");
+            assert_eq!(self.kept(part), bytes, "{}: its state came back different", PARTS[part]);
+        }
+    }
 }
+
+/// The parts, by path, in the order `kept` and `put_back` number them.
+pub const PARTS: [&str; 3] = [
+    "invoices",
+    "orders",
+    "counter",
+];

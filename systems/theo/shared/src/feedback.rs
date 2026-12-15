@@ -27,6 +27,7 @@ pub enum FeedbackKind {
     Other,
     Answer,
 }
+crate::stored!(enum FeedbackKind { Suggestion, Feature, Problem, Content, Other, Answer });
 
 /// The answer a reader was looking at, copied as they saw it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +62,7 @@ pub enum FeedbackAnswer {
     Kept(u64),
     Entries(Vec<FeedbackEntry>),
 }
+crate::stored!(enum FeedbackAnswer { Kept(a), Entries(a) });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FeedbackEntry {
@@ -77,3 +79,6 @@ pub struct FeedbackEntry {
     pub text: String,
     pub dealt_with: bool,
 }
+crate::stored!(struct FeedbackEntry {
+    entry, at, reader, name, username, kind, conversation, question, answer, rating, text, dealt_with,
+});

@@ -33,7 +33,7 @@ To check that everything works after cloning (the first build takes a few minute
 
 ```
 python3 tool/pow.py check systems/theo     # should end: PASS: structure, source rules, build and tests
-python3 tool/selftest.py                   # should end: 35 of 35 checks behaved as expected
+python3 tool/selftest.py                   # should end: 38 of 38 checks behaved as expected
 ```
 
 ## The real library
@@ -42,8 +42,10 @@ Theo's parts read the library through a trait and are tested with small stand-in
 
 ```
 python3 tool/library_data.py /path/to/theology   # copies the index into data/ (2.5 GB; git ignores it)
-cd systems/theo/adapters && cargo test           # should end: 13 passed, after 8 passed
+cd systems/theo/adapters && cargo test           # should end: 13 passed, after 8 passed; then 6 passed for the store
 ```
+
+The store (`systems/theo/adapters/store`) keeps what Theo's parts hold in one SQLite file, so that Theo can stop and start with nothing lost. Its tests need no library data.
 
 `library_data.py` needs PyYAML and a copy of the original Theo with its index built. Without the data the adapter's tests say they were skipped and pass. Never commit `data/`: the text is partly in copyright.
 

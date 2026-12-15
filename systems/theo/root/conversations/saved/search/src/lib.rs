@@ -25,6 +25,7 @@ pub struct State {
     next: u64,
     waiting: BTreeMap<u64, SearchRequest>,
 }
+shared::stored!(struct State { next, waiting });
 
 impl State {
     /// How many searches are waiting for the record.

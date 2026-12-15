@@ -91,6 +91,7 @@ pub enum StudyAnswer {
     Passage(String),
     Introductions(Vec<IntroductionLine>),
 }
+crate::stored!(enum StudyAnswer { Aid(a), Standing(a), Passage(a), Introductions(a) });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StudyAid {
@@ -100,6 +101,7 @@ pub struct StudyAid {
     pub written: u64,
     pub model: String,
 }
+crate::stored!(struct StudyAid { text, sources, written, model });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Standing {
@@ -108,6 +110,7 @@ pub enum Standing {
     Withdrawn,
     NoneYet,
 }
+crate::stored!(enum Standing { Kept(a), BeingWritten, Withdrawn, NoneYet });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IntroductionLine {
@@ -117,3 +120,4 @@ pub struct IntroductionLine {
     /// What is wrong with it: a missing part, or a passage not in the book.
     pub problems: Vec<String>,
 }
+crate::stored!(struct IntroductionLine { book, written, withdrawn, problems });

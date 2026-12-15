@@ -40,11 +40,15 @@ struct Chat {
     awake: bool,
     last_used: u64,
 }
+shared::stored!(struct Chat {
+    reader, conversation, continued, answered, settings, questions, answering, awake, last_used,
+});
 
 #[derive(Default)]
 pub struct State {
     chats: BTreeMap<ChatId, Chat>,
 }
+shared::stored!(struct State { chats });
 
 impl State {
     /// How many chats are open, for the contract tests.

@@ -19,6 +19,7 @@ struct Login {
     user: u64,
     expires: u64,
 }
+shared::stored!(struct Login { user, expires });
 
 #[derive(Default)]
 pub struct State {
@@ -29,6 +30,7 @@ pub struct State {
     /// When each person was last reported as active.
     reported: BTreeMap<u64, u64>,
 }
+shared::stored!(struct State { logins, accounts, reported });
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     let req = match msg {

@@ -24,6 +24,7 @@ pub struct State {
     /// When settings began to be kept here; none until it is marked.
     moved_at: Option<u64>,
 }
+shared::stored!(struct State { prefs, created, moved_at });
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     let req = match msg {

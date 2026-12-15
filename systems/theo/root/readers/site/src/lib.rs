@@ -23,6 +23,7 @@ pub const LIMITS: [LimitSpec; 3] = [
 pub struct State {
     settings: BTreeMap<String, String>,
 }
+shared::stored!(struct State { settings });
 
 fn spec(key: &str) -> Option<&'static LimitSpec> {
     LIMITS.iter().find(|s| s.key == key)

@@ -71,6 +71,7 @@ pub enum AskAnswer {
     OpenChats(Vec<OpenChat>),
     BeingAnswered(Vec<AnswerInProgress>),
 }
+crate::stored!(enum AskAnswer { Chat(a), Asked, Stopping, Pieces(a), OpenChats(a), BeingAnswered(a) });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenChat {
@@ -79,6 +80,7 @@ pub struct OpenChat {
     pub questions: u32,
     pub asleep: bool,
 }
+crate::stored!(struct OpenChat { reader, idle_seconds, questions, asleep });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnswerInProgress {
@@ -86,6 +88,7 @@ pub struct AnswerInProgress {
     pub question: String,
     pub seconds: u64,
 }
+crate::stored!(struct AnswerInProgress { reader, question, seconds });
 
 // ---------------------------------------------------------------- to the browser
 
@@ -98,6 +101,7 @@ pub struct ChatEvent {
     pub number: u32,
     pub what: PieceKind,
 }
+crate::stored!(struct ChatEvent { chat, reader, number, what });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PieceKind {
@@ -113,6 +117,7 @@ pub enum PieceKind {
     /// The closing piece. Every answer has exactly one.
     Closed(Closing),
 }
+crate::stored!(enum PieceKind { Words(a), StartAgain, Lookup(a), Found(a), Note(a), Closed(a) });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Closing {
@@ -126,6 +131,7 @@ pub struct Closing {
     pub cost_micros: Option<u64>,
     pub reused: Reused,
 }
+crate::stored!(struct Closing { conversation, outcome, answer, read, settings, timing, cost_micros, reused });
 
 // ---------------------------------------------------------------- questions <-> readers
 
@@ -171,6 +177,9 @@ pub enum PutOp {
     /// Close this chat and open a new one in its place, for a fresh answer to question `turn`.
     StartOver { chat: ChatId, turn: u32, question: String, random: Vec<u8> },
 }
+crate::stored!(enum PutOp {
+    Ask { chat, question, kind, step }, Stop { chat }, StartOver { chat, turn, question, random },
+});
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PutReply {
@@ -185,6 +194,7 @@ pub enum Put {
     /// The new chat, and the questions asked before the one to answer fresh, in order.
     StartedOver { chat: ChatId, earlier: Vec<String> },
 }
+crate::stored!(enum Put { Asked, Stopping, StartedOver { chat, earlier } });
 
 /// The news that the answer in one chat has ended.
 #[derive(Debug, Clone, PartialEq, Eq)]

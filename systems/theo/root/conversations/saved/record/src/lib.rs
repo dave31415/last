@@ -23,12 +23,14 @@ struct Kept {
     owner: ReaderId,
     conversation: Conversation,
 }
+shared::stored!(struct Kept { owner, conversation });
 
 /// What a request to answering was for.
 enum Waiting {
     Continue { request: u64 },
     Delete { request: u64, conversation: ConversationId },
 }
+shared::stored!(enum Waiting { Continue { request }, Delete { request, conversation } });
 
 #[derive(Default)]
 pub struct State {
@@ -36,6 +38,7 @@ pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { kept, last_request, waiting });
 
 impl State {
     /// Whether any kept question, answer, extended or short version contains these words. For the contract tests.

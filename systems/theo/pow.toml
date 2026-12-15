@@ -2,6 +2,8 @@ name = "Theo"
 max_children = 6
 max_ports = 8
 extra_members = ["acceptance"]
+# What the parts hold must outlive a stop and a start: every state can be kept as bytes and brought back.
+storage = true
 # Groups that can be run on their own, as if each were the whole system, for tests in acceptance/.
 groups = ["conversations/saved", "conversations/answering", "conversations", "bible_reader", "readers"]
 

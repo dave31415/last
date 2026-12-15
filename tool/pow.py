@@ -9,14 +9,14 @@ Usage:
                                   be written and tested one at a time (cargo test -p <crate>)
 
 A system directory contains:
-    pow.toml                  name and size budgets
+    pow.toml                  name and size budgets; `storage = true` if state must outlive a stop
     shared/src/*.rs            shared types and pure functions (agent-written)
     root/                     the component tree; every directory has a component.toml
     acceptance/               optional ordinary Rust crate with end-to-end tests
 Everything under generated/, every Cargo.toml in shared/ and root/, and every
 src/ports.rs is written by this tool and overwritten on each run.
 """
-import json, os, re, subprocess, sys, tomllib
+import json, os, re, subprocess, sys, tomllib, zlib
 from pathlib import Path
 
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -372,6 +372,19 @@ def check_reference_traits(system: Path, root: Comp, rep: Report):
         if re.search(r"&\s*mut\s+self\b|\bmut\s+self\b", src[m.end():i]): rep.error("shared", f"trait {camel(r)}: reference data is never changed, so no method may take `&mut self`")
 
 
+def check_storage(system: Path, leaves, rep: Report):
+    """With `storage = true` in pow.toml, every part's state can be kept as bytes and brought back."""
+    lib = system / "shared" / "src" / "lib.rs"
+    text = strip_rust(lib.read_text()) if lib.exists() else ""
+    if not re.search(r"\bpub\s+mod\s+stored\s*;", text) or not re.search(r"\bpub\s+use\s+stored\s*::\s*Stored\s*;", text):
+        rep.error("shared", "storage is on, so shared/src/lib.rs must contain `pub mod stored;` and `pub use stored::Stored;` (the tool writes stored.rs)")
+    for c in leaves:
+        src = c.dir / "src"
+        text = "\n".join(strip_rust(f.read_text()) for f in sorted(src.rglob("*.rs"))) if src.exists() else ""
+        if not re.search(r"\bstored\s*!\s*[({\[]\s*struct\s+State\b", text):
+            rep.error(c.label, "storage is on, so this part must say how its state is kept: `shared::stored!(struct State { ...its fields... });`")
+
+
 def check_leaf_code(c: Comp, rep: Report):
     check_sources(c.label, c.dir / "src", rep)
     lib = c.dir / "src" / "lib.rs"
@@ -407,12 +420,12 @@ def write(path: Path, text: str):
 def rel(a: Path, b: Path) -> str: return os.path.relpath(b, a).replace(os.sep, "/")
 
 
-def gen_ports(c: Comp) -> str:
+def gen_ports(c: Comp, storage=False) -> str:
     def enum(name, d):
         vs = [f"    /// {s['about']}\n" * bool(s["about"]) + f"    {camel(p)}" + (f"({'Caller, ' * s['many']}shared::{s['type']})" if s["type"] else "") + "," for p, s in c.ports.items() if s["dir"] == d]
         return f"#[derive(Debug, Clone)]\npub enum {name} {{\n" + "\n".join(vs) + ("\n" if vs else "") + "}\n"
     caller = ("\n/// Says which caller a request came from. Hand it back unchanged with the reply, so the reply reaches that caller.\n"
-              "#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]\npub struct Caller(pub u32);\n") if any(s["many"] for s in c.ports.values()) else ""
+              "#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]\npub struct Caller(pub u32);\n" + "shared::stored!(struct Caller(a));\n" * storage) if any(s["many"] for s in c.ports.values()) else ""
     return GEN + caller + "\n/// Messages this component can receive.\n" + enum("In", "in") + "\n/// Messages this component can send.\n" + enum("Out", "out")
 
 
@@ -420,9 +433,11 @@ def generate(system: Path, root: Comp, dests, cfg, name):
     leaves = [c for c in walk(root) if c.leaf]
     shared = system / "shared"
     write(shared / "Cargo.toml", GEN_TOML + '[package]\nname = "shared"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[lints.rust]\nunsafe_code = "forbid"\n')
+    storage = bool(cfg.get("storage"))
+    if storage: write(shared / "src" / "stored.rs", GEN.replace("component.toml", "tool/stored.rs") + (Path(__file__).resolve().parent / "stored.rs").read_text())
     for c in leaves:
         write(c.dir / "Cargo.toml", GEN_TOML + f'[package]\nname = "{c.crate}"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies]\nshared = {{ path = "{rel(c.dir, shared)}" }}\n\n[lints.rust]\nunsafe_code = "forbid"\n')
-        write(c.dir / "src" / "ports.rs", gen_ports(c))
+        write(c.dir / "src" / "ports.rs", gen_ports(c, storage))
 
     def emit(root, sysdir, pkg):
         """Write a crate that runs `root` and everything inside it as one deterministic function.
@@ -430,12 +445,17 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         group's own border is the outside, and a test plays whatever lies beyond it."""
         leaves = [c for c in walk(root) if c.leaf]
         deps = "".join(f'{c.crate} = {{ path = "{rel(sysdir, c.dir)}" }}\n' for c in leaves)
-        write(sysdir / "Cargo.toml", GEN_TOML + f'[package]\nname = "{pkg}"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies]\nshared = {{ path = "{rel(sysdir, shared)}" }}\n{deps}')
+        write(sysdir / "Cargo.toml", GEN_TOML + f'[package]\nname = "{pkg}"\nversion = "0.0.0"\nedition = "2024"\npublish = false\n\n[dependencies]\nshared = {{ path = "{rel(sysdir, shared)}" }}\n{deps}'
+              + "\n[features]\n# For tests of storage: before every message, every part's state is kept as bytes and brought back.\nrestarts = []\n" * storage)
 
         idx = {c.path: i for i, c in enumerate(leaves)}
         # A caller token names the place a reply must return to: a leaf's reply port, or one of the root's.
         tokens = {}
-        def token(comp, port): return tokens.setdefault((comp.path, port), len(tokens) + 1)
+        def token(comp, port):
+            # With storage a part may keep a token, so it must mean the same caller after the wiring changes: it is made from the caller's place, not from a count.
+            t = tokens.setdefault((comp.path, port), zlib.crc32(("/".join(comp.path) + "." + port).encode()) if storage else len(tokens) + 1)
+            assert [v for v in tokens.values()].count(t) == 1 and t != 0, "two callers were given the same token; rename a port"
+            return t
         def variant(enum, port, spec, bind): return f"{enum}::{camel(port)}" + (f"({bind})" if spec["type"] else "")
         def sends(src_label, comp, port, spec, indent, who=None):
             """Code that passes value `v` from (comp, port) to everything it is wired to.
@@ -470,11 +490,12 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         L.append("enum Task {\n" + "".join(f"    L{i}({c.crate}::In),\n" for i, c in enumerate(leaves)) + "}\n\n")
         refs = [r for r in (cfg.get("reference") or {}) if any(r in c.reads for c in leaves)]
         L.append("/// Holds every component's state value between messages.\n" + "#[derive(Default)]\n" * (not refs) + "pub struct System {\n" + "".join(f"    s{i}: {c.crate}::State, // {c.label}\n" for i, c in enumerate(leaves))
-                 + "".join(f"    /// Reference data: lent, read-only, to the parts that read it.\n    r_{r}: Box<dyn shared::{camel(r)}>,\n" for r in refs) + "    /// Every message delivered so far, in order.\n    pub trace: Vec<String>,\n}\n\n")
+                 + "".join(f"    /// Reference data: lent, read-only, to the parts that read it.\n    r_{r}: Box<dyn shared::{camel(r)}>,\n" for r in refs) + "    /// The parts that have run since `take_changed` was last asked.\n    changed: std::collections::BTreeSet<usize>,\n" * storage + "    /// Every message delivered so far, in order.\n    pub trace: Vec<String>,\n}\n\n")
         new = ("    pub fn new() -> Self { Self::default() }" if not refs else
                "    /// The reference data is supplied from outside, once, and never changes.\n    pub fn new(" + ", ".join(f"{r}: Box<dyn shared::{camel(r)}>" for r in refs) + ") -> Self {\n        Self { "
-               + "".join(f"s{i}: Default::default(), " for i in range(len(leaves))) + "".join(f"r_{r}: {r}, " for r in refs) + "trace: Vec::new() }\n    }")
-        L.append("impl System {\n" + new + "\n\n    pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {\n        let mut q: VecDeque<Task> = VecDeque::new();\n        let mut out: Vec<RootOut> = Vec::new();\n        let mut budget: u32 = " + str(cfg.get("max_deliveries", 100000)) + ";\n        match msg {\n")
+               + "".join(f"s{i}: Default::default(), " for i in range(len(leaves))) + "".join(f"r_{r}: {r}, " for r in refs) + "changed: Default::default(), " * storage + "trace: Vec::new() }\n    }")
+        L.append("impl System {\n" + new + "\n\n    pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {\n        let mut q: VecDeque<Task> = VecDeque::new();\n        let mut out: Vec<RootOut> = Vec::new();\n        let mut budget: u32 = " + str(cfg.get("max_deliveries", 100000)) + ";\n"
+                 + "        #[cfg(feature = \"restarts\")]\n        self.restart();\n" * storage + "        match msg {\n")
         for p, s in root.ports.items():
             if s["dir"] != "in": continue
             many_reply = is_reply_of_many(s, p) and root.decl[s["of"]]["dir"] == "requires"
@@ -482,13 +503,24 @@ def generate(system: Path, root: Comp, dests, cfg, name):
             L.append(f"            {variant('RootIn', p, s, bind)} => {{\n" + sends(f"(outside).{p}", root, p, s, 16, "who" if many_reply else None) + "            }\n")
         L.append("        }\n        while let Some(task) = q.pop_front() {\n            budget = budget.checked_sub(1).expect(\"message loop: delivery budget exhausted\");\n            match task {\n")
         for i, c in enumerate(leaves):
-            L.append(f"                Task::L{i}(m) => {{\n                    let state = std::mem::take(&mut self.s{i});\n                    let (state, outs): ({c.crate}::State, Vec<{c.crate}::Out>) = {c.crate}::step(state, m{"".join(f", &*self.r_{r}" for r in c.reads)});\n                    self.s{i} = state;\n                    for o in outs {{\n                        match o {{\n")
+            L.append(f"                Task::L{i}(m) => {{\n                    let state = std::mem::take(&mut self.s{i});\n                    let (state, outs): ({c.crate}::State, Vec<{c.crate}::Out>) = {c.crate}::step(state, m{"".join(f", &*self.r_{r}" for r in c.reads)});\n                    self.s{i} = state;\n{"                    self.changed.insert(" + str(i) + ");" + chr(10) if storage else ""}                    for o in outs {{\n                        match o {{\n")
             for p, s in c.ports.items():
                 if s["dir"] != "out": continue
                 many_reply = is_reply_of_many(s, p)
                 L.append(f"                            {variant(c.crate + '::Out', p, s, 'who, v' if many_reply else 'v')} => {{\n" + sends(f"{c.label}.{p}", c, p, s, 32, "who" if many_reply else None) + "                            }\n")
             L.append("                        }\n                    }\n                }\n")
-        L.append("            }\n        }\n        out\n    }\n}\n")
+        L.append("            }\n        }\n        out\n    }\n")
+        if storage:
+            n = len(leaves)
+            L.append("\n    /// What part `part` holds now, as bytes to keep. Parts are numbered as in `PARTS`.\n    pub fn kept(&self, part: usize) -> Vec<u8> {\n        match part {\n"
+                     + "".join(f"            {i} => shared::stored::keep(&self.s{i}),\n" for i in range(n)) + "            _ => Vec::new(),\n        }\n    }\n\n"
+                     "    /// Give part `part` back what it held, from bytes that `kept` made. Do this before the first message.\n    /// On failure nothing changes, and the reason names the part.\n    pub fn put_back(&mut self, part: usize, bytes: &[u8]) -> Result<(), String> {\n        let named = |e: shared::stored::Lost| format!(\"{}: {}\", PARTS.get(part).copied().unwrap_or(\"?\"), e.0);\n        match part {\n"
+                     + "".join(f"            {i} => self.s{i} = shared::stored::bring_back(bytes).map_err(named)?,\n" for i in range(n)) + "            _ => return Err(format!(\"there is no part numbered {part}\")),\n        }\n        Ok(())\n    }\n\n"
+                     "    /// The parts that have run since this was last asked: the only ones whose state can have changed.\n    pub fn take_changed(&mut self) -> Vec<usize> {\n        std::mem::take(&mut self.changed).into_iter().collect()\n    }\n\n"
+                     "    /// Keep every part's state as bytes and bring it back, as a stop and a start would.\n    #[cfg(feature = \"restarts\")]\n    fn restart(&mut self) {\n        for part in 0..PARTS.len() {\n            let bytes = self.kept(part);\n            self.put_back(part, &bytes).expect(\"a part's state did not come back from its own bytes\");\n            assert_eq!(self.kept(part), bytes, \"{}: its state came back different\", PARTS[part]);\n        }\n    }\n")
+        L.append("}\n")
+        if storage:
+            L.append(f"\n/// The parts, by path, in the order `kept` and `put_back` number them.\npub const PARTS: [&str; {len(leaves)}] = [\n" + "".join(f'    "{c.label}",\n' for c in leaves) + "];\n")
         write(sysdir / "src" / "lib.rs", "".join(L))
 
     emit(root, system / "generated" / "system", "system")
@@ -601,6 +633,7 @@ def main():
         check_sources("shared", system / "shared" / "src", rep)
         check_reference_traits(system, root, rep)
         for c in leaves: check_leaf_code(c, rep)
+        if cfg.get("storage"): check_storage(system, leaves, rep)
         if not rep.errors:
             generate(system, root, dests, cfg, name)
             ok, log = cargo(system, "build", "--workspace", "--offline", "--quiet")
@@ -608,6 +641,11 @@ def main():
             else:
                 ok, log = cargo(system, "test", "--workspace", "--offline", "--quiet")
                 if not ok: rep.error("tests", "tests failed:\n" + log[-6000:])
+                elif cfg.get("storage") and (system / "acceptance").exists():
+                    # Every end-to-end test again, with each part's state kept as bytes and brought back before every message.
+                    feats = ",".join(f"{pkg}/restarts" for pkg in ["system"] + ["g_" + g.replace("/", "__") for g in cfg.get("groups", [])])
+                    ok, log = cargo(system, "test", "-p", "acceptance", "--offline", "--quiet", "--features", feats)
+                    if not ok: rep.error("storage", "with a stop and a start before every message, the end-to-end tests failed:\n" + log[-6000:])
                 built = ok
     view = export_view(system, root, name, routes(root, dests) if structure_ok else {}, glossary, reference) if not [e for e in rep.errors if "component.toml" in e] else None
 

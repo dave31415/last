@@ -81,12 +81,14 @@ struct Waiting {
     answer: String,
     kept_with: Option<(ConversationId, String)>,
 }
+shared::stored!(struct Waiting { request, now, reader, answer, kept_with });
 
 #[derive(Default)]
 pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { last_request, waiting });
 
 impl State {
     /// How many answers are with the model now.

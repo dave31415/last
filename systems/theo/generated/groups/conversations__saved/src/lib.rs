@@ -40,6 +40,8 @@ pub struct System {
     s0: c_conversations__saved__record::State, // conversations/saved/record
     s1: c_conversations__saved__search::State, // conversations/saved/search
     s2: c_conversations__saved__export::State, // conversations/saved/export
+    /// The parts that have run since `take_changed` was last asked.
+    changed: std::collections::BTreeSet<usize>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
@@ -51,6 +53,8 @@ impl System {
         let mut q: VecDeque<Task> = VecDeque::new();
         let mut out: Vec<RootOut> = Vec::new();
         let mut budget: u32 = 100000;
+        #[cfg(feature = "restarts")]
+        self.restart();
         match msg {
             RootIn::Requests(v) => {
                 self.trace.push(format!("(outside).requests -> conversations/saved/record.requests: {:?}", v));
@@ -74,7 +78,7 @@ impl System {
             }
             RootIn::Turns(v) => {
                 self.trace.push(format!("(outside).turns -> conversations/saved/record.turns: {:?}", v));
-                q.push_back(Task::L0(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(1), v.clone())));
+                q.push_back(Task::L0(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(1749279937), v.clone())));
             }
             RootIn::ShortVersions(v) => {
                 self.trace.push(format!("(outside).short_versions -> conversations/saved/record.short_versions: {:?}", v));
@@ -88,6 +92,7 @@ impl System {
                     let state = std::mem::take(&mut self.s0);
                     let (state, outs): (c_conversations__saved__record::State, Vec<c_conversations__saved__record::Out>) = c_conversations__saved__record::step(state, m);
                     self.s0 = state;
+                    self.changed.insert(0);
                     for o in outs {
                         match o {
                             c_conversations__saved__record::Out::RequestsReply(v) => {
@@ -95,15 +100,15 @@ impl System {
                                 out.push(RootOut::RequestsReply(v.clone()));
                             }
                             c_conversations__saved__record::Out::TurnsReply(who, v) => {
-                                if who.0 == 1 {
+                                if who.0 == 1749279937 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> (outside).turns_reply: {:?}", v));
                                     out.push(RootOut::TurnsReply(v.clone()));
                                 }
-                                if who.0 == 2 {
+                                if who.0 == 3519131719 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/saved/search.turns_reply: {:?}", v));
                                     q.push_back(Task::L1(c_conversations__saved__search::In::TurnsReply(v.clone())));
                                 }
-                                if who.0 == 3 {
+                                if who.0 == 3520260802 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/saved/export.turns_reply: {:?}", v));
                                     q.push_back(Task::L2(c_conversations__saved__export::In::TurnsReply(v.clone())));
                                 }
@@ -123,6 +128,7 @@ impl System {
                     let state = std::mem::take(&mut self.s1);
                     let (state, outs): (c_conversations__saved__search::State, Vec<c_conversations__saved__search::Out>) = c_conversations__saved__search::step(state, m);
                     self.s1 = state;
+                    self.changed.insert(1);
                     for o in outs {
                         match o {
                             c_conversations__saved__search::Out::RequestsReply(v) => {
@@ -131,7 +137,7 @@ impl System {
                             }
                             c_conversations__saved__search::Out::Turns(v) => {
                                 self.trace.push(format!("conversations/saved/search.turns -> conversations/saved/record.turns: {:?}", v));
-                                q.push_back(Task::L0(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(2), v.clone())));
+                                q.push_back(Task::L0(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3519131719), v.clone())));
                             }
                         }
                     }
@@ -140,6 +146,7 @@ impl System {
                     let state = std::mem::take(&mut self.s2);
                     let (state, outs): (c_conversations__saved__export::State, Vec<c_conversations__saved__export::Out>) = c_conversations__saved__export::step(state, m);
                     self.s2 = state;
+                    self.changed.insert(2);
                     for o in outs {
                         match o {
                             c_conversations__saved__export::Out::RequestsReply(v) => {
@@ -148,7 +155,7 @@ impl System {
                             }
                             c_conversations__saved__export::Out::Turns(v) => {
                                 self.trace.push(format!("conversations/saved/export.turns -> conversations/saved/record.turns: {:?}", v));
-                                q.push_back(Task::L0(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3), v.clone())));
+                                q.push_back(Task::L0(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3520260802), v.clone())));
                             }
                         }
                     }
@@ -157,4 +164,49 @@ impl System {
         }
         out
     }
+
+    /// What part `part` holds now, as bytes to keep. Parts are numbered as in `PARTS`.
+    pub fn kept(&self, part: usize) -> Vec<u8> {
+        match part {
+            0 => shared::stored::keep(&self.s0),
+            1 => shared::stored::keep(&self.s1),
+            2 => shared::stored::keep(&self.s2),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Give part `part` back what it held, from bytes that `kept` made. Do this before the first message.
+    /// On failure nothing changes, and the reason names the part.
+    pub fn put_back(&mut self, part: usize, bytes: &[u8]) -> Result<(), String> {
+        let named = |e: shared::stored::Lost| format!("{}: {}", PARTS.get(part).copied().unwrap_or("?"), e.0);
+        match part {
+            0 => self.s0 = shared::stored::bring_back(bytes).map_err(named)?,
+            1 => self.s1 = shared::stored::bring_back(bytes).map_err(named)?,
+            2 => self.s2 = shared::stored::bring_back(bytes).map_err(named)?,
+            _ => return Err(format!("there is no part numbered {part}")),
+        }
+        Ok(())
+    }
+
+    /// The parts that have run since this was last asked: the only ones whose state can have changed.
+    pub fn take_changed(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.changed).into_iter().collect()
+    }
+
+    /// Keep every part's state as bytes and bring it back, as a stop and a start would.
+    #[cfg(feature = "restarts")]
+    fn restart(&mut self) {
+        for part in 0..PARTS.len() {
+            let bytes = self.kept(part);
+            self.put_back(part, &bytes).expect("a part's state did not come back from its own bytes");
+            assert_eq!(self.kept(part), bytes, "{}: its state came back different", PARTS[part]);
+        }
+    }
 }
+
+/// The parts, by path, in the order `kept` and `put_back` number them.
+pub const PARTS: [&str; 3] = [
+    "conversations/saved/record",
+    "conversations/saved/search",
+    "conversations/saved/export",
+];

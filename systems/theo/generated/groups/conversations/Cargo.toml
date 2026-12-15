@@ -17,3 +17,7 @@ c_conversations__saved__export = { path = "../../../root/conversations/saved/exp
 c_conversations__public_links = { path = "../../../root/conversations/public_links" }
 c_conversations__short_versions = { path = "../../../root/conversations/short_versions" }
 c_conversations__feedback = { path = "../../../root/conversations/feedback" }
+
+[features]
+# For tests of storage: before every message, every part's state is kept as bytes and brought back.
+restarts = []

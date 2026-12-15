@@ -11,3 +11,7 @@ c_conversations__answering__questions = { path = "../../../root/conversations/an
 c_conversations__answering__chats = { path = "../../../root/conversations/answering/chats" }
 c_conversations__answering__directing = { path = "../../../root/conversations/answering/directing" }
 c_conversations__answering__delivery = { path = "../../../root/conversations/answering/delivery" }
+
+[features]
+# For tests of storage: before every message, every part's state is kept as bytes and brought back.
+restarts = []

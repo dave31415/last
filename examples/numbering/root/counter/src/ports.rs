@@ -3,6 +3,7 @@
 /// Says which caller a request came from. Hand it back unchanged with the reply, so the reply reaches that caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Caller(pub u32);
+shared::stored!(struct Caller(a));
 
 /// Messages this component can receive.
 #[derive(Debug, Clone)]

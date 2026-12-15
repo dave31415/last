@@ -39,6 +39,7 @@ pub enum Version {
     Extended,
     Short,
 }
+crate::stored!(enum Version { Regular, Extended, Short });
 
 /// What a map, family tree or timeline on a public page may ask for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +59,7 @@ pub enum LinkAnswer {
     /// What a picture asked for, ready to draw.
     Picture(String),
 }
+crate::stored!(enum LinkAnswer { Preview(a), Made(a), Links(a), Page(a), Picture(a) });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PublicPage {
@@ -68,6 +70,7 @@ pub struct PublicPage {
     pub turns: Vec<Turn>,
     pub deleted: bool,
 }
+crate::stored!(struct PublicPage { title, made, version, turns, deleted });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LinkLine {
@@ -77,3 +80,4 @@ pub struct LinkLine {
     pub example: bool,
     pub deleted: bool,
 }
+crate::stored!(struct LinkLine { key, title, made, example, deleted });

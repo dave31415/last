@@ -23,12 +23,14 @@ struct Invite {
     /// Someone is in the middle of accepting it.
     claimed: bool,
 }
+shared::stored!(struct Invite { role, note, expires, used_by, claimed });
 
 /// What a request to accounts was for.
 enum Waiting {
     Accept { request: u64, invite: String },
     SignUp { request: u64 },
 }
+shared::stored!(enum Waiting { Accept { request, invite }, SignUp { request } });
 
 #[derive(Default)]
 pub struct State {
@@ -39,6 +41,7 @@ pub struct State {
     last_request: u64,
     waiting: BTreeMap<u64, Waiting>,
 }
+shared::stored!(struct State { invites, question, answer, last_request, waiting });
 
 /// The stored key of the invitation a code names, if it can still be used.
 fn usable(state: &State, code: &str, now: u64) -> Option<String> {

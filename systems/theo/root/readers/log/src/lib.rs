@@ -17,6 +17,7 @@ pub struct State {
     /// Oldest first.
     events: Vec<Event>,
 }
+shared::stored!(struct State { events });
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     let In::Requests(req) = msg;

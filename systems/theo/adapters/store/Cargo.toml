@@ -1,0 +1,18 @@
+[package]
+name = "theo_store"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Keeps what Theo's parts hold, in one SQLite file, so that Theo can stop and start with nothing lost.
+# Outside Theo's border: an ordinary crate, with outside crates, that the host uses.
+
+[dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
+system = { path = "../../generated/system" }
+
+[dev-dependencies]
+shared = { path = "../../shared" }
+
+[lints.rust]
+unsafe_code = "forbid"

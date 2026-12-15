@@ -1,5 +1,7 @@
 name = "Numbering demo"
 extra_members = ["acceptance"]
+# What the parts hold must outlive a stop and a start: every state can be kept as bytes and brought back.
+storage = true
 
 [reference]
 letterhead = "The fixed wording printed at the top of every document. Nothing in the system changes it."

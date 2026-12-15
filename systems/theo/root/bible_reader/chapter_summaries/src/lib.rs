@@ -48,6 +48,7 @@ struct Kept {
     asked: u64,
     withdrawn: bool,
 }
+shared::stored!(struct Kept { aid, by, asked, withdrawn });
 
 /// A summary being written.
 struct Job {
@@ -58,6 +59,7 @@ struct Job {
     /// The requests to answer when it arrives.
     waiting: Vec<u64>,
 }
+shared::stored!(struct Job { chapter, by, asked, sources, waiting });
 
 #[derive(Default)]
 pub struct State {
@@ -67,6 +69,7 @@ pub struct State {
     last_request: u64,
     per_day: Option<u32>,
 }
+shared::stored!(struct State { kept, writing, last_request, per_day });
 
 impl State {
     pub fn daily_limit(&self) -> u32 {

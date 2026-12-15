@@ -127,6 +127,8 @@ pub struct System {
     s24: c_browsing__search::State, // browsing/search
     /// Reference data: lent, read-only, to the parts that read it.
     r_library: Box<dyn shared::Library>,
+    /// The parts that have run since `take_changed` was last asked.
+    changed: std::collections::BTreeSet<usize>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
@@ -134,13 +136,15 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(library: Box<dyn shared::Library>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), s10: Default::default(), s11: Default::default(), s12: Default::default(), s13: Default::default(), s14: Default::default(), s15: Default::default(), s16: Default::default(), s17: Default::default(), s18: Default::default(), s19: Default::default(), s20: Default::default(), s21: Default::default(), s22: Default::default(), s23: Default::default(), s24: Default::default(), r_library: library, trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), s10: Default::default(), s11: Default::default(), s12: Default::default(), s13: Default::default(), s14: Default::default(), s15: Default::default(), s16: Default::default(), s17: Default::default(), s18: Default::default(), s19: Default::default(), s20: Default::default(), s21: Default::default(), s22: Default::default(), s23: Default::default(), s24: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
         let mut q: VecDeque<Task> = VecDeque::new();
         let mut out: Vec<RootOut> = Vec::new();
         let mut budget: u32 = 100000;
+        #[cfg(feature = "restarts")]
+        self.restart();
         match msg {
             RootIn::AccountRequests(v) => {
                 self.trace.push(format!("(outside).account_requests -> readers/membership/accounts.requests: {:?}", v));
@@ -266,6 +270,7 @@ impl System {
                     let state = std::mem::take(&mut self.s0);
                     let (state, outs): (c_readers__membership__accounts::State, Vec<c_readers__membership__accounts::Out>) = c_readers__membership__accounts::step(state, m);
                     self.s0 = state;
+                    self.changed.insert(0);
                     for o in outs {
                         match o {
                             c_readers__membership__accounts::Out::RequestsReply(v) => {
@@ -295,6 +300,7 @@ impl System {
                     let state = std::mem::take(&mut self.s1);
                     let (state, outs): (c_readers__membership__sessions::State, Vec<c_readers__membership__sessions::Out>) = c_readers__membership__sessions::step(state, m);
                     self.s1 = state;
+                    self.changed.insert(1);
                     for o in outs {
                         match o {
                             c_readers__membership__sessions::Out::RequestsReply(v) => {
@@ -312,6 +318,7 @@ impl System {
                     let state = std::mem::take(&mut self.s2);
                     let (state, outs): (c_readers__membership__joining::State, Vec<c_readers__membership__joining::Out>) = c_readers__membership__joining::step(state, m);
                     self.s2 = state;
+                    self.changed.insert(2);
                     for o in outs {
                         match o {
                             c_readers__membership__joining::Out::RequestsReply(v) => {
@@ -329,6 +336,7 @@ impl System {
                     let state = std::mem::take(&mut self.s3);
                     let (state, outs): (c_readers__membership__preferences::State, Vec<c_readers__membership__preferences::Out>) = c_readers__membership__preferences::step(state, m);
                     self.s3 = state;
+                    self.changed.insert(3);
                     for o in outs {
                         match o {
                             c_readers__membership__preferences::Out::RequestsReply(v) => {
@@ -342,6 +350,7 @@ impl System {
                     let state = std::mem::take(&mut self.s4);
                     let (state, outs): (c_readers__site::State, Vec<c_readers__site::Out>) = c_readers__site::step(state, m);
                     self.s4 = state;
+                    self.changed.insert(4);
                     for o in outs {
                         match o {
                             c_readers__site::Out::RequestsReply(v) => {
@@ -355,6 +364,7 @@ impl System {
                     let state = std::mem::take(&mut self.s5);
                     let (state, outs): (c_readers__usage::State, Vec<c_readers__usage::Out>) = c_readers__usage::step(state, m);
                     self.s5 = state;
+                    self.changed.insert(5);
                     for o in outs {
                         match o {
                             c_readers__usage::Out::RequestsReply(v) => {
@@ -376,6 +386,7 @@ impl System {
                     let state = std::mem::take(&mut self.s6);
                     let (state, outs): (c_readers__log::State, Vec<c_readers__log::Out>) = c_readers__log::step(state, m);
                     self.s6 = state;
+                    self.changed.insert(6);
                     for o in outs {
                         match o {
                             c_readers__log::Out::RequestsReply(v) => {
@@ -389,6 +400,7 @@ impl System {
                     let state = std::mem::take(&mut self.s7);
                     let (state, outs): (c_readers__costs::State, Vec<c_readers__costs::Out>) = c_readers__costs::step(state, m);
                     self.s7 = state;
+                    self.changed.insert(7);
                     for o in outs {
                         match o {
                             c_readers__costs::Out::RequestsReply(v) => {
@@ -402,6 +414,7 @@ impl System {
                     let state = std::mem::take(&mut self.s8);
                     let (state, outs): (c_conversations__answering__questions::State, Vec<c_conversations__answering__questions::Out>) = c_conversations__answering__questions::step(state, m);
                     self.s8 = state;
+                    self.changed.insert(8);
                     for o in outs {
                         match o {
                             c_conversations__answering__questions::Out::RequestsReply(v) => {
@@ -423,6 +436,7 @@ impl System {
                     let state = std::mem::take(&mut self.s9);
                     let (state, outs): (c_conversations__answering__chats::State, Vec<c_conversations__answering__chats::Out>) = c_conversations__answering__chats::step(state, m);
                     self.s9 = state;
+                    self.changed.insert(9);
                     for o in outs {
                         match o {
                             c_conversations__answering__chats::Out::RequestsReply(v) => {
@@ -452,6 +466,7 @@ impl System {
                     let state = std::mem::take(&mut self.s10);
                     let (state, outs): (c_conversations__answering__directing::State, Vec<c_conversations__answering__directing::Out>) = c_conversations__answering__directing::step(state, m, &*self.r_library);
                     self.s10 = state;
+                    self.changed.insert(10);
                     for o in outs {
                         match o {
                             c_conversations__answering__directing::Out::AgentCommands(v) => {
@@ -477,6 +492,7 @@ impl System {
                     let state = std::mem::take(&mut self.s11);
                     let (state, outs): (c_conversations__answering__delivery::State, Vec<c_conversations__answering__delivery::Out>) = c_conversations__answering__delivery::step(state, m);
                     self.s11 = state;
+                    self.changed.insert(11);
                     for o in outs {
                         match o {
                             c_conversations__answering__delivery::Out::Events(v) => {
@@ -494,6 +510,7 @@ impl System {
                     let state = std::mem::take(&mut self.s12);
                     let (state, outs): (c_conversations__saved__record::State, Vec<c_conversations__saved__record::Out>) = c_conversations__saved__record::step(state, m);
                     self.s12 = state;
+                    self.changed.insert(12);
                     for o in outs {
                         match o {
                             c_conversations__saved__record::Out::RequestsReply(v) => {
@@ -501,15 +518,15 @@ impl System {
                                 out.push(RootOut::SavedRequestsReply(v.clone()));
                             }
                             c_conversations__saved__record::Out::TurnsReply(who, v) => {
-                                if who.0 == 1 {
+                                if who.0 == 3993337015 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/public_links.turns_reply: {:?}", v));
                                     q.push_back(Task::L15(c_conversations__public_links::In::TurnsReply(v.clone())));
                                 }
-                                if who.0 == 2 {
+                                if who.0 == 3519131719 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/saved/search.turns_reply: {:?}", v));
                                     q.push_back(Task::L13(c_conversations__saved__search::In::TurnsReply(v.clone())));
                                 }
-                                if who.0 == 3 {
+                                if who.0 == 3520260802 {
                                     self.trace.push(format!("conversations/saved/record.turns_reply -> conversations/saved/export.turns_reply: {:?}", v));
                                     q.push_back(Task::L14(c_conversations__saved__export::In::TurnsReply(v.clone())));
                                 }
@@ -529,6 +546,7 @@ impl System {
                     let state = std::mem::take(&mut self.s13);
                     let (state, outs): (c_conversations__saved__search::State, Vec<c_conversations__saved__search::Out>) = c_conversations__saved__search::step(state, m);
                     self.s13 = state;
+                    self.changed.insert(13);
                     for o in outs {
                         match o {
                             c_conversations__saved__search::Out::RequestsReply(v) => {
@@ -537,7 +555,7 @@ impl System {
                             }
                             c_conversations__saved__search::Out::Turns(v) => {
                                 self.trace.push(format!("conversations/saved/search.turns -> conversations/saved/record.turns: {:?}", v));
-                                q.push_back(Task::L12(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(2), v.clone())));
+                                q.push_back(Task::L12(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3519131719), v.clone())));
                             }
                         }
                     }
@@ -546,6 +564,7 @@ impl System {
                     let state = std::mem::take(&mut self.s14);
                     let (state, outs): (c_conversations__saved__export::State, Vec<c_conversations__saved__export::Out>) = c_conversations__saved__export::step(state, m);
                     self.s14 = state;
+                    self.changed.insert(14);
                     for o in outs {
                         match o {
                             c_conversations__saved__export::Out::RequestsReply(v) => {
@@ -554,7 +573,7 @@ impl System {
                             }
                             c_conversations__saved__export::Out::Turns(v) => {
                                 self.trace.push(format!("conversations/saved/export.turns -> conversations/saved/record.turns: {:?}", v));
-                                q.push_back(Task::L12(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3), v.clone())));
+                                q.push_back(Task::L12(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3520260802), v.clone())));
                             }
                         }
                     }
@@ -563,6 +582,7 @@ impl System {
                     let state = std::mem::take(&mut self.s15);
                     let (state, outs): (c_conversations__public_links::State, Vec<c_conversations__public_links::Out>) = c_conversations__public_links::step(state, m, &*self.r_library);
                     self.s15 = state;
+                    self.changed.insert(15);
                     for o in outs {
                         match o {
                             c_conversations__public_links::Out::RequestsReply(v) => {
@@ -571,7 +591,7 @@ impl System {
                             }
                             c_conversations__public_links::Out::Turns(v) => {
                                 self.trace.push(format!("conversations/public_links.turns -> conversations/saved/record.turns: {:?}", v));
-                                q.push_back(Task::L12(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(1), v.clone())));
+                                q.push_back(Task::L12(c_conversations__saved__record::In::Turns(c_conversations__saved__record::Caller(3993337015), v.clone())));
                             }
                         }
                     }
@@ -580,6 +600,7 @@ impl System {
                     let state = std::mem::take(&mut self.s16);
                     let (state, outs): (c_conversations__short_versions::State, Vec<c_conversations__short_versions::Out>) = c_conversations__short_versions::step(state, m);
                     self.s16 = state;
+                    self.changed.insert(16);
                     for o in outs {
                         match o {
                             c_conversations__short_versions::Out::RequestsReply(v) => {
@@ -605,6 +626,7 @@ impl System {
                     let state = std::mem::take(&mut self.s17);
                     let (state, outs): (c_conversations__feedback::State, Vec<c_conversations__feedback::Out>) = c_conversations__feedback::step(state, m);
                     self.s17 = state;
+                    self.changed.insert(17);
                     for o in outs {
                         match o {
                             c_conversations__feedback::Out::RequestsReply(v) => {
@@ -618,6 +640,7 @@ impl System {
                     let state = std::mem::take(&mut self.s18);
                     let (state, outs): (c_bible_reader__chapter_summaries::State, Vec<c_bible_reader__chapter_summaries::Out>) = c_bible_reader__chapter_summaries::step(state, m, &*self.r_library);
                     self.s18 = state;
+                    self.changed.insert(18);
                     for o in outs {
                         match o {
                             c_bible_reader__chapter_summaries::Out::RequestsReply(v) => {
@@ -626,7 +649,7 @@ impl System {
                             }
                             c_bible_reader__chapter_summaries::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/chapter_summaries.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(4), v.clone())));
+                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(1825212586), v.clone())));
                             }
                         }
                     }
@@ -635,6 +658,7 @@ impl System {
                     let state = std::mem::take(&mut self.s19);
                     let (state, outs): (c_bible_reader__verse_explanations::State, Vec<c_bible_reader__verse_explanations::Out>) = c_bible_reader__verse_explanations::step(state, m, &*self.r_library);
                     self.s19 = state;
+                    self.changed.insert(19);
                     for o in outs {
                         match o {
                             c_bible_reader__verse_explanations::Out::RequestsReply(v) => {
@@ -643,7 +667,7 @@ impl System {
                             }
                             c_bible_reader__verse_explanations::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/verse_explanations.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(5), v.clone())));
+                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(2486768151), v.clone())));
                             }
                         }
                     }
@@ -652,6 +676,7 @@ impl System {
                     let state = std::mem::take(&mut self.s20);
                     let (state, outs): (c_bible_reader__book_introductions::State, Vec<c_bible_reader__book_introductions::Out>) = c_bible_reader__book_introductions::step(state, m, &*self.r_library);
                     self.s20 = state;
+                    self.changed.insert(20);
                     for o in outs {
                         match o {
                             c_bible_reader__book_introductions::Out::RequestsReply(v) => {
@@ -660,7 +685,7 @@ impl System {
                             }
                             c_bible_reader__book_introductions::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/book_introductions.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(6), v.clone())));
+                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(164544743), v.clone())));
                             }
                         }
                     }
@@ -669,6 +694,7 @@ impl System {
                     let state = std::mem::take(&mut self.s21);
                     let (state, outs): (c_bible_reader__passage_finder::State, Vec<c_bible_reader__passage_finder::Out>) = c_bible_reader__passage_finder::step(state, m, &*self.r_library);
                     self.s21 = state;
+                    self.changed.insert(21);
                     for o in outs {
                         match o {
                             c_bible_reader__passage_finder::Out::RequestsReply(v) => {
@@ -677,7 +703,7 @@ impl System {
                             }
                             c_bible_reader__passage_finder::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/passage_finder.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(7), v.clone())));
+                                q.push_back(Task::L22(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(2699908316), v.clone())));
                             }
                         }
                     }
@@ -686,22 +712,23 @@ impl System {
                     let state = std::mem::take(&mut self.s22);
                     let (state, outs): (c_bible_reader__writing::State, Vec<c_bible_reader__writing::Out>) = c_bible_reader__writing::step(state, m);
                     self.s22 = state;
+                    self.changed.insert(22);
                     for o in outs {
                         match o {
                             c_bible_reader__writing::Out::PiecesReply(who, v) => {
-                                if who.0 == 4 {
+                                if who.0 == 1825212586 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/chapter_summaries.writing_reply: {:?}", v));
                                     q.push_back(Task::L18(c_bible_reader__chapter_summaries::In::WritingReply(v.clone())));
                                 }
-                                if who.0 == 5 {
+                                if who.0 == 2486768151 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/verse_explanations.writing_reply: {:?}", v));
                                     q.push_back(Task::L19(c_bible_reader__verse_explanations::In::WritingReply(v.clone())));
                                 }
-                                if who.0 == 6 {
+                                if who.0 == 164544743 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/book_introductions.writing_reply: {:?}", v));
                                     q.push_back(Task::L20(c_bible_reader__book_introductions::In::WritingReply(v.clone())));
                                 }
-                                if who.0 == 7 {
+                                if who.0 == 2699908316 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/passage_finder.writing_reply: {:?}", v));
                                     q.push_back(Task::L21(c_bible_reader__passage_finder::In::WritingReply(v.clone())));
                                 }
@@ -721,6 +748,7 @@ impl System {
                     let state = std::mem::take(&mut self.s23);
                     let (state, outs): (c_browsing__reading::State, Vec<c_browsing__reading::Out>) = c_browsing__reading::step(state, m, &*self.r_library);
                     self.s23 = state;
+                    self.changed.insert(23);
                     for o in outs {
                         match o {
                             c_browsing__reading::Out::WorksRequestsReply(v) => {
@@ -742,6 +770,7 @@ impl System {
                     let state = std::mem::take(&mut self.s24);
                     let (state, outs): (c_browsing__search::State, Vec<c_browsing__search::Out>) = c_browsing__search::step(state, m, &*self.r_library);
                     self.s24 = state;
+                    self.changed.insert(24);
                     for o in outs {
                         match o {
                             c_browsing__search::Out::RequestsReply(v) => {
@@ -755,4 +784,115 @@ impl System {
         }
         out
     }
+
+    /// What part `part` holds now, as bytes to keep. Parts are numbered as in `PARTS`.
+    pub fn kept(&self, part: usize) -> Vec<u8> {
+        match part {
+            0 => shared::stored::keep(&self.s0),
+            1 => shared::stored::keep(&self.s1),
+            2 => shared::stored::keep(&self.s2),
+            3 => shared::stored::keep(&self.s3),
+            4 => shared::stored::keep(&self.s4),
+            5 => shared::stored::keep(&self.s5),
+            6 => shared::stored::keep(&self.s6),
+            7 => shared::stored::keep(&self.s7),
+            8 => shared::stored::keep(&self.s8),
+            9 => shared::stored::keep(&self.s9),
+            10 => shared::stored::keep(&self.s10),
+            11 => shared::stored::keep(&self.s11),
+            12 => shared::stored::keep(&self.s12),
+            13 => shared::stored::keep(&self.s13),
+            14 => shared::stored::keep(&self.s14),
+            15 => shared::stored::keep(&self.s15),
+            16 => shared::stored::keep(&self.s16),
+            17 => shared::stored::keep(&self.s17),
+            18 => shared::stored::keep(&self.s18),
+            19 => shared::stored::keep(&self.s19),
+            20 => shared::stored::keep(&self.s20),
+            21 => shared::stored::keep(&self.s21),
+            22 => shared::stored::keep(&self.s22),
+            23 => shared::stored::keep(&self.s23),
+            24 => shared::stored::keep(&self.s24),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Give part `part` back what it held, from bytes that `kept` made. Do this before the first message.
+    /// On failure nothing changes, and the reason names the part.
+    pub fn put_back(&mut self, part: usize, bytes: &[u8]) -> Result<(), String> {
+        let named = |e: shared::stored::Lost| format!("{}: {}", PARTS.get(part).copied().unwrap_or("?"), e.0);
+        match part {
+            0 => self.s0 = shared::stored::bring_back(bytes).map_err(named)?,
+            1 => self.s1 = shared::stored::bring_back(bytes).map_err(named)?,
+            2 => self.s2 = shared::stored::bring_back(bytes).map_err(named)?,
+            3 => self.s3 = shared::stored::bring_back(bytes).map_err(named)?,
+            4 => self.s4 = shared::stored::bring_back(bytes).map_err(named)?,
+            5 => self.s5 = shared::stored::bring_back(bytes).map_err(named)?,
+            6 => self.s6 = shared::stored::bring_back(bytes).map_err(named)?,
+            7 => self.s7 = shared::stored::bring_back(bytes).map_err(named)?,
+            8 => self.s8 = shared::stored::bring_back(bytes).map_err(named)?,
+            9 => self.s9 = shared::stored::bring_back(bytes).map_err(named)?,
+            10 => self.s10 = shared::stored::bring_back(bytes).map_err(named)?,
+            11 => self.s11 = shared::stored::bring_back(bytes).map_err(named)?,
+            12 => self.s12 = shared::stored::bring_back(bytes).map_err(named)?,
+            13 => self.s13 = shared::stored::bring_back(bytes).map_err(named)?,
+            14 => self.s14 = shared::stored::bring_back(bytes).map_err(named)?,
+            15 => self.s15 = shared::stored::bring_back(bytes).map_err(named)?,
+            16 => self.s16 = shared::stored::bring_back(bytes).map_err(named)?,
+            17 => self.s17 = shared::stored::bring_back(bytes).map_err(named)?,
+            18 => self.s18 = shared::stored::bring_back(bytes).map_err(named)?,
+            19 => self.s19 = shared::stored::bring_back(bytes).map_err(named)?,
+            20 => self.s20 = shared::stored::bring_back(bytes).map_err(named)?,
+            21 => self.s21 = shared::stored::bring_back(bytes).map_err(named)?,
+            22 => self.s22 = shared::stored::bring_back(bytes).map_err(named)?,
+            23 => self.s23 = shared::stored::bring_back(bytes).map_err(named)?,
+            24 => self.s24 = shared::stored::bring_back(bytes).map_err(named)?,
+            _ => return Err(format!("there is no part numbered {part}")),
+        }
+        Ok(())
+    }
+
+    /// The parts that have run since this was last asked: the only ones whose state can have changed.
+    pub fn take_changed(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.changed).into_iter().collect()
+    }
+
+    /// Keep every part's state as bytes and bring it back, as a stop and a start would.
+    #[cfg(feature = "restarts")]
+    fn restart(&mut self) {
+        for part in 0..PARTS.len() {
+            let bytes = self.kept(part);
+            self.put_back(part, &bytes).expect("a part's state did not come back from its own bytes");
+            assert_eq!(self.kept(part), bytes, "{}: its state came back different", PARTS[part]);
+        }
+    }
 }
+
+/// The parts, by path, in the order `kept` and `put_back` number them.
+pub const PARTS: [&str; 25] = [
+    "readers/membership/accounts",
+    "readers/membership/sessions",
+    "readers/membership/joining",
+    "readers/membership/preferences",
+    "readers/site",
+    "readers/usage",
+    "readers/log",
+    "readers/costs",
+    "conversations/answering/questions",
+    "conversations/answering/chats",
+    "conversations/answering/directing",
+    "conversations/answering/delivery",
+    "conversations/saved/record",
+    "conversations/saved/search",
+    "conversations/saved/export",
+    "conversations/public_links",
+    "conversations/short_versions",
+    "conversations/feedback",
+    "bible_reader/chapter_summaries",
+    "bible_reader/verse_explanations",
+    "bible_reader/book_introductions",
+    "bible_reader/passage_finder",
+    "bible_reader/writing",
+    "browsing/reading",
+    "browsing/search",
+];

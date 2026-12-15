@@ -38,6 +38,7 @@ pub struct SearchRequest {
     /// Only conversations started before this time.
     pub to: Option<u64>,
 }
+crate::stored!(struct SearchRequest { id, now, reader, words, questions_only, from, to });
 
 /// A request for a document of one answer or of a whole conversation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +61,7 @@ pub enum DocumentForm {
     /// The pieces of a page for the browser to print.
     Print,
 }
+crate::stored!(enum DocumentForm { Markdown, Print });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SavedAnswer {
@@ -71,6 +73,9 @@ pub enum SavedAnswer {
     Document { filename: String, text: String },
     WishedBooks(Vec<String>),
 }
+crate::stored!(enum SavedAnswer {
+    List(a), Conversation(a), Chat(a), Found(a), Document { filename, text }, WishedBooks(a),
+});
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConversationLine {
@@ -78,6 +83,7 @@ pub struct ConversationLine {
     pub title: String,
     pub started: u64,
 }
+crate::stored!(struct ConversationLine { id, title, started });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchMatch {
@@ -90,6 +96,7 @@ pub struct SearchMatch {
     /// A few words around the match, with the match marked.
     pub snippet: String,
 }
+crate::stored!(struct SearchMatch { conversation, title, started, turn, question, snippet });
 
 /// A request for questions and answers on behalf of a named reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -130,3 +137,4 @@ pub struct ShortVersion {
     /// Citations in the short version that the original did not have.
     pub unknown_citations: Vec<String>,
 }
+crate::stored!(struct ShortVersion { reader, conversation, question, text, unknown_citations });

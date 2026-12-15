@@ -24,3 +24,4 @@ pub struct SummaryAnswer {
     /// Citations in the short version that the original did not have.
     pub unknown_citations: Vec<String>,
 }
+crate::stored!(struct SummaryAnswer { text, unknown_citations });

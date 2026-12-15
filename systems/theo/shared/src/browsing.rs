@@ -126,6 +126,9 @@ pub enum BrowseAnswer {
     GoTo(String),
     Counts(Vec<(ReaderId, u32)>),
 }
+crate::stored!(enum BrowseAnswer {
+    Text(a), Lines(a), Hits { exact, hits }, Map(a), Family(a), Timeline(a), Chapter(a), GoTo(a), Counts(a),
+});
 
 /// One chapter of one Bible, whole, for the Bible reader's page.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,6 +143,7 @@ pub struct BibleChapter {
     pub previous: Option<String>,
     pub next: Option<String>,
 }
+crate::stored!(struct BibleChapter { reference, book, chapter, verses, previous, next });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChapterVerse {
@@ -150,6 +154,7 @@ pub struct ChapterVerse {
     /// This Bible leaves the verse out; the words are another Bible's, and this is which.
     pub from: Option<String>,
 }
+crate::stored!(struct ChapterVerse { number, text, named, from });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrowseLine {
@@ -158,6 +163,7 @@ pub struct BrowseLine {
     pub title: String,
     pub detail: String,
 }
+crate::stored!(struct BrowseLine { place, title, detail });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchHit {
@@ -171,3 +177,4 @@ pub struct SearchHit {
     /// Which part of a long passage to open (counted from 1).
     pub part: u32,
 }
+crate::stored!(struct SearchHit { place, work, citation, excerpt, marks, part });

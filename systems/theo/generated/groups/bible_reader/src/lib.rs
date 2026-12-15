@@ -39,6 +39,8 @@ pub struct System {
     s4: c_bible_reader__writing::State, // bible_reader/writing
     /// Reference data: lent, read-only, to the parts that read it.
     r_library: Box<dyn shared::Library>,
+    /// The parts that have run since `take_changed` was last asked.
+    changed: std::collections::BTreeSet<usize>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
@@ -46,13 +48,15 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(library: Box<dyn shared::Library>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), r_library: library, trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
         let mut q: VecDeque<Task> = VecDeque::new();
         let mut out: Vec<RootOut> = Vec::new();
         let mut budget: u32 = 100000;
+        #[cfg(feature = "restarts")]
+        self.restart();
         match msg {
             RootIn::SummaryRequests(v) => {
                 self.trace.push(format!("(outside).summary_requests -> bible_reader/chapter_summaries.requests: {:?}", v));
@@ -82,6 +86,7 @@ impl System {
                     let state = std::mem::take(&mut self.s0);
                     let (state, outs): (c_bible_reader__chapter_summaries::State, Vec<c_bible_reader__chapter_summaries::Out>) = c_bible_reader__chapter_summaries::step(state, m, &*self.r_library);
                     self.s0 = state;
+                    self.changed.insert(0);
                     for o in outs {
                         match o {
                             c_bible_reader__chapter_summaries::Out::RequestsReply(v) => {
@@ -90,7 +95,7 @@ impl System {
                             }
                             c_bible_reader__chapter_summaries::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/chapter_summaries.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(1), v.clone())));
+                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(1825212586), v.clone())));
                             }
                         }
                     }
@@ -99,6 +104,7 @@ impl System {
                     let state = std::mem::take(&mut self.s1);
                     let (state, outs): (c_bible_reader__verse_explanations::State, Vec<c_bible_reader__verse_explanations::Out>) = c_bible_reader__verse_explanations::step(state, m, &*self.r_library);
                     self.s1 = state;
+                    self.changed.insert(1);
                     for o in outs {
                         match o {
                             c_bible_reader__verse_explanations::Out::RequestsReply(v) => {
@@ -107,7 +113,7 @@ impl System {
                             }
                             c_bible_reader__verse_explanations::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/verse_explanations.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(2), v.clone())));
+                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(2486768151), v.clone())));
                             }
                         }
                     }
@@ -116,6 +122,7 @@ impl System {
                     let state = std::mem::take(&mut self.s2);
                     let (state, outs): (c_bible_reader__book_introductions::State, Vec<c_bible_reader__book_introductions::Out>) = c_bible_reader__book_introductions::step(state, m, &*self.r_library);
                     self.s2 = state;
+                    self.changed.insert(2);
                     for o in outs {
                         match o {
                             c_bible_reader__book_introductions::Out::RequestsReply(v) => {
@@ -124,7 +131,7 @@ impl System {
                             }
                             c_bible_reader__book_introductions::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/book_introductions.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(3), v.clone())));
+                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(164544743), v.clone())));
                             }
                         }
                     }
@@ -133,6 +140,7 @@ impl System {
                     let state = std::mem::take(&mut self.s3);
                     let (state, outs): (c_bible_reader__passage_finder::State, Vec<c_bible_reader__passage_finder::Out>) = c_bible_reader__passage_finder::step(state, m, &*self.r_library);
                     self.s3 = state;
+                    self.changed.insert(3);
                     for o in outs {
                         match o {
                             c_bible_reader__passage_finder::Out::RequestsReply(v) => {
@@ -141,7 +149,7 @@ impl System {
                             }
                             c_bible_reader__passage_finder::Out::Writing(v) => {
                                 self.trace.push(format!("bible_reader/passage_finder.writing -> bible_reader/writing.pieces: {:?}", v));
-                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(4), v.clone())));
+                                q.push_back(Task::L4(c_bible_reader__writing::In::Pieces(c_bible_reader__writing::Caller(2699908316), v.clone())));
                             }
                         }
                     }
@@ -150,22 +158,23 @@ impl System {
                     let state = std::mem::take(&mut self.s4);
                     let (state, outs): (c_bible_reader__writing::State, Vec<c_bible_reader__writing::Out>) = c_bible_reader__writing::step(state, m);
                     self.s4 = state;
+                    self.changed.insert(4);
                     for o in outs {
                         match o {
                             c_bible_reader__writing::Out::PiecesReply(who, v) => {
-                                if who.0 == 1 {
+                                if who.0 == 1825212586 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/chapter_summaries.writing_reply: {:?}", v));
                                     q.push_back(Task::L0(c_bible_reader__chapter_summaries::In::WritingReply(v.clone())));
                                 }
-                                if who.0 == 2 {
+                                if who.0 == 2486768151 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/verse_explanations.writing_reply: {:?}", v));
                                     q.push_back(Task::L1(c_bible_reader__verse_explanations::In::WritingReply(v.clone())));
                                 }
-                                if who.0 == 3 {
+                                if who.0 == 164544743 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/book_introductions.writing_reply: {:?}", v));
                                     q.push_back(Task::L2(c_bible_reader__book_introductions::In::WritingReply(v.clone())));
                                 }
-                                if who.0 == 4 {
+                                if who.0 == 2699908316 {
                                     self.trace.push(format!("bible_reader/writing.pieces_reply -> bible_reader/passage_finder.writing_reply: {:?}", v));
                                     q.push_back(Task::L3(c_bible_reader__passage_finder::In::WritingReply(v.clone())));
                                 }
@@ -185,4 +194,55 @@ impl System {
         }
         out
     }
+
+    /// What part `part` holds now, as bytes to keep. Parts are numbered as in `PARTS`.
+    pub fn kept(&self, part: usize) -> Vec<u8> {
+        match part {
+            0 => shared::stored::keep(&self.s0),
+            1 => shared::stored::keep(&self.s1),
+            2 => shared::stored::keep(&self.s2),
+            3 => shared::stored::keep(&self.s3),
+            4 => shared::stored::keep(&self.s4),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Give part `part` back what it held, from bytes that `kept` made. Do this before the first message.
+    /// On failure nothing changes, and the reason names the part.
+    pub fn put_back(&mut self, part: usize, bytes: &[u8]) -> Result<(), String> {
+        let named = |e: shared::stored::Lost| format!("{}: {}", PARTS.get(part).copied().unwrap_or("?"), e.0);
+        match part {
+            0 => self.s0 = shared::stored::bring_back(bytes).map_err(named)?,
+            1 => self.s1 = shared::stored::bring_back(bytes).map_err(named)?,
+            2 => self.s2 = shared::stored::bring_back(bytes).map_err(named)?,
+            3 => self.s3 = shared::stored::bring_back(bytes).map_err(named)?,
+            4 => self.s4 = shared::stored::bring_back(bytes).map_err(named)?,
+            _ => return Err(format!("there is no part numbered {part}")),
+        }
+        Ok(())
+    }
+
+    /// The parts that have run since this was last asked: the only ones whose state can have changed.
+    pub fn take_changed(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.changed).into_iter().collect()
+    }
+
+    /// Keep every part's state as bytes and bring it back, as a stop and a start would.
+    #[cfg(feature = "restarts")]
+    fn restart(&mut self) {
+        for part in 0..PARTS.len() {
+            let bytes = self.kept(part);
+            self.put_back(part, &bytes).expect("a part's state did not come back from its own bytes");
+            assert_eq!(self.kept(part), bytes, "{}: its state came back different", PARTS[part]);
+        }
+    }
 }
+
+/// The parts, by path, in the order `kept` and `put_back` number them.
+pub const PARTS: [&str; 5] = [
+    "bible_reader/chapter_summaries",
+    "bible_reader/verse_explanations",
+    "bible_reader/book_introductions",
+    "bible_reader/passage_finder",
+    "bible_reader/writing",
+];

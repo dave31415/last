@@ -182,6 +182,7 @@ pub struct MapPlace {
     /// How many verses name it.
     pub verses: u32,
 }
+crate::stored!(struct MapPlace { name, title, kind, at, others, verses });
 
 /// One identification of a Bible place with a spot on the ground.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -194,6 +195,7 @@ pub struct MapSite {
     /// How sure the identification is, from 0 to 1000 (1000: no real doubt).
     pub confidence: u32,
 }
+crate::stored!(struct MapSite { site, latitude, longitude, confidence });
 
 /// One person and their immediate family.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -202,6 +204,7 @@ pub struct FamilyTree {
     pub title: String,
     pub relatives: Vec<Relative>,
 }
+crate::stored!(struct FamilyTree { name, title, relatives });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Relative {
@@ -214,6 +217,7 @@ pub struct Relative {
     /// Whether those references state the tie, or are only where both are named together.
     pub stated: bool,
 }
+crate::stored!(struct Relative { name, title, relation, references, stated });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Relation {
@@ -223,6 +227,7 @@ pub enum Relation {
     HalfSibling,
     Child,
 }
+crate::stored!(enum Relation { Parent, Spouse, Sibling, HalfSibling, Child });
 
 /// An event or a period of history, for a timeline.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,6 +248,7 @@ pub struct TimelineEvent {
     /// A line about the event, or about its date.
     pub note: String,
 }
+crate::stored!(struct TimelineEvent { name, title, kind, year, end_year, about, proposals, weight, note });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HistoryKind {
@@ -253,6 +259,7 @@ pub enum HistoryKind {
     /// A stretch of years with a name: "The patriarchs".
     Period,
 }
+crate::stored!(enum HistoryKind { Bible, Church, Period });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DateProposal {
@@ -262,6 +269,7 @@ pub struct DateProposal {
     pub basis: String,
     pub about: bool,
 }
+crate::stored!(struct DateProposal { year, label, basis, about });
 
 pub trait Library {
     // ------------------------------------------------------------ the books

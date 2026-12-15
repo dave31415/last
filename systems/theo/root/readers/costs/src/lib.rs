@@ -20,11 +20,13 @@ struct Entry {
     what: CostFor,
     cost_micros: Option<u64>,
 }
+shared::stored!(struct Entry { at, reader, what, cost_micros });
 
 #[derive(Default)]
 pub struct State {
     entries: Vec<Entry>,
 }
+shared::stored!(struct State { entries });
 
 impl State {
     /// How many costs are on record.

@@ -59,6 +59,7 @@ pub enum WritingKind {
     Introduction,
     FindPassage,
 }
+crate::stored!(enum WritingKind { ShortVersion, ChapterSummary, Explanation, Introduction, FindPassage });
 
 /// A piece of writing wanted from a small AI model.
 #[derive(Debug, Clone, PartialEq, Eq)]

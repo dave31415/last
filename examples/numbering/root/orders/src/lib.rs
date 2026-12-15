@@ -14,6 +14,7 @@ use shared::{Document, Draft, NumberRequest, TimeRequest};
 pub struct State {
     draft: Draft,
 }
+shared::stored!(struct State { draft });
 
 pub fn step(mut state: State, msg: In, letterhead: &dyn shared::Letterhead) -> (State, Vec<Out>) {
     match msg {

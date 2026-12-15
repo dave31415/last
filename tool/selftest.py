@@ -59,6 +59,10 @@ CHEATS_NUMBERING = [
     ("reference data that can be changed", edit("shared/src/lib.rs", "fn heading(&self) -> &str;", "fn heading(&self) -> &str;\n    fn set_heading(&mut self, text: &str);"), "never changed"),
     ("reference data with nothing saying what can be looked up", edit("shared/src/lib.rs", "pub trait Letterhead", "pub trait Stationery"), "must define `pub trait Letterhead`"),
     ("replying to someone other than the caller", edit("root/counter/src/lib.rs", "Out::NextReply(who, Number(n))", "Out::NextReply(Caller(who.0 + 1), Number(n))"), "tests failed"),
+    ("a part that does not say how its state is kept", edit("root/counter/src/lib.rs", "shared::stored!(struct State { last });\n", ""), "must say how its state is kept"),
+    ("a state that does not come back as it was kept", edit("shared/src/lib.rs", "stored!(struct Draft { label, number });",
+        "impl Stored for Draft {\n    fn put(&self, out: &mut stored::Vec<u8>) { self.label.put(out); }\n    fn take(from: &mut stored::Bytes) -> Result<Self, stored::Lost> { Ok(Draft { label: Stored::take(from)?, number: None }) }\n}"), "with a stop and a start before every message"),
+    ("the shared crate without the piece that keeps state", edit("shared/src/lib.rs", "pub use stored::Stored;\n", ""), "must contain `pub mod stored;` and `pub use stored::Stored;`"),
 ]
 
 def run(d):

@@ -13,6 +13,7 @@ use shared::Number;
 pub struct State {
     last: u32,
 }
+shared::stored!(struct State { last });
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     match msg {

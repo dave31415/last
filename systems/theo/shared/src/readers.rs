@@ -112,6 +112,7 @@ pub enum EventKind {
     InviteFailed,
     Blocked,
 }
+crate::stored!(enum EventKind { SignUp, SignUpFailed, LoginFailed, InviteFailed, Blocked });
 
 impl EventKind {
     pub fn label(self) -> &'static str {
@@ -133,6 +134,7 @@ pub struct Event {
     pub who: String,
     pub detail: String,
 }
+crate::stored!(struct Event { at, kind, address, who, detail });
 
 /// The first `most` characters of a text.
 pub fn cut(text: &str, most: usize) -> String {
@@ -172,6 +174,7 @@ pub enum CostFor {
     ShortVersions,
     StudyAids,
 }
+crate::stored!(enum CostFor { Answers, ShortVersions, StudyAids });
 
 impl CostFor {
     pub fn writing(kind: WritingKind) -> CostFor {
