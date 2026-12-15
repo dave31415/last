@@ -20,9 +20,11 @@ const NO_SUCH_CHAT: &str = "No such chat session (it may have expired). Start a 
 struct Kept {
     reader: ReaderId,
     last: u64,
+    /// Which answer of the chat these are the pieces of.
+    answer: u32,
     events: Vec<ChatEvent>,
 }
-shared::stored!(struct Kept { reader, last, events });
+shared::stored!(struct Kept { reader, last, answer, events });
 
 #[derive(Default)]
 pub struct State {
@@ -53,13 +55,15 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
 /// Gives the piece the next number of its answer, and keeps it.
 fn number(state: &mut State, p: Piece) -> ChatEvent {
     // A piece from another reader cannot belong to the answer kept, so it too starts afresh.
+    // A new answer has the number after the last one's.
+    let mut before = 0;
     if p.first || state.chats.get(&p.chat).is_some_and(|k| k.reader != p.reader) {
-        state.chats.remove(&p.chat);
+        before = state.chats.remove(&p.chat).map_or(0, |k| k.answer);
     }
-    let kept = state.chats.entry(p.chat.clone()).or_insert(Kept { reader: p.reader, last: p.at, events: Vec::new() });
+    let kept = state.chats.entry(p.chat.clone()).or_insert(Kept { reader: p.reader, last: p.at, answer: before.saturating_add(1), events: Vec::new() });
     kept.last = kept.last.max(p.at);
     let number = u32::try_from(kept.events.len()).unwrap_or(u32::MAX).saturating_add(1);
-    let event = ChatEvent { chat: p.chat, reader: p.reader, number, what: p.what };
+    let event = ChatEvent { chat: p.chat, reader: p.reader, answer: kept.answer, number, what: p.what };
     kept.events.push(event.clone());
     event
 }

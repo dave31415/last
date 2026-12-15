@@ -44,7 +44,7 @@ fn pieces_are_numbered_in_order() {
         // Another chat's pieces in between do not disturb the count.
         let (next, other) = piece(next, "b", BOB, T + i as u64, i == 0, "x");
         s = next;
-        assert_eq!(e, ChatEvent { chat: "a".into(), reader: ANN, number: i as u32 + 1, what: words(text) });
+        assert_eq!(e, ChatEvent { chat: "a".into(), reader: ANN, answer: 1, number: i as u32 + 1, what: words(text) });
         assert_eq!((other.chat.as_str(), other.reader, other.number), ("b", BOB, i as u32 + 1));
     }
     // A new answer in the same chat starts at one again, and the earlier answer is gone.
@@ -54,6 +54,24 @@ fn pieces_are_numbered_in_order() {
     assert_eq!(e.number, 2);
     let (_, got) = missed(s, "a", ANN, false, T + 12, 0);
     assert_eq!(got.unwrap().iter().map(|e| e.what.clone()).collect::<Vec<_>>(), [words("again"), words("more")]);
+}
+
+#[test]
+fn each_answer_has_its_own_number() {
+    // Three pieces of a first answer: all carry 1.
+    let s = three();
+    let (s, got) = missed(s, "a", ANN, false, T + 3, 0);
+    assert!(got.unwrap().iter().all(|e| e.answer == 1));
+    // The next answer in the chat is 2, from its first piece on; the one after that is 3.
+    let (s, e) = piece(s, "a", ANN, T + 10, true, "again");
+    assert_eq!((e.answer, e.number), (2, 1));
+    let (s, e) = piece(s, "a", ANN, T + 11, false, "more");
+    assert_eq!((e.answer, e.number), (2, 2));
+    let (s, e) = piece(s, "a", ANN, T + 12, true, "a third");
+    assert_eq!((e.answer, e.number), (3, 1));
+    // Another chat counts its own answers.
+    let (_, e) = piece(s, "b", BOB, T + 13, true, "x");
+    assert_eq!(e.answer, 1);
 }
 
 #[test]

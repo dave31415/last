@@ -3,139 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Theo</title>
+<title>Set up Theo</title>
 <style>
 :root { --bg:#f7f8fa; --panel:#fff; --ink:#1f2933; --muted:#66727f; --line:#d5dbe1; --blue:#2f6fb3; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --panel:#1b2128; --ink:#e6eaee; --muted:#98a4b0; --line:#343d47; --blue:#6aa9e8; } }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); }
-main { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+main { max-width: 460px; margin: 0 auto; padding: 32px 16px; }
 h1 { font-size: 22px; margin: 0 0 4px; } .muted { color: var(--muted); font-size: 14px; }
-form, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
+form { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
 label { display: block; font-size: 14px; color: var(--muted); margin-top: 8px; }
-input, textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-textarea { min-height: 70px; resize: vertical; }
-button { font: inherit; margin-top: 10px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; }
-button.plain { background: none; color: var(--blue); padding: 0; margin: 0; }
-button:disabled { opacity: .5; cursor: default; }
-#answer { white-space: pre-wrap; overflow-wrap: anywhere; } #doing { color: var(--muted); font-size: 14px; min-height: 1.5em; }
-#error { color: #c2571a; min-height: 1.5em; margin-top: 8px; } [hidden] { display: none !important; }
-#sources li, #saved li { font-size: 14px; margin-bottom: 4px; }
+input { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+button { font: inherit; margin-top: 12px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; }
+#said { min-height: 1.5em; margin-top: 10px; }
 </style>
 </head>
 <body>
 <main>
-<h1>Theo</h1>
-<div class="muted" id="whoami"></div>
-<div id="error"></div>
-
-<form id="setup" hidden>
-  <strong>Set up Theo</strong>
-  <div class="muted">Theo has no owner yet. The first account made here is the owner's.</div>
+<h1>Set up Theo</h1>
+<div class="muted">A new Theo has no owner. The first account made here is the owner's; after that this page does nothing.</div>
+<form id="setup">
   <label>Username <input name="username" autocomplete="username" required></label>
   <label>Your name <input name="name" required></label>
   <label>Password <input name="password" type="password" autocomplete="new-password" required></label>
   <button>Make the owner's account</button>
+  <div id="said"></div>
 </form>
-
-<form id="signin" hidden>
-  <strong>Sign in</strong>
-  <label>Username <input name="username" autocomplete="username" required></label>
-  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-  <button>Sign in</button>
-</form>
-
-<div id="app" hidden>
-  <form id="ask">
-    <label>Your question <textarea name="question" required></textarea></label>
-    <button id="askbtn">Ask</button> <button type="button" id="stop" class="plain" hidden>Stop</button>
-  </form>
-  <div class="card" id="result" hidden>
-    <div id="doing"></div>
-    <div id="answer"></div>
-    <ul id="sources"></ul>
-    <div class="muted" id="facts"></div>
-  </div>
-  <div class="card"><strong>Saved conversations</strong><ul id="saved"></ul></div>
-</div>
 </main>
 <script>
-const $ = id => document.getElementById(id);
-let chat = null, after = 0, timer = null, earlier = null;
-
-async function call(path, body) {
-  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const v = await r.json().catch(() => ({ error: 'Theo did not answer.' }));
-  if (!r.ok) throw new Error(v.error || 'Something went wrong.');
-  return v;
-}
-function fail(e) { $('error').textContent = e.message; }
-function fields(form) { return Object.fromEntries(new FormData(form)); }
-
-async function start() {
-  $('error').textContent = '';
-  const s = await call('/api/start');
-  $('setup').hidden = s.has_owner; $('signin').hidden = !s.has_owner || !!s.me; $('app').hidden = !s.me;
-  $('whoami').innerHTML = '';
-  if (s.me) {
-    $('whoami').append('Signed in as ' + s.me.name + (s.me.owner ? ' (owner). ' : '. '));
-    const out = Object.assign(document.createElement('button'), { className: 'plain', textContent: 'Sign out' });
-    out.onclick = () => call('/api/sign-out', {}).then(start, fail);
-    $('whoami').append(out);
-    saved();
-  }
-}
-async function saved() {
-  const s = await call('/api/saved');
-  $('saved').replaceChildren(...s.conversations.map(c => Object.assign(document.createElement('li'), { textContent: c.title })));
-  if (!s.conversations.length) $('saved').append(Object.assign(document.createElement('li'), { className: 'muted', textContent: 'None yet.' }));
-}
-$('setup').onsubmit = e => { e.preventDefault(); call('/api/setup', fields(e.target)).then(start, fail); };
-$('signin').onsubmit = e => { e.preventDefault(); call('/api/sign-in', fields(e.target)).then(start, fail); };
-
-$('ask').onsubmit = async e => {
+document.getElementById('setup').onsubmit = async e => {
   e.preventDefault();
-  $('error').textContent = '';
-  try {
-    if (!chat) chat = (await call('/api/chat', {})).chat;
-    await call('/api/ask', { chat, question: fields(e.target).question });
-    // A chat's pieces are numbered afresh for each answer. Until the new answer's first piece is
-    // made, asking for pieces gives the earlier answer again; `earlier` is how that is told apart.
-    after = 0;
-    $('result').hidden = false; $('answer').textContent = ''; $('sources').replaceChildren(); $('facts').textContent = '';
-    $('doing').textContent = 'Thinking…'; $('askbtn').disabled = true; $('stop').hidden = false;
-    poll();
-  } catch (err) { fail(err); }
+  const r = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  const v = await r.json().catch(() => ({}));
+  if (r.ok) location.href = '/'; else document.getElementById('said').textContent = v.detail || 'That did not work.';
 };
-$('stop').onclick = () => call('/api/stop', { chat }).catch(fail);
-
-async function poll() {
-  clearTimeout(timer);
-  try {
-    const got = await call('/api/pieces?chat=' + encodeURIComponent(chat) + '&after=' + after);
-    if (earlier !== null && got.pieces.some(p => p.kind === 'closed' && p.answer === earlier)) { timer = setTimeout(poll, 500); return; }
-    if (got.pieces.length) earlier = null;
-    for (const p of got.pieces) {
-      after = Math.max(after, p.number);
-      if (p.kind === 'words') $('answer').textContent += p.text;
-      else if (p.kind === 'start_again') $('answer').textContent = '';
-      else if (p.kind === 'lookup') $('doing').textContent = p.text + '…';
-      else if (p.kind === 'note') $('doing').textContent = p.text;
-      else if (p.kind === 'closed') {
-        $('answer').textContent = p.answer || '(' + p.outcome + ')';
-        earlier = p.answer;
-        $('doing').textContent = '';
-        $('sources').replaceChildren(...p.read.map(r => Object.assign(document.createElement('li'), { textContent: r.citation })));
-        $('facts').textContent = p.outcome + ' in ' + p.seconds + ' s, ' + p.lookups + ' lookups' + (p.cost_micros == null ? '' : ', $' + (p.cost_micros / 1e6).toFixed(3));
-        $('askbtn').disabled = false; $('stop').hidden = true;
-        saved();
-        return;
-      }
-    }
-  } catch (err) { fail(err); }
-  timer = setTimeout(poll, 500);
-}
-start().catch(fail);
 </script>
 </body>
 </html>

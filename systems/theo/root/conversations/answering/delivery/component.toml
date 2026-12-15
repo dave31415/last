@@ -12,6 +12,10 @@ text = "The pieces of an answer are numbered from one, in the order they were ma
 test = "pieces_are_numbered_in_order"
 
 [[contract]]
+text = "Each answer in a chat has its own number, one more than the answer before, and every piece carries it. A browser can so tell a new answer's pieces from the last answer's."
+test = "each_answer_has_its_own_number"
+
+[[contract]]
 text = "A browser that lost its connection can be sent every piece it missed, in order."
 test = "missed_pieces_can_be_fetched"
 

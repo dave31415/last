@@ -3,7 +3,7 @@
 //! data is not on this machine (see the README, "The real library").
 
 use serde_json::{Value, json};
-use std::io::{Read, Write};
+use std::io::{BufRead, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -64,14 +64,32 @@ impl Host {
     }
     fn get(&mut self, path: &str) -> (u16, Value) { self.call("GET", path, None) }
     fn post(&mut self, path: &str, body: Value) -> (u16, Value) { self.call("POST", path, Some(body)) }
-    /// The pieces of a chat's answer, once it has closed.
-    fn answer(&mut self, chat: &str) -> Value {
-        for _ in 0..200 {
-            let (_, got) = self.get(&format!("/api/pieces?chat={chat}&after=0"));
-            if let Some(closed) = got["pieces"].as_array().and_then(|p| p.iter().find(|p| p["kind"] == "closed")) { return closed.clone(); }
-            std::thread::sleep(std::time::Duration::from_millis(50));
+    /// Ask in a chat and read the stream of the answer to its end: every event, in order.
+    fn ask(&mut self, chat: &str, text: &str) -> Vec<Value> {
+        let body = json!({ "text": text }).to_string();
+        let mut stream = TcpStream::connect(("127.0.0.1", self.port)).unwrap();
+        write!(stream, "POST /api/sessions/{chat}/messages HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nCookie: {}\r\nContent-Length: {}\r\n\r\n{body}", self.cookie, body.len()).unwrap();
+        // The stream comes in chunks: a length in hexadecimal, that many bytes, and so on; a chunk
+        // of no bytes is the end. The connection need not close.
+        let mut from = std::io::BufReader::new(stream);
+        let (mut head, mut line, mut lines) = (String::new(), String::new(), Vec::new());
+        while from.read_line(&mut line).unwrap() > 2 {
+            head.push_str(&line);
+            line.clear();
         }
-        panic!("no answer came");
+        assert!(head.starts_with("HTTP/1.1 200") && head.contains("application/x-ndjson"), "{head}");
+        loop {
+            line.clear();
+            from.read_line(&mut line).unwrap();
+            let length = usize::from_str_radix(line.trim(), 16).unwrap();
+            let mut chunk = vec![0; length + 2];
+            from.read_exact(&mut chunk).unwrap();
+            if length == 0 {
+                break;
+            }
+            lines.extend_from_slice(&chunk[..length]);
+        }
+        String::from_utf8(lines).unwrap().lines().filter(|l| !l.trim().is_empty()).map(|l| serde_json::from_str(l).unwrap()).collect()
     }
 }
 impl Drop for Host {
@@ -82,41 +100,57 @@ impl Drop for Host {
 }
 
 #[test]
-fn a_reader_sets_up_signs_in_asks_and_is_still_there_after_a_stop() {
+fn the_originals_addresses_carry_a_reader_from_setting_up_to_a_saved_answer_and_across_a_stop() {
     let Some(data) = data() else { return };
     let state = std::env::temp_dir().join(format!("theo-host-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&state);
     let mut host = Host::start(&data, &state);
 
-    // A new Theo has no owner, and nothing is given to someone who has not signed in.
-    assert_eq!(host.get("/api/start").1, json!({ "has_owner": false, "me": null }));
-    assert_eq!(host.get("/api/saved").0, 401);
-    assert_eq!(host.get("/").0, 200);
+    // Nothing is given to someone who has not signed in; the reason is where the pages look for it.
+    assert_eq!(host.get("/api/me"), (401, json!({ "detail": "Please sign in." })));
+    assert_eq!(host.get("/api/conversations").0, 401);
 
     // The first person makes the owner's account and is signed in. Nobody can do that twice.
     let (status, me) = host.post("/api/setup", json!({ "username": "david", "name": "David Smith", "password": "correct horse battery" }));
-    assert_eq!((status, &me["owner"], &me["name"]), (200, &json!(true), &json!("David Smith")));
+    assert_eq!((status, &me["role"], &me["name"], &me["quota"]["kind"]), (200, &json!("owner"), &json!("David Smith"), &json!("none")));
     assert_eq!(host.post("/api/setup", json!({ "username": "eve", "name": "Eve", "password": "correct horse battery" })).0, 403);
 
     // The password is checked by a real hasher: the wrong one is refused, the right one signs in.
     let token = std::mem::take(&mut host.cookie);
-    assert_eq!(host.post("/api/sign-in", json!({ "username": "david", "password": "not the password" })).0, 401);
+    assert_eq!(host.post("/api/login", json!({ "username": "david", "password": "not the password" })), (401, json!({ "detail": "That username and password don't match." })));
     assert!(host.cookie.is_empty());
-    assert_eq!(host.post("/api/sign-in", json!({ "username": "david", "password": "correct horse battery" })).0, 200);
+    assert_eq!(host.post("/api/login", json!({ "username": "david", "password": "correct horse battery" })).0, 200);
     assert!(!host.cookie.is_empty() && host.cookie != token, "a new sign-in has a new token");
 
-    // A question goes in; the agent (the stand-in) answers; the answer comes back as pieces and is saved.
-    let (_, opened) = host.post("/api/chat", json!({}));
-    let chat = opened["chat"].as_str().unwrap().to_string();
-    assert_eq!(host.post("/api/ask", json!({ "chat": chat, "question": "What is grace?" })), (200, json!({ "asked": true })));
-    let closed = host.answer(&chat);
-    assert_eq!((&closed["answer"], &closed["outcome"], &closed["cost_micros"]), (&json!("Grace is unmerited favour."), &json!("finished"), &json!(20_000)));
-    assert_eq!(host.get("/api/saved").1["conversations"].as_array().unwrap().len(), 1);
+    // Settings are kept with the account and come back with it.
+    assert_eq!(host.call("PUT", "/api/prefs", Some(json!({ "answer": { "bible": "bsb" }, "profile": { "audience": "student" }, "other": 1 }))).0, 200);
+    assert_eq!(host.get("/api/me").1["prefs"], json!({ "answer": { "bible": "bsb" }, "profile": { "audience": "student" } }));
 
-    // A shorter version comes from the small model (the stand-in), and a chapter from the real library.
-    assert_eq!(host.post("/api/shorter", json!({ "answer": "Grace is unmerited favour, freely given.", "audience": "" })).1["text"], "Favour.");
-    let (_, psalm) = host.get("/api/chapter?ref=Psalm+23");
-    assert_eq!((psalm["verses"].as_array().unwrap().len(), &psalm["next"]), (6, &json!("Psalm 24")));
+    // A question goes in; the answer comes back as a stream that ends with the whole answer, and is saved.
+    let chat = host.post("/api/sessions", json!({ "prefs": { "audience": "student" } })).1["id"].as_str().unwrap().to_string();
+    let events = host.ask(&chat, "What is grace?");
+    let done = events.last().unwrap();
+    assert_eq!((&done["type"], &done["answer"], &done["error"], &done["cost_usd"]), (&json!("done"), &json!("Grace is unmerited favour."), &Value::Null, &json!(0.02)));
+    assert_eq!(done["settings"], json!([["About you", "student"]]));
+    let conversation = done["conversation"].as_str().unwrap().to_string();
+
+    // A second question in the same chat: its stream holds its own answer only, not the first again.
+    let events = host.ask(&chat, "And mercy?");
+    assert_eq!(events.iter().filter(|e| e["type"] == "done").count(), 1);
+
+    let (_, saved) = host.get("/api/conversations");
+    assert_eq!((saved.as_array().unwrap().len(), &saved[0]["name"], &saved[0]["session"]), (1, &json!(conversation), &json!(conversation)));
+    let (_, whole) = host.get(&format!("/api/conversations/{conversation}"));
+    assert_eq!((whole["turns"].as_array().unwrap().len(), &whole["turns"][0]["question"]), (2, &json!("What is grace?")));
+    assert!(whole["markdown"].as_str().unwrap().contains("## What is grace?"));
+    assert_eq!(host.get("/api/conversations/search?q=mercy").1.as_array().unwrap().len(), 1);
+
+    // A shorter version comes from the small model (the stand-in); a passage and the shelves from the real library.
+    assert_eq!(host.post("/api/summarize", json!({ "text": "Grace is unmerited favour, freely given.", "audience": "" })).1["text"], "Favour.");
+    assert!(!host.get("/api/shelves").1.as_array().unwrap().is_empty());
+
+    // The front end's addresses that are not the door's get no JSON; an unknown door address says so.
+    assert_eq!(host.get("/api/no-such-thing").0, 501);
 
     // The program stops and starts from its file. The browser's token still stands for David, and
     // his conversation is still saved.
@@ -124,14 +158,16 @@ fn a_reader_sets_up_signs_in_asks_and_is_still_there_after_a_stop() {
     drop(host);
     let mut host = Host::start(&data, &state);
     host.cookie = cookie;
-    assert_eq!(host.get("/api/start").1["me"]["username"], "david");
-    assert_eq!(host.get("/api/saved").1["conversations"].as_array().unwrap().len(), 1);
+    assert_eq!(host.get("/api/me").1["username"], "david");
+    assert_eq!(host.get("/api/conversations").1.as_array().unwrap().len(), 1);
 
-    // Signing out ends it: the old token stands for no one.
+    // Deleting it removes it; signing out ends the session: the old token stands for no one.
+    assert_eq!(host.call("DELETE", &format!("/api/conversations/{conversation}"), None).0, 200);
+    assert!(host.get("/api/conversations").1.as_array().unwrap().is_empty());
     let old = host.cookie.clone();
-    assert_eq!(host.post("/api/sign-out", json!({})).0, 200);
+    assert_eq!(host.post("/api/logout", json!({})).0, 200);
     host.cookie = old;
-    assert_eq!(host.get("/api/saved").0, 401);
+    assert_eq!(host.get("/api/me").0, 401);
 
     drop(host);
     let _ = std::fs::remove_dir_all(&state);

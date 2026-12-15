@@ -97,11 +97,14 @@ crate::stored!(struct AnswerInProgress { reader, question, seconds });
 pub struct ChatEvent {
     pub chat: ChatId,
     pub reader: ReaderId,
+    /// Which answer of the chat this piece belongs to. Each new answer has the number after the
+    /// last one's, so a browser can tell its pieces from those of the answer before.
+    pub answer: u32,
     /// From 1, within one answer.
     pub number: u32,
     pub what: PieceKind,
 }
-crate::stored!(struct ChatEvent { chat, reader, number, what });
+crate::stored!(struct ChatEvent { chat, reader, answer, number, what });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PieceKind {
