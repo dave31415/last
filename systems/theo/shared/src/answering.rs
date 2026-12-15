@@ -1,0 +1,263 @@
+// answering: questions, chats, directing, delivery.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::{AskKind, ChatId, ConversationId, Lookup, Outcome, PassageRead, Reader, ReaderId, Reused, Settings, Timing};
+
+// ---------------------------------------------------------------- from outside
+
+/// A request to open a chat, or (the owner) to see which chats are open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChatRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+    pub op: ChatOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChatOp {
+    /// `random` becomes the chat's name.
+    Open { random: Vec<u8>, settings: Settings },
+    /// The owner only.
+    OpenChats,
+}
+
+/// A request about a question in a chat.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AskRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+    pub op: AskOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AskOp {
+    Ask { chat: ChatId, question: String },
+    /// A more thorough answer to this question, already answered in this chat.
+    Deeper { chat: ChatId, question: String },
+    /// Answer question number `turn` (from 0) again. `question` must match it, so that a stale
+    /// page cannot refresh the wrong one. `random` names the chat that replaces this one.
+    Fresh { chat: ChatId, turn: u32, question: String, random: Vec<u8> },
+    Stop { chat: ChatId },
+    /// The owner only: who is being answered now.
+    BeingAnswered,
+    /// The owner only.
+    SetAnswersAtOnce(u32),
+}
+
+/// A browser's request for the pieces of an answer it did not receive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissedRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+    pub chat: ChatId,
+    /// The number of the last piece the browser has; 0 for none.
+    pub after: u32,
+}
+
+/// What a successful reply about a chat carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AskAnswer {
+    /// The chat that was opened, or the new chat that replaces one for a fresh answer.
+    Chat(ChatId),
+    /// The question was accepted; the answer follows as chat events.
+    Asked,
+    Stopping,
+    Pieces(Vec<ChatEvent>),
+    OpenChats(Vec<OpenChat>),
+    BeingAnswered(Vec<AnswerInProgress>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenChat {
+    pub reader: ReaderId,
+    pub idle_seconds: u64,
+    pub questions: u32,
+    pub asleep: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnswerInProgress {
+    pub reader: ReaderId,
+    pub question: String,
+    pub seconds: u64,
+}
+
+// ---------------------------------------------------------------- to the browser
+
+/// One numbered piece of an answer in progress.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChatEvent {
+    pub chat: ChatId,
+    pub reader: ReaderId,
+    /// From 1, within one answer.
+    pub number: u32,
+    pub what: PieceKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PieceKind {
+    /// Some words of the answer.
+    Words(String),
+    /// The words so far were a progress note before a lookup; start the answer's text again.
+    StartAgain,
+    Lookup(Lookup),
+    /// The beginning of what a lookup found, for the details view.
+    Found(String),
+    /// A note that is not part of the answer, such as "Restoring the conversation (1 of 3)".
+    Note(String),
+    /// The closing piece. Every answer has exactly one.
+    Closed(Closing),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Closing {
+    pub conversation: ConversationId,
+    pub outcome: Outcome,
+    /// The whole answer with its sources linked.
+    pub answer: String,
+    pub read: Vec<PassageRead>,
+    pub settings: Settings,
+    pub timing: Timing,
+    pub cost_micros: Option<u64>,
+    pub reused: Reused,
+}
+
+// ---------------------------------------------------------------- questions <-> readers
+
+/// "May this reader ask another question?", or "this reader asked one, and it cost this much".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllowanceRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: ReaderId,
+    pub op: AllowanceOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AllowanceOp {
+    MayAsk,
+    Asked { kind: AskKind, cost_micros: Option<u64> },
+}
+
+/// Yes with how many are left (none: no limit), or the sentence the reader is shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllowanceReply {
+    pub id: u64,
+    pub allowed: Result<Option<u32>, String>,
+}
+
+// ---------------------------------------------------------------- questions <-> chats
+
+/// What questions asks of chats once a question is allowed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+    pub op: PutOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PutOp {
+    /// Put this question to the agent in this chat.
+    Ask { chat: ChatId, question: String, kind: AskKind },
+    Stop { chat: ChatId },
+    /// Close this chat and open a new one in its place, for a fresh answer to question `turn`.
+    StartOver { chat: ChatId, turn: u32, question: String, random: Vec<u8> },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PutReply {
+    pub id: u64,
+    pub result: Result<Put, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Put {
+    Asked,
+    Stopping,
+    /// The new chat, and the questions asked before the one to answer fresh, in order.
+    StartedOver { chat: ChatId, earlier: Vec<String> },
+}
+
+/// The news that the answer in one chat has ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnswerEnded {
+    pub chat: ChatId,
+    pub reader: ReaderId,
+    pub at: u64,
+    pub kind: AskKind,
+    pub outcome: Outcome,
+    pub cost_micros: Option<u64>,
+}
+
+// ---------------------------------------------------------------- chats -> directing
+
+/// What chats wants the agent to do, with everything needed to say it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentOrder {
+    Ask {
+        now: u64,
+        chat: ChatId,
+        conversation: ConversationId,
+        continues: bool,
+        reader: Reader,
+        settings: Settings,
+        question: String,
+        kind: AskKind,
+        /// For a restoring question: which one this is, and of how many.
+        step: Option<(u32, u32)>,
+    },
+    Stop { chat: ChatId },
+    Sleep { chat: ChatId },
+    Forget { conversation: ConversationId },
+}
+
+// ---------------------------------------------------------------- directing -> delivery
+
+/// One piece of an answer on its way to a browser, not yet numbered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Piece {
+    pub chat: ChatId,
+    pub reader: ReaderId,
+    pub at: u64,
+    /// The first piece of a new answer: numbering starts again at 1.
+    pub first: bool,
+    pub what: PieceKind,
+}
+
+// ---------------------------------------------------------------- saved <-> chats
+
+/// What saved asks of answering about one conversation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveChatRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+    pub op: LiveChatOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LiveChatOp {
+    /// Open a chat on this conversation so it can be continued.
+    Continue { conversation: ConversationId, random: Vec<u8>, settings: Settings },
+    /// Close every chat on this conversation and have the agent forget it.
+    LetGo { conversation: ConversationId },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveChatReply {
+    pub id: u64,
+    pub result: Result<LiveChat, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LiveChat {
+    Opened(ChatId),
+    LetGo,
+}

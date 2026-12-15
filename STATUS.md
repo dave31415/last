@@ -170,7 +170,7 @@ Decisions made, each open to David's correction:
 - `record.turns` has three callers (`search`, `export`, and `public_links` outside) and can now give all of a reader's conversations at once, for search.
 - `search` gets every conversation of the reader in one message per search. Honest, but slow if taken literally; the alternative is a kept copy.
 
-### `bible_reader` and `browsing` one level down (2026-12-14, design only, awaiting David's review)
+### `bible_reader` and `browsing` one level down (2026-12-14, design only; committed at David's word, not yet commented on)
 
 Both are now parents. Structure check passes; every view has 0 loops. The whole sketch is 20 leaves under 6 parents.
 
@@ -189,6 +189,22 @@ Decisions made, each open to David's correction:
 - Search by meaning uses a small local model in the original. Here it counts as part of the library's index (fixed data and a pure function), so it has no port.
 - The original streams a study aid as it is written. Here the reply comes whole.
 - Leaves still cannot read reference data, and nearly all of `browsing` is reading the library. This is the largest undesigned piece (the library index's read side, about 3,000 lines in the original).
+
+### Message types settled for all of Theo (2026-12-14)
+
+`systems/theo/shared/src/` holds every message type the manifests name, one file per box: `conversation.rs` (chat, conversation, turn, finished answer), `outside.rs` (agent, small model, hasher), `answering.rs`, `saved.rs`, `links.rs`, `short_versions.rs`, `feedback.rs`, `bible_reader.rs`, `browsing.rs`, `readers.rs`. `lib.rs` has `Reader`, `Reply` and an `Answer` enum with one variant per box, so parts written at the same time do not edit the same enum.
+
+`pow.py scaffold systems/theo` has been run: every leaf has a generated `ports.rs` and a stub `lib.rs`, and `cargo build --workspace --offline` succeeds. `pow.py check` will refuse the stubs until each is written.
+
+Choices made in the types:
+
+- A conversation takes the name of the chat that began it. Answering names it, not the agent.
+- Money is in millionths of a dollar and time taken in milliseconds, so every type can be compared exactly.
+- The agent's reports are five kinds: words as written, a finished passage of its own words, a lookup begun, a lookup done, finished.
+- `browsing`'s replies are loose (text and lists) until reading reference data is designed.
+- `readers.rs` is placeholders. The real types are in `systems/readers/shared`; the two systems are not joined yet.
+
+Leaves that can be written now, because they do not read the library: `questions`, `chats`, `delivery`, `record`, `search`, `export`, `feedback`, `short_versions`, `writing`. The other eleven read the library and wait on that design.
 
 ### `readers` implemented (`systems/readers`)
 
@@ -285,7 +301,7 @@ Agreed direction: design top-down, implement bottom-up, parallelize the leaf wri
 1. Done 2026-12-14: `conversations` designed one level down, as manifests only (see section 6).
 2. Done 2026-12-14: `answering` and `saved` designed one level down. David reviews them in the viewer.
 3. Done 2026-12-14: `bible_reader` and `browsing` designed one level down. David reviews them in the viewer.
-4. Settle the message types per box. Split the shared crate into one file per box, so parallel work does not collide.
+4. Done 2026-12-14: message types settled, one file per box, and every leaf scaffolded.
 5. Write leaves in parallel, one agent per part, briefed from `RULES.md` and the manifests, using `scaffold` and `cargo test -p`. The checker is the gate.
 6. Add the missing pieces to `readers` (costs and the two neighbour ports).
 7. Then persistence and a host, so that something runs outside tests.
