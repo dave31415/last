@@ -81,3 +81,40 @@ pub struct LinkLine {
     pub deleted: bool,
 }
 crate::stored!(struct LinkLine { key, title, made, example, deleted });
+
+/// The owner asks for every public link there is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllLinksRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+}
+
+/// Every link, newest first, or a refusal for anyone but the owner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllLinksReply {
+    pub id: u64,
+    pub result: Result<Vec<OwnerLink>, String>,
+}
+
+/// One public link as the owner's list shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerLink {
+    pub key: String,
+    /// The first question; empty once the conversation was deleted.
+    pub title: String,
+    /// How many questions the page holds, and the last of them.
+    pub questions: u32,
+    pub last: String,
+    pub made: u64,
+    /// How many times the page has been opened.
+    pub views: u64,
+    pub maker: crate::ReaderId,
+    /// The maker's name. Public links keeps no names and leaves this empty; the overview, which
+    /// asks readers, fills it in.
+    pub name: Option<String>,
+    /// Its place among the front page's examples, if it is one.
+    pub example: Option<u64>,
+    pub deleted: bool,
+}
+crate::stored!(struct OwnerLink { key, title, questions, last, made, views, maker, name, example, deleted });

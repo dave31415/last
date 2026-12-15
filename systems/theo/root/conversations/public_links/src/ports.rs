@@ -9,6 +9,8 @@ pub enum In {
     TurnsReply(shared::TurnsReply),
     /// News that a conversation was deleted, so its pages must be emptied
     Removed(shared::ConversationRemoved),
+    /// The owner's list of every link: how many questions each holds, how often it was opened, whether it is a front-page example, and which reader made it
+    Everyone(shared::AllLinksRequest),
 }
 
 /// Messages this component can send.
@@ -18,4 +20,6 @@ pub enum Out {
     RequestsReply(shared::Reply),
     /// Requires saved to give the questions and answers to publish
     Turns(shared::TurnsRequest),
+    /// The reply to everyone
+    EveryoneReply(shared::AllLinksReply),
 }

@@ -4,7 +4,7 @@ leaf = true
 
 [ports]
 requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
-allowance = { dir = "requires", request = "AllowanceRequest", reply = "AllowanceReply", about = "Requires readers to say whether this reader may ask, and to record the question and its cost" }
+allowance = { dir = "requires", request = "AllowanceRequest", reply = "AllowanceReply", about = "Requires readers to say whether this reader may ask, and to record the question, its cost and how its answer ended" }
 chats = { dir = "requires", request = "PutRequest", reply = "PutReply", about = "Requires chats to put an allowed question to the agent in the reader's chat, to stop an answer, or to start a chat over for a fresh answer" }
 ended = { dir = "in", type = "AnswerEnded", about = "News that an answer has ended, how it ended and what it cost" }
 
@@ -27,3 +27,7 @@ test = "cost_is_reported_once"
 [[contract]]
 text = "To answer a question again fresh, the chat's earlier questions are asked again first, in order. If the reader presses stop before they are done, the fresh answer is not begun."
 test = "fresh_answer_restores_first"
+
+[[contract]]
+text = "How every answer ended, and where its time went, is reported to readers once: each restoring answer of a fresh answer too."
+test = "every_ending_is_reported"

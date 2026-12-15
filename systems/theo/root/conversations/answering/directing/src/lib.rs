@@ -113,6 +113,7 @@ fn close(state: &mut State, chat: ChatId, mut draft: Draft, end: Ending, library
     let cost_micros = if end.reused == Reused::All { Some(0) } else { end.cost_micros };
     let at = end.now_ms / 1000;
     let closing = |outcome: Outcome| PieceKind::Closed(Closing { conversation: draft.conversation.clone(), outcome, answer: answer.clone(), read: read.clone(), settings: draft.settings.clone(), timing: timing.clone(), cost_micros, reused: end.reused });
+    let (reader, kind, took) = (draft.reader.id, draft.kind, timing.clone());
     // A restoring question that ended well says nothing: the reader's answer is still to come.
     let last = match (draft.quiet(), &outcome) {
         (false, _) => Some(closing(outcome.clone())),
@@ -126,7 +127,7 @@ fn close(state: &mut State, chat: ChatId, mut draft: Draft, end: Ending, library
         None => { state.carrying_on.insert(chat.clone()); }
     }
     out.push(Out::Finished(FinishedAnswer { reader: draft.reader.id, conversation: draft.conversation, asked_at: draft.asked, kind: draft.kind, question: draft.question, answer, lookups: draft.lookups, read, settings: draft.settings, timing, cost_micros, reused: end.reused, outcome: outcome.clone() }));
-    out.push(Out::Ended(AnswerEnded { chat, reader: draft.reader.id, at, kind: draft.kind, outcome, cost_micros }));
+    out.push(Out::Ended(AnswerEnded { chat, reader, at, kind, outcome, cost_micros, timing: took, reused: end.reused }));
     out
 }
 

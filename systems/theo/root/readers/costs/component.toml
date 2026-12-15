@@ -1,9 +1,10 @@
-purpose = "Keeps the account of what the AI has cost: every answer, every short version and every study aid, with the reader it was for. The owner can see the totals for any recent stretch of days."
+purpose = "Keeps the account of what the AI has cost: every answer, every short version and every study aid, with the reader it was for. It also keeps how each answer ended and how long it took. The owner can see the sums for any recent stretch of days, day by day, and the answers that went wrong; a reader can see what their own questions cost."
 role = "The one place money is added up. Usage tells it what each answer cost; conversations and the Bible reader tell it what the small model cost."
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", many = true, about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids. Asked from outside, and by usage for the owner's table of people" }
+requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", many = true, about = "The owner sees what Theo has cost: by reader, by what it was for and by day, and how answers ended. A reader sees their own costs. Asked from outside, and by usage, which adds the names" }
+answer_endings = { dir = "in", type = "AnswerEnding", about = "How each answer ended and where its time went" }
 question_costs = { dir = "in", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
 writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
 
@@ -18,3 +19,19 @@ test = "an_unpriced_answer_is_not_free"
 [[contract]]
 text = "Only the owner sees what Theo has cost."
 test = "only_the_owner_sees_costs"
+
+[[contract]]
+text = "A reader may see what their own questions cost. Only the owner sees anyone else's, or everyone's together."
+test = "a_reader_sees_only_their_own_costs"
+
+[[contract]]
+text = "The report gives a figure for each day, the latest first, and the days, the readers and the kinds each add up to the total."
+test = "the_report_adds_up_by_day_reader_and_kind"
+
+[[contract]]
+text = "How each answer ended is kept. The owner, and no one else, sees how many ended each way and the ones that failed or wrote nothing, newest first."
+test = "answers_that_went_wrong_are_listed"
+
+[[contract]]
+text = "How long answers usually take is worked out without the failed ones and without those made wholly from answers kept before."
+test = "speed_leaves_out_failed_and_reused_answers"

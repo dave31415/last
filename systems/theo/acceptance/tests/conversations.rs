@@ -39,6 +39,8 @@ impl World {
                     RootOut::Allowance(req) => match req.op {
                         AllowanceOp::MayAsk => pending.push(RootIn::AllowanceReply(AllowanceReply { id: req.id, allowed: Ok(None) })),
                         AllowanceOp::Asked { kind, cost_micros } => self.counted.push((req.reader, kind, cost_micros)),
+                        // How each answer ended is readers' to keep; the whole of Theo is tested with it in theo.rs.
+                        AllowanceOp::Ended { .. } => {}
                     },
                     RootOut::ChatEvents(e) => self.events.push(e),
                     RootOut::AgentCommands(c) => self.commands.push(c),
@@ -50,6 +52,8 @@ impl World {
                     RootOut::ChatRequestsReply(r) | RootOut::AskRequestsReply(r) | RootOut::MissedRequestsReply(r) | RootOut::SavedRequestsReply(r)
                     | RootOut::SearchRequestsReply(r) | RootOut::ExportRequestsReply(r) | RootOut::LinkRequestsReply(r) | RootOut::SummaryRequestsReply(r)
                     | RootOut::FeedbackRequestsReply(r) => self.replies.push(r),
+                    // The owner's list of every link is asked for by readers; no test here asks for it (theo.rs does).
+                    RootOut::AllLinksReply(_) => {}
                 }
             }
         }

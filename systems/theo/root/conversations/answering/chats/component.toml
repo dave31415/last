@@ -3,7 +3,7 @@ role = "The middle of this picture. Questions hands it each allowed question, an
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat with the reader's answer settings; and (the owner) see which chats are open, idle or asleep" }
+requests = { dir = "provides", request = "ChatRequest", reply = "Reply", many = true, about = "Open a chat with the reader's answer settings; and (the owner) see which chats are open, idle or asleep, and which are being answered. Asked from outside, and by readers for the owner's overview" }
 questions = { dir = "provides", request = "PutRequest", reply = "PutReply", about = "Put this question to the agent in this chat, stop the answer in it, or start the chat over for a fresh answer" }
 saved_chats = { dir = "provides", request = "LiveChatRequest", reply = "LiveChatReply", about = "Open a chat on a saved conversation so it can be continued, or let go of a conversation so it can be deleted" }
 orders = { dir = "out", type = "AgentOrder", about = "What the agent should do: answer this question in this chat, stop, sleep, or forget a conversation" }
@@ -29,3 +29,7 @@ test = "busy_chats_are_left_alone"
 [[contract]]
 text = "When asked to let go of a conversation, it refuses if an answer is being written in it; otherwise it closes every chat on it and orders the agent to forget it."
 test = "letting_go_closes_and_forgets"
+
+[[contract]]
+text = "Only the owner is told which chats are open and which are being answered. Each chat is in one list or the other, with whose it is and no more of its words than the question being answered."
+test = "only_the_owner_sees_the_chats"

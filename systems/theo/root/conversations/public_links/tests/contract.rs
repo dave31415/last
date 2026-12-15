@@ -343,3 +343,39 @@ fn the_owner_chooses_the_examples() {
     let (_, missing) = ask(state, Some(owner()), LinkOp::SetExample { key: "zz".into(), shown: true });
     assert_eq!(missing, Err("No such public link.".into()));
 }
+
+// ---- the owner's list of every link (kept apart: see src/owner.rs)
+
+#[test]
+fn only_the_owner_lists_every_link() {
+    let everyone = |state: State, reader: Reader| {
+        let (state, out) = send(state, In::Everyone(AllLinksRequest { id: 31, now: T + 100, reader }));
+        match out.as_slice() {
+            [Out::EveryoneReply(AllLinksReply { id: 31, result })] => (state, result.clone()),
+            other => panic!("{other:?}"),
+        }
+    };
+    let whole = chat();
+    let (state, first) = make_at(State::default(), anna(), &whole, 0, Version::Regular, 1, T);
+    let (state, second) = make_at(state, anna(), &whole, 1, Version::Regular, 2, T + 10);
+    let (Ok(Answer::Link(LinkAnswer::Made(first))), Ok(Answer::Link(LinkAnswer::Made(second)))) = (first, second) else { panic!() };
+    // A visitor opens the first page twice; the owner makes the second a front-page example.
+    let (state, _) = page(state, &first);
+    let (state, _) = page(state, &first);
+    let (state, done) = ask(state, Some(owner()), LinkOp::SetExample { key: second.clone(), shown: true });
+    assert_eq!(done, Ok(Answer::Done));
+    // Anyone but the owner is refused, the maker too.
+    let (state, refused) = everyone(state, anna());
+    assert_eq!(refused, Err("Only the owner can do that.".to_string()));
+    // The owner: every link, newest first, with how many questions it holds, the last of them, and how often it was opened.
+    let (state, all) = everyone(state, owner());
+    let all = all.unwrap();
+    assert_eq!(all.iter().map(|l| (l.key.as_str(), l.questions, l.views, l.example, l.deleted)).collect::<Vec<_>>(), [(second.as_str(), 2, 0, Some(1), false), (first.as_str(), 1, 2, None, false)]);
+    assert_eq!((all[0].title.as_str(), all[0].last.as_str(), all[0].made), (whole.turns[0].question.as_str(), whole.turns[1].question.as_str(), T + 10));
+    // Who made each is a reader's number and nothing more: no name is kept here.
+    assert!(all.iter().all(|l| l.maker == 1 && l.name.is_none()));
+    // Once the conversation is deleted the links are still listed, emptied.
+    let (state, _) = send(state, In::Removed(ConversationRemoved { conversation: whole.id.clone() }));
+    let (_, all) = everyone(state, owner());
+    assert!(all.unwrap().iter().all(|l| l.deleted && l.questions == 0 && l.title.is_empty() && l.example.is_none()));
+}

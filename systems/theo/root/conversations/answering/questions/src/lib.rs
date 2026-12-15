@@ -193,7 +193,13 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                 }
                 // A restoring answer that was stopped or failed: the fresh answer is not begun.
                 let broken = matches!(ended.outcome, Outcome::Stopped | Outcome::Failed(_));
-                if run.rest.is_empty() || broken { finish(&mut state, &ended.chat, ended.at) } else { next_step(&mut state, ended.chat, ended.at) }
+                let over = run.rest.is_empty() || broken;
+                // Readers keeps how every answer ended, the restoring ones too. Its reply is not waited for.
+                state.last_request += 1;
+                let how = AllowanceOp::Ended { kind: ended.kind, outcome: ended.outcome, timing: ended.timing, reused: ended.reused };
+                let mut out = vec![Out::Allowance(AllowanceRequest { id: state.last_request, now: ended.at, reader: ended.reader, op: how })];
+                out.extend(if over { finish(&mut state, &ended.chat, ended.at) } else { next_step(&mut state, ended.chat, ended.at) });
+                out
             }
         },
     };

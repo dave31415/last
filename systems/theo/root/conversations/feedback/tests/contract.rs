@@ -1,4 +1,4 @@
-use c_conversations__feedback::{step, In, Out, State, MAX_QUESTION, MAX_TEXT};
+use c_conversations__feedback::{step, Caller, In, Out, State, MAX_QUESTION, MAX_TEXT};
 use shared::{Answer, AnswerSeen, FeedbackAnswer, FeedbackEntry, FeedbackKind, FeedbackOp, FeedbackRequest, Reader, DAY};
 
 const T: u64 = 5_000 * DAY;
@@ -9,9 +9,9 @@ const OWNER: u64 = 1;
 fn ask(state: State, who: u64, now: u64, op: FeedbackOp) -> (State, Result<Answer, String>) {
     let (name, username) = match who { ANNA => ("Anna", "anna"), BEN => ("Ben", "ben"), _ => ("The Owner", "owner") };
     let request = FeedbackRequest { id: 77, now, reader: Reader { id: who, owner: who == OWNER }, name: name.into(), username: username.into(), op };
-    let (state, out) = step(state, In::Requests(request));
+    let (state, out) = step(state, In::Requests(Caller(1), request));
     match out.as_slice() {
-        [Out::RequestsReply(r)] => { assert_eq!(r.id, 77); (state, r.result.clone()) }
+        [Out::RequestsReply(Caller(1), r)] => { assert_eq!(r.id, 77); (state, r.result.clone()) }
         other => panic!("expected exactly one reply, got {other:?}"),
     }
 }

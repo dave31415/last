@@ -7,6 +7,7 @@ reads = ["library"]
 requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Preview or make a public link, list or take down links, choose the front page's examples, and show a page to a visitor" }
 turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires saved to give the questions and answers to publish" }
 removed = { dir = "in", type = "ConversationRemoved", about = "News that a conversation was deleted, so its pages must be emptied" }
+everyone = { dir = "provides", request = "AllLinksRequest", reply = "AllLinksReply", about = "The owner's list of every link: how many questions each holds, how often it was opened, whether it is a front-page example, and which reader made it" }
 
 [[contract]]
 text = "A page holds only words that saved gave, never words sent by a browser."
@@ -35,3 +36,7 @@ test = "same_answers_same_link"
 [[contract]]
 text = "A visitor can look up only the places, people and events that the page's own pictures name."
 test = "visitors_see_only_what_the_page_names"
+
+[[contract]]
+text = "Only the owner is given the list of every link. It says how often each page was opened, and names no one: who made a page is given as that reader's number."
+test = "only_the_owner_lists_every_link"

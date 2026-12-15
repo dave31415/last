@@ -10,6 +10,7 @@ settings_requests = { dir = "provides", request = "SiteRequest", reply = "People
 usage_requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", about = "Ask what a reader has left, set the question limits, list people for the admin page" }
 log_requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", about = "Record or list sign-ups and sign-in problems" }
 cost_requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids" }
+overview_requests = { dir = "provides", request = "OverviewRequest", reply = "PeopleReply", about = "The owner asks what is waiting for them, who is using Theo now, or for every public link with who made it" }
 chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
 ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
 missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
@@ -36,7 +37,7 @@ writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult"
 
 [bundles]
 people = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests about the people themselves: their accounts, signing in, joining and their own settings" }
-records = { ports = ["settings_requests", "usage_requests", "log_requests", "cost_requests"], about = "Requests about what is kept on record: the owner's settings, how many questions each reader has asked, what happened at sign-in, and what the AI has cost" }
+records = { ports = ["settings_requests", "usage_requests", "log_requests", "cost_requests", "overview_requests"], about = "Requests about what is kept on record: the owner's settings, how many questions each reader has asked, what happened at sign-in, what the AI has cost, and the owner's overview of what needs them" }
 chat = { ports = ["chat_requests", "ask_requests", "missed_requests", "saved_requests", "search_requests", "export_requests", "link_requests", "summary_requests", "feedback_requests", "chat_events"], about = "Everything a browser does with the chats: asking, the saved conversations, public links, short versions and feedback going in, and each answer coming back piece by piece" }
 study = { ports = ["chapter_summary_requests", "explanation_requests", "introduction_requests", "finder_requests"], about = "The Bible reader's four study aids" }
 browse = { ports = ["works_requests", "bible_requests", "names_requests", "library_search_requests"], about = "Looking around the library without the AI" }
@@ -81,6 +82,26 @@ why = "Readers keeps the records about the people: settings, counts, the sign-in
 from = "self.cost_requests"
 to = "readers.cost_requests"
 why = "Readers keeps the records about the people: settings, counts, the sign-in log and costs."
+
+[[wires]]
+from = "self.overview_requests"
+to = "readers.overview_requests"
+why = "Most of what the owner's overview shows is kept by readers, so the overview is there."
+
+[[wires]]
+from = "readers.feedback"
+to = "conversations.feedback_requests"
+why = "What is waiting for the owner includes feedback not yet dealt with. Conversations keeps the feedback, so readers asks it, in the owner's name."
+
+[[wires]]
+from = "readers.open_chats"
+to = "conversations.chat_requests"
+why = "Who is using Theo now sets the open chats beside the readers' names. Conversations keeps the chats and readers the names, so readers asks conversations, in the owner's name."
+
+[[wires]]
+from = "readers.public_links"
+to = "conversations.all_links"
+why = "The owner's list of public links says who made each. Conversations keeps the links and readers the names, so readers asks conversations, in the owner's name."
 
 [[wires]]
 from = "self.chat_requests"

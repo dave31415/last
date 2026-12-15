@@ -30,10 +30,6 @@ fn joining(theo: &Arc<Theo>, op: JoinOp) -> Result<PeopleAnswer, Out> {
     people(theo, |id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: vec![], op }))
 }
 
-fn everyone(theo: &Arc<Theo>) -> Result<Vec<Person>, Out> {
-    match usage(theo, UsageOp::People)? { PeopleAnswer::People(all) => Ok(all), _ => Err(wrong()) }
-}
-
 /// The limits the owner sets: those on questions (kept by the usage part), then those on
 /// sign-ups and on answers at once (kept by the site part).
 fn limits(theo: &Arc<Theo>) -> Result<(Vec<LimitValue>, Vec<LimitValue>), Out> {
@@ -41,6 +37,11 @@ fn limits(theo: &Arc<Theo>) -> Result<(Vec<LimitValue>, Vec<LimitValue>), Out> {
         (PeopleAnswer::Limits(questions), PeopleAnswer::Limits(others)) => Ok((questions, others)),
         _ => Err(wrong()),
     }
+}
+
+/// The short name the original's pages know a kind of sign-in event by.
+fn kind_name(kind: EventKind) -> &'static str {
+    match kind { EventKind::SignUp => "signup", EventKind::SignUpFailed => "signup_failed", EventKind::LoginFailed => "login_failed", EventKind::InviteFailed => "invite_failed", EventKind::Blocked => "blocked" }
 }
 
 fn settings(theo: &Arc<Theo>) -> Result<Out, Out> {
@@ -60,20 +61,16 @@ fn signup(theo: &Arc<Theo>) -> Result<Out, Out> {
     }
 }
 
-/// What waits for the owner. Theo counts the people waiting to be approved; what the owner has
-/// already looked at is not kept yet, so nothing else is counted.
-fn attention(theo: &Arc<Theo>) -> Result<Out, Out> {
-    let waiting = everyone(theo)?.iter().filter(|p| p.waiting).count();
-    Ok(ok(json!({ "waiting": waiting, "feedback": 0, "answers": 0, "signins": 0, "signups": 0, "total": waiting, "seen": { "answers": "", "signins": "", "signups": "" } })))
-}
-
 pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, get: bool, post: bool, put: bool) -> Result<Out, Out> {
+    // The owner's pages that cut across Theo's parts are answered in door_owner. Who may see
+    // those is decided by the parts themselves, so they come before the check below.
+    if let Some(out) = crate::door_owner::answer(theo, asked, path, reader, get, post, put) {
+        return out;
+    }
     if !reader.owner {
         return Err(refused(403, "Only the owner can do that."));
     }
     match path {
-        ["attention"] if get => attention(theo),
-        ["seen"] if post => attention(theo),
         ["people"] if get => {
             let trial = match usage(theo, UsageOp::Limit("trial_questions".into()))? { PeopleAnswer::Number(n) => n, _ => 0 };
             let default_limit = match usage(theo, UsageOp::Limit("daily_questions".into())) { Ok(PeopleAnswer::Number(n)) => json!(n), _ => Value::Null };
@@ -122,7 +119,7 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
             match people(theo, |id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Events { days, most: 500 } }))? {
                 PeopleAnswer::Events(events) => Ok(ok(json!({
                     "days": days, "countries": null,
-                    "events": events.iter().map(|e| json!({ "at": moment(e.at), "kind": e.kind.label(), "label": e.kind.label(), "address": e.address, "who": e.who, "detail": e.detail, "country": null })).collect::<Vec<_>>(),
+                    "events": events.iter().map(|e| json!({ "at": moment(e.at), "kind": kind_name(e.kind), "label": e.kind.label(), "address": e.address, "who": e.who, "detail": e.detail, "country": null })).collect::<Vec<_>>(),
                 }))),
                 _ => Err(wrong()),
             }

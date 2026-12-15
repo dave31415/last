@@ -5,6 +5,7 @@ extern crate alloc;
 mod ports;
 pub use ports::{In, Out};
 
+mod owner;
 mod pictures;
 
 use alloc::collections::BTreeMap;
@@ -27,8 +28,10 @@ struct Kept {
     page: PublicPage,
     /// Its place among the front page's examples, if the owner chose it.
     example: Option<u64>,
+    /// How many times a visitor has opened it.
+    views: u64,
 }
-shared::stored!(struct Kept { key, maker, conversation, up_to, page, example });
+shared::stored!(struct Kept { key, maker, conversation, up_to, page, example, views });
 
 /// A preview or a link waiting for saved to give the turns.
 struct Waiting {
@@ -156,7 +159,7 @@ fn finish(state: &mut State, w: Waiting, given: Result<Vec<Conversation>, String
     if state.pages.iter().any(|k| k.key == key) {
         return Err("That link could not be made. Try again.".to_string());
     }
-    state.pages.push(Kept { key: key.clone(), maker: w.maker, conversation: w.conversation, up_to: w.up_to, page, example: None });
+    state.pages.push(Kept { key: key.clone(), maker: w.maker, conversation: w.conversation, up_to: w.up_to, page, example: None, views: 0 });
     Ok(Answer::Link(LinkAnswer::Made(key)))
 }
 
@@ -177,6 +180,10 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
             let result = finish(&mut state, w, reply.result);
             return (state, vec![Out::RequestsReply(Reply { id: request, result })]);
         }
+        In::Everyone(request) => {
+            let reply = owner::everyone(&state, request);
+            return (state, vec![Out::EveryoneReply(reply)]);
+        }
         In::Requests(req) => req,
     };
     let result = match (op, reader) {
@@ -185,8 +192,11 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
             chosen.sort_by_key(|k| k.example);
             links(chosen.into_iter().map(line).collect())
         }
-        (LinkOp::Page { key }, _) => match state.pages.iter().find(|k| k.key == key) {
-            Some(kept) => Ok(Answer::Link(LinkAnswer::Page(kept.page.clone()))),
+        (LinkOp::Page { key }, _) => match state.pages.iter_mut().find(|k| k.key == key) {
+            Some(kept) => {
+                kept.views += 1; // counted for the owner's list
+                Ok(Answer::Link(LinkAnswer::Page(kept.page.clone())))
+            }
             None => Err(NO_PAGE.to_string()),
         },
         (LinkOp::Picture { key, wanted }, _) => match state.pages.iter().find(|k| k.key == key && !k.page.deleted) {

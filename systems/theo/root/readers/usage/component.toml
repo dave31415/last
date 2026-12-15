@@ -1,12 +1,13 @@
-purpose = "Counts the questions each reader asks and works out what they have left, keeps the two question limits the owner sets, remembers whose chat is whose, and builds the owner's table of people, asking costs what each has cost."
+purpose = "Counts the questions each reader asks and works out what they have left, keeps the two question limits the owner sets, and remembers whose chat is whose. Because it knows who everyone is and sits next to costs, it is also where a name and a count of questions are put beside money: the owner's table of people, the owner's report of costs, the list of answers that went wrong, and each reader's own usage."
 role = "Decides how many questions each reader may still ask. It listens to membership to know who the readers are."
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", about = "Count a question, ask what a reader has left, read or set the free-question and questions-a-day limits, record or forget whose chat is whose, list people and who was recently active" }
-allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Conversations asks whether a reader may ask another question, and afterwards reports each question asked and what it cost" }
+requests = { dir = "provides", request = "UsageRequest", reply = "PeopleReply", many = true, about = "Count a question, ask what a reader has left, read or set the free-question and questions-a-day limits, record or forget whose chat is whose, list people and who was recently active; and the reports that set names and questions beside costs. Asked from outside, and by the overview" }
+allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Conversations asks whether a reader may ask another question, and afterwards reports each question asked and what it cost, and how each answer ended" }
 question_costs = { dir = "out", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
-cost_totals = { dir = "requires", request = "CostRequest", reply = "PeopleReply", about = "Asks costs what each reader has cost over a stretch of days, to put beside their questions in the owner's table of people" }
+cost_totals = { dir = "requires", request = "CostRequest", reply = "PeopleReply", about = "Asks costs for its sums over a stretch of days, or for the answers that went wrong, to put names and questions beside them" }
+answer_endings = { dir = "out", type = "AnswerEnding", about = "How each answer ended and where its time went, as conversations reported it" }
 account_events = { dir = "in", type = "AccountEvent", about = "Account changes: who exists, their status, their own limit, when they were approved and last seen" }
 
 [[contract]]
@@ -48,3 +49,19 @@ test = "reported_questions_are_counted_once"
 [[contract]]
 text = "The owner's table of people gives each person with their questions and what they have cost over the days asked. Usage asks costs for the money and adds none up itself; if costs refuses, as it does anyone but the owner, the refusal is passed on in its words."
 test = "the_table_of_people_has_what_each_has_cost"
+
+[[contract]]
+text = "How each answer ended, as conversations reports it, is passed on to costs once. It counts no question."
+test = "endings_are_passed_on_once"
+
+[[contract]]
+text = "The owner's report of costs names each reader and gives the questions they asked in those days. The money is what costs said, unchanged; a refusal from costs is passed on in its words."
+test = "the_cost_report_names_each_reader"
+
+[[contract]]
+text = "A reader's own usage is what costs says their questions cost, with how many they asked and what they may still ask. It is asked for in the reader's own name, never the owner's."
+test = "a_reader_sees_their_own_usage"
+
+[[contract]]
+text = "Each answer that went wrong is listed with the name of the reader it was for."
+test = "answers_that_went_wrong_are_named"

@@ -177,6 +177,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "c_readers__overview"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
 name = "c_readers__site"
 version = "0.0.0"
 dependencies = [
@@ -250,6 +257,7 @@ dependencies = [
  "c_readers__membership__joining",
  "c_readers__membership__preferences",
  "c_readers__membership__sessions",
+ "c_readers__overview",
  "c_readers__site",
  "c_readers__usage",
  "shared",
@@ -286,6 +294,7 @@ dependencies = [
  "c_readers__membership__joining",
  "c_readers__membership__preferences",
  "c_readers__membership__sessions",
+ "c_readers__overview",
  "c_readers__site",
  "c_readers__usage",
  "shared",

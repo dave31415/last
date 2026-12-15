@@ -3,7 +3,7 @@ role = "The main thing readers come for. It depends on readers to know whether a
 children = ["answering", "saved", "public_links", "short_versions", "feedback"]
 
 [ports]
-chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
+chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", many = true, about = "Open a chat; and (the owner) see which chats are open and which are being answered. Asked from outside, and by readers for the owner's overview" }
 ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
 missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
 chat_events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece" }
@@ -17,12 +17,14 @@ link_requests = { dir = "provides", request = "LinkRequest", reply = "Reply", ab
 summary_requests = { dir = "provides", request = "SummaryRequest", reply = "Reply", about = "Shorten an answer into a brief summary" }
 summarizer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to shorten an answer" }
 summary_usage = { dir = "out", type = "UsageReport", about = "Reports each short version written: for whom, and what it cost" }
-feedback_requests = { dir = "provides", request = "FeedbackRequest", reply = "Reply", about = "Send a message or a note on an answer, see what you sent, and (the owner) review what everyone sent" }
+feedback_requests = { dir = "provides", request = "FeedbackRequest", reply = "Reply", many = true, about = "Send a message or a note on an answer, see what you sent, and (the owner) review what everyone sent. Asked from outside, and by readers for the owner's overview" }
+all_links = { dir = "provides", request = "AllLinksRequest", reply = "AllLinksReply", about = "The owner's list of every public link, asked for by readers, which adds who made each" }
 
 [bundles]
 asking = { ports = ["chat_requests", "ask_requests", "missed_requests", "chat_events"], about = "A chat as the reader's browser sees it: requests going in, and each answer coming back piece by piece" }
 saved = { ports = ["saved_requests", "search_requests", "export_requests"], about = "What a reader does with their saved conversations: look through them, search them, and take a copy away" }
 agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
+links = { ports = ["link_requests", "all_links"], about = "Public links: what readers and visitors ask about them, and the owner's list of them all" }
 summary_writing = { ports = ["summarizer", "summary_usage"], about = "The paid work behind a short version: the request to the small AI model, and the report of what it cost" }
 
 [[wires]]
@@ -79,6 +81,11 @@ why = "A document is made from a conversation saved keeps."
 from = "self.link_requests"
 to = "public_links.requests"
 why = "Public links keeps the published pages."
+
+[[wires]]
+from = "self.all_links"
+to = "public_links.everyone"
+why = "Public links keeps the published pages, so the owner's list of them all comes from it."
 
 [[wires]]
 from = "self.summary_requests"
