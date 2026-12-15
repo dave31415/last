@@ -1,0 +1,11 @@
+# The adapters: ordinary programs outside Theo's border that do what Theo asks the outside for.
+# They are a workspace of their own, so that Theo itself still builds with no outside libraries
+# and no network. Build and test them from this folder: `cargo test`.
+[workspace]
+resolver = "3"
+members = ["library"]
+
+# The libraries (above all SQLite itself) are built for speed even in a test build: searching
+# 250,000 passages with an unoptimized SQLite takes tens of seconds.
+[profile.dev.package."*"]
+opt-level = 3
