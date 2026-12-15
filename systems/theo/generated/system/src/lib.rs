@@ -82,7 +82,6 @@ enum Task {
 }
 
 /// Holds every component's state value between messages.
-#[derive(Default)]
 pub struct System {
     s0: c_readers::State, // readers
     s1: c_conversations__answering__questions::State, // conversations/answering/questions
@@ -104,12 +103,17 @@ pub struct System {
     s17: c_browsing__bible::State, // browsing/bible
     s18: c_browsing__names::State, // browsing/names
     s19: c_browsing__search::State, // browsing/search
+    /// Reference data: lent, read-only, to the parts that read it.
+    r_library: Box<dyn shared::Library>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
 
 impl System {
-    pub fn new() -> Self { Self::default() }
+    /// The reference data is supplied from outside, once, and never changes.
+    pub fn new(library: Box<dyn shared::Library>) -> Self {
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), s5: Default::default(), s6: Default::default(), s7: Default::default(), s8: Default::default(), s9: Default::default(), s10: Default::default(), s11: Default::default(), s12: Default::default(), s13: Default::default(), s14: Default::default(), s15: Default::default(), s16: Default::default(), s17: Default::default(), s18: Default::default(), s19: Default::default(), r_library: library, trace: Vec::new() }
+    }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
         let mut q: VecDeque<Task> = VecDeque::new();
@@ -289,7 +293,7 @@ impl System {
                 }
                 Task::L3(m) => {
                     let state = std::mem::take(&mut self.s3);
-                    let (state, outs): (c_conversations__answering__directing::State, Vec<c_conversations__answering__directing::Out>) = c_conversations__answering__directing::step(state, m);
+                    let (state, outs): (c_conversations__answering__directing::State, Vec<c_conversations__answering__directing::Out>) = c_conversations__answering__directing::step(state, m, &*self.r_library);
                     self.s3 = state;
                     for o in outs {
                         match o {
@@ -400,7 +404,7 @@ impl System {
                 }
                 Task::L8(m) => {
                     let state = std::mem::take(&mut self.s8);
-                    let (state, outs): (c_conversations__public_links::State, Vec<c_conversations__public_links::Out>) = c_conversations__public_links::step(state, m);
+                    let (state, outs): (c_conversations__public_links::State, Vec<c_conversations__public_links::Out>) = c_conversations__public_links::step(state, m, &*self.r_library);
                     self.s8 = state;
                     for o in outs {
                         match o {
@@ -455,7 +459,7 @@ impl System {
                 }
                 Task::L11(m) => {
                     let state = std::mem::take(&mut self.s11);
-                    let (state, outs): (c_bible_reader__chapter_summaries::State, Vec<c_bible_reader__chapter_summaries::Out>) = c_bible_reader__chapter_summaries::step(state, m);
+                    let (state, outs): (c_bible_reader__chapter_summaries::State, Vec<c_bible_reader__chapter_summaries::Out>) = c_bible_reader__chapter_summaries::step(state, m, &*self.r_library);
                     self.s11 = state;
                     for o in outs {
                         match o {
@@ -472,7 +476,7 @@ impl System {
                 }
                 Task::L12(m) => {
                     let state = std::mem::take(&mut self.s12);
-                    let (state, outs): (c_bible_reader__verse_explanations::State, Vec<c_bible_reader__verse_explanations::Out>) = c_bible_reader__verse_explanations::step(state, m);
+                    let (state, outs): (c_bible_reader__verse_explanations::State, Vec<c_bible_reader__verse_explanations::Out>) = c_bible_reader__verse_explanations::step(state, m, &*self.r_library);
                     self.s12 = state;
                     for o in outs {
                         match o {
@@ -489,7 +493,7 @@ impl System {
                 }
                 Task::L13(m) => {
                     let state = std::mem::take(&mut self.s13);
-                    let (state, outs): (c_bible_reader__book_introductions::State, Vec<c_bible_reader__book_introductions::Out>) = c_bible_reader__book_introductions::step(state, m);
+                    let (state, outs): (c_bible_reader__book_introductions::State, Vec<c_bible_reader__book_introductions::Out>) = c_bible_reader__book_introductions::step(state, m, &*self.r_library);
                     self.s13 = state;
                     for o in outs {
                         match o {
@@ -506,7 +510,7 @@ impl System {
                 }
                 Task::L14(m) => {
                     let state = std::mem::take(&mut self.s14);
-                    let (state, outs): (c_bible_reader__passage_finder::State, Vec<c_bible_reader__passage_finder::Out>) = c_bible_reader__passage_finder::step(state, m);
+                    let (state, outs): (c_bible_reader__passage_finder::State, Vec<c_bible_reader__passage_finder::Out>) = c_bible_reader__passage_finder::step(state, m, &*self.r_library);
                     self.s14 = state;
                     for o in outs {
                         match o {
@@ -558,7 +562,7 @@ impl System {
                 }
                 Task::L16(m) => {
                     let state = std::mem::take(&mut self.s16);
-                    let (state, outs): (c_browsing__works::State, Vec<c_browsing__works::Out>) = c_browsing__works::step(state, m);
+                    let (state, outs): (c_browsing__works::State, Vec<c_browsing__works::Out>) = c_browsing__works::step(state, m, &*self.r_library);
                     self.s16 = state;
                     for o in outs {
                         match o {
@@ -571,7 +575,7 @@ impl System {
                 }
                 Task::L17(m) => {
                     let state = std::mem::take(&mut self.s17);
-                    let (state, outs): (c_browsing__bible::State, Vec<c_browsing__bible::Out>) = c_browsing__bible::step(state, m);
+                    let (state, outs): (c_browsing__bible::State, Vec<c_browsing__bible::Out>) = c_browsing__bible::step(state, m, &*self.r_library);
                     self.s17 = state;
                     for o in outs {
                         match o {
@@ -584,7 +588,7 @@ impl System {
                 }
                 Task::L18(m) => {
                     let state = std::mem::take(&mut self.s18);
-                    let (state, outs): (c_browsing__names::State, Vec<c_browsing__names::Out>) = c_browsing__names::step(state, m);
+                    let (state, outs): (c_browsing__names::State, Vec<c_browsing__names::Out>) = c_browsing__names::step(state, m, &*self.r_library);
                     self.s18 = state;
                     for o in outs {
                         match o {
@@ -597,7 +601,7 @@ impl System {
                 }
                 Task::L19(m) => {
                     let state = std::mem::take(&mut self.s19);
-                    let (state, outs): (c_browsing__search::State, Vec<c_browsing__search::Out>) = c_browsing__search::step(state, m);
+                    let (state, outs): (c_browsing__search::State, Vec<c_browsing__search::Out>) = c_browsing__search::step(state, m, &*self.r_library);
                     self.s19 = state;
                     for o in outs {
                         match o {

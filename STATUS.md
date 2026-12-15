@@ -206,6 +206,55 @@ Choices made in the types:
 
 Leaves that can be written now, because they do not read the library: `questions`, `chats`, `delivery`, `record`, `search`, `export`, `feedback`, `short_versions`, `writing`. The other eleven read the library and wait on that design.
 
+### Nine parts of Theo written by nine agents in parallel (2026-12-14)
+
+David asked for all nine parts that do not read the library to be written at once, one agent each, with the coordinator resolving anything that crossed parts. The common brief is `systems/theo/WRITING_PARTS.md`.
+
+Result: all nine written, 54 tests pass, and `pow.py check systems/theo` reports no error about any of them. The check as a whole still fails (52 errors), all of them about the eleven parts not yet written.
+
+| Part | Rust lines | Tests |
+|---|---|---|
+| `answering/questions` | 196 | 7 |
+| `answering/chats` | 210 | 6 |
+| `answering/delivery` | 73 | 4 |
+| `saved/record` | 221 | 7 |
+| `saved/search` | 243 | 10 |
+| `saved/export` | 353 (66 + 287 layout) | 6 |
+| `feedback` | 138 | 6 |
+| `short_versions` | 138 | 5 |
+| `bible_reader/writing` | 54 | 3 |
+
+How it went:
+
+- Each agent took one to three minutes. No agent touched anything outside its own folder. None needed another agent's code.
+- No wire or port had to change. Three shared types did, all changed by the coordinator afterwards:
+  - `PutOp::Ask` gained `step`, so "restoring 1 of 3" can reach `directing`. `questions` fills it and `chats` passes it on.
+  - The feedback types were guesses and were missing what the original keeps (a 1 to 5 rating, the kind of message, the answer a message is about, the username, notes on one answer). They were widened and the feedback agent was sent back in to update its part.
+  - `FinishedAnswer.question` now says that for a go-deeper answer it is the original question.
+- One real gap between two parts was found only by reading both reports together: during a fresh answer, between two restoring questions, `chats` sees the new chat as idle, so a reader could slip a question in. `questions` now refuses anything new for a chat it has an answer or sequence under way in, and has a test for it.
+
+What the agents said about the design, worth acting on:
+
+- `writing` is "a relay plus one small join" (its agent's words). Its only real content is joining who-and-what from the request with the cost from the result, about ten lines. It is kept because "cost counted in one place" is testable only if it exists.
+- `export` does not fit in a leaf: 353 lines. The bulk is laying out text (links, the Sources section, headings, file name, dates). It should become a parent, or the pure layout helpers should move to the shared crate.
+- `search` (243 lines) is over the aim for the same reason: matching and snippets in plain Rust.
+- `questions` relies on exactly one `AnswerEnded` per accepted question. If `directing` ever fails to send one, a slot is lost for good; there is no timeout. This is a duty on `directing` when it is written.
+- A fresh answer that stops early is silent to the reader. `questions` cannot speak to the browser after its reply. `directing` should produce the "Stopped before the answer was refreshed." piece.
+- `record` drops `ShortVersion.unknown_citations`, because `Turn` has no place for it.
+- `delivery` is never told that a chat closed, so a closed chat's pieces stay fetchable by their reader for up to half a day.
+- `short_versions` took its three audience lines from the original repository's `study/reader.yaml`, which is not in the snapshot. It read the file and changed nothing there.
+- Order of refusals differs from the original: here the limits are checked before "no such chat", so a reader with no questions left who asks in someone else's chat is told about the limit.
+
+Left out on purpose: the feedback triage file for developers, the owner's "needs attention" count, stemming and relevance ranking in conversation search, and the structured print page for export (it returns the same text with a `.pdf` name).
+
+### A part can now read reference data (2026-12-14)
+
+- The tool: a leaf that lists reference data under `reads` is handed it, read-only, as an extra argument to `step`. What can be looked up is a trait in the shared crate named after it. The generated `System::new` takes the real thing from outside. The checker refuses a `step` that takes what the manifest does not name or omits what it names, a trait method that takes `&mut self`, and reference data with no trait. Four new cheats in the self-test: 35 of 35.
+- `examples/numbering` now really reads its letterhead (both document makers print it).
+- Theo: `systems/theo/shared/src/library.rs` defines `Library`, about 25 lookups in four groups (the books, Scripture, people-places-events, search), each with a default that finds nothing so a test supplies only what it needs. `Sight` says whose eyes a lookup is for (the owner; a model). The eleven stubs that read the library have the new signature; the workspace builds and the 54 tests still pass.
+
+The decision inside this, for David to judge: **the index and the code that queries it are outside the system, behind the trait.** Searching by meaning, finding what is written on a passage and reading a reference forgivingly are about 3,000 lines in the original. Here they are lookups in fixed data, so by the model's own rule they are not parts and have no wires. The consequence is that `browsing`'s four parts will be thin: mostly "ask the library, apply the copyright rule, reply". The diagram will then say truthfully that browsing is the library speaking, but a large body of code sits where the diagram does not look. The people, places and events records are loose (ready-made text) for now.
+
 ### `readers` implemented (`systems/readers`)
 
 `pow.py check systems/readers` passes. 57 tests pass, 9 of them end-to-end. 39 contract clauses, each with a test.
@@ -277,7 +326,6 @@ Follow these when writing more parts.
 - No persistence. State is in memory only. Options discussed: save each state whole, save and replay messages, or a hand-written adapter per part.
 - No host. Nothing connects a system to a web server, clock, Argon2 or an AI model. Tests play the outside.
 - No view of the outside (which adapter serves each root port, how each state is stored).
-- Reference data is declared and displayed only. Leaf code cannot read it.
 - No built-in diagnostics outlet for leaves.
 - No write-scope hook, no wasm import check, no trace view in the viewer.
 - No grouping search, no function-level graph, no honesty flags.
@@ -302,7 +350,7 @@ Agreed direction: design top-down, implement bottom-up, parallelize the leaf wri
 2. Done 2026-12-14: `answering` and `saved` designed one level down. David reviews them in the viewer.
 3. Done 2026-12-14: `bible_reader` and `browsing` designed one level down. David reviews them in the viewer.
 4. Done 2026-12-14: message types settled, one file per box, and every leaf scaffolded.
-5. Write leaves in parallel, one agent per part, briefed from `RULES.md` and the manifests, using `scaffold` and `cargo test -p`. The checker is the gate.
+5. Done 2026-12-14 for the nine parts that do not read the library. Done 2026-12-14: a part can read reference data, and Theo's `Library` is defined. The other eleven parts can now be written (`readers` is the exception: it is built separately and still needs joining).
 6. Add the missing pieces to `readers` (costs and the two neighbour ports).
 7. Then persistence and a host, so that something runs outside tests.
 

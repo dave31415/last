@@ -8,14 +8,14 @@ pub use ports::{In, Out};
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Document, Draft, NumberRequest, TimeRequest};
+use shared::{Document, Draft, Letterhead, NumberRequest, TimeRequest};
 
 #[derive(Default)]
 pub struct State {
     draft: Draft,
 }
 
-pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
+pub fn step(mut state: State, msg: In, letterhead: &dyn Letterhead) -> (State, Vec<Out>) {
     match msg {
         In::Make(label) => {
             state.draft = Draft { label: Some(label.0), number: None };
@@ -26,7 +26,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             (state, vec![Out::Clock(TimeRequest)])
         }
         In::ClockReply(t) => match (state.draft.label.take(), state.draft.number.take()) {
-            (Some(label), Some(number)) => (state, vec![Out::Made(Document { kind: String::from("invoice"), label, number, time: t.0 })]),
+            (Some(label), Some(number)) => (state, vec![Out::Made(Document { heading: String::from(letterhead.heading()), kind: String::from("invoice"), label, number, time: t.0 })]),
             _ => (state, vec![]),
         },
     }

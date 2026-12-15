@@ -9,6 +9,7 @@ extern crate alloc;
 //   outside.rs       what crosses the outermost border to the AI agent, the small model, the hasher
 //   answering.rs, saved.rs, links.rs, short_versions.rs, feedback.rs   the parts of conversations
 //   bible_reader.rs, browsing.rs, readers.rs                           the other three boxes
+//   library.rs       the library: reference data, and what a part may look up in it
 //
 // Conventions (the same as in systems/readers):
 // - Every request from outside carries `id`, which the reply repeats so the two can be matched,
@@ -24,6 +25,7 @@ mod bible_reader;
 mod browsing;
 mod conversation;
 mod feedback;
+mod library;
 mod links;
 mod outside;
 mod readers;
@@ -34,6 +36,7 @@ pub use bible_reader::*;
 pub use browsing::*;
 pub use conversation::*;
 pub use feedback::*;
+pub use library::*;
 pub use links::*;
 pub use outside::*;
 pub use readers::*;

@@ -354,13 +354,38 @@ def check_sources(label, src_dir: Path, rep: Report):
         if need not in text.replace(" ", ""): rep.error(label, f"lib.rs must contain {need}")
 
 
+def step_signature(c: Comp) -> str:
+    """The `step` a leaf must define. A leaf that reads reference data is handed it, read-only, as extra arguments."""
+    extra = "".join(f", {r}: &dyn shared::{camel(r)}" for r in c.reads)
+    return f"pub fn step(state: State, msg: In{extra}) -> (State, Vec<Out>)"
+
+
+def check_reference_traits(system: Path, root: Comp, rep: Report):
+    """Each kind of reference data that a leaf reads is a trait in the shared crate, named in CamelCase
+    after it. Its methods may only look: none may take `&mut self`."""
+    src = "\n".join(strip_rust(f.read_text()) for f in sorted((system / "shared" / "src").rglob("*.rs"))) if (system / "shared" / "src").exists() else ""
+    for r in sorted({r for c in walk(root) if c.leaf for r in c.reads}):
+        m = re.search(rf"\bpub\s+trait\s+{camel(r)}\b[^{{]*{{", src)
+        if not m: rep.error("shared", f"reference data '{r}' is read by a part, so the shared crate must define `pub trait {camel(r)}` saying what can be looked up in it"); continue
+        depth, i = 1, m.end()
+        while i < len(src) and depth: depth += {"{": 1, "}": -1}.get(src[i], 0); i += 1
+        if re.search(r"&\s*mut\s+self\b|\bmut\s+self\b", src[m.end():i]): rep.error("shared", f"trait {camel(r)}: reference data is never changed, so no method may take `&mut self`")
+
+
 def check_leaf_code(c: Comp, rep: Report):
     check_sources(c.label, c.dir / "src", rep)
     lib = c.dir / "src" / "lib.rs"
     if lib.exists() and STUB in lib.read_text(): rep.error(c.label, "this part is not written yet (lib.rs is still the starting stub)")
     if lib.exists():
         text = strip_rust(lib.read_text())
-        if not re.search(r"\bpub\s+fn\s+step\s*\(", text): rep.error(c.label, "lib.rs must define `pub fn step(state: State, msg: In) -> (State, Vec<Out>)`")
+        sig = re.search(r"\bpub\s+fn\s+step\s*\(([^)]*)\)", text)
+        if not sig: rep.error(c.label, f"lib.rs must define `{step_signature(c)}`")
+        else:
+            named = set(re.findall(r"&\s*dyn\s+(?:shared\s*::\s*)?(\w+)", sig.group(1)))
+            for r in c.reads:
+                if camel(r) not in named: rep.error(c.label, f"this part reads '{r}', so `step` must take it: `{step_signature(c)}`")
+            for extra in sorted(named - {camel(r) for r in c.reads}):
+                rep.error(c.label, f"`step` takes `{extra}`, but the manifest does not say this part reads it (add it to `reads`)")
         if not re.search(r"\bpub\s+struct\s+State\b", text): rep.error(c.label, "lib.rs must define `pub struct State` (with #[derive(Default)])")
         if not re.search(r"\bmod\s+ports\s*;", text): rep.error(c.label, "lib.rs must include the generated ports with `mod ports; pub use ports::{In, Out};`")
     tests = c.dir / "tests" / "contract.rs"
@@ -439,8 +464,13 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         return f"#[derive(Debug, Clone)]\npub enum {name} {{\n{''.join(vs)}}}\n\n"
     L += [enum("RootIn", "in"), enum("RootOut", "out")]
     L.append("enum Task {\n" + "".join(f"    L{i}({c.crate}::In),\n" for i, c in enumerate(leaves)) + "}\n\n")
-    L.append("/// Holds every component's state value between messages.\n#[derive(Default)]\npub struct System {\n" + "".join(f"    s{i}: {c.crate}::State, // {c.label}\n" for i, c in enumerate(leaves)) + "    /// Every message delivered so far, in order.\n    pub trace: Vec<String>,\n}\n\n")
-    L.append("impl System {\n    pub fn new() -> Self { Self::default() }\n\n    pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {\n        let mut q: VecDeque<Task> = VecDeque::new();\n        let mut out: Vec<RootOut> = Vec::new();\n        let mut budget: u32 = " + str(cfg.get("max_deliveries", 100000)) + ";\n        match msg {\n")
+    refs = [r for r in (cfg.get("reference") or {}) if any(r in c.reads for c in leaves)]
+    L.append("/// Holds every component's state value between messages.\n" + "#[derive(Default)]\n" * (not refs) + "pub struct System {\n" + "".join(f"    s{i}: {c.crate}::State, // {c.label}\n" for i, c in enumerate(leaves))
+             + "".join(f"    /// Reference data: lent, read-only, to the parts that read it.\n    r_{r}: Box<dyn shared::{camel(r)}>,\n" for r in refs) + "    /// Every message delivered so far, in order.\n    pub trace: Vec<String>,\n}\n\n")
+    new = ("    pub fn new() -> Self { Self::default() }" if not refs else
+           "    /// The reference data is supplied from outside, once, and never changes.\n    pub fn new(" + ", ".join(f"{r}: Box<dyn shared::{camel(r)}>" for r in refs) + ") -> Self {\n        Self { "
+           + "".join(f"s{i}: Default::default(), " for i in range(len(leaves))) + "".join(f"r_{r}: {r}, " for r in refs) + "trace: Vec::new() }\n    }")
+    L.append("impl System {\n" + new + "\n\n    pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {\n        let mut q: VecDeque<Task> = VecDeque::new();\n        let mut out: Vec<RootOut> = Vec::new();\n        let mut budget: u32 = " + str(cfg.get("max_deliveries", 100000)) + ";\n        match msg {\n")
     for p, s in root.ports.items():
         if s["dir"] != "in": continue
         many_reply = is_reply_of_many(s, p) and root.decl[s["of"]]["dir"] == "requires"
@@ -448,7 +478,7 @@ def generate(system: Path, root: Comp, dests, cfg, name):
         L.append(f"            {variant('RootIn', p, s, bind)} => {{\n" + sends(f"(outside).{p}", root, p, s, 16, "who" if many_reply else None) + "            }\n")
     L.append("        }\n        while let Some(task) = q.pop_front() {\n            budget = budget.checked_sub(1).expect(\"message loop: delivery budget exhausted\");\n            match task {\n")
     for i, c in enumerate(leaves):
-        L.append(f"                Task::L{i}(m) => {{\n                    let state = std::mem::take(&mut self.s{i});\n                    let (state, outs): ({c.crate}::State, Vec<{c.crate}::Out>) = {c.crate}::step(state, m);\n                    self.s{i} = state;\n                    for o in outs {{\n                        match o {{\n")
+        L.append(f"                Task::L{i}(m) => {{\n                    let state = std::mem::take(&mut self.s{i});\n                    let (state, outs): ({c.crate}::State, Vec<{c.crate}::Out>) = {c.crate}::step(state, m{"".join(f", &*self.r_{r}" for r in c.reads)});\n                    self.s{i} = state;\n                    for o in outs {{\n                        match o {{\n")
         for p, s in c.ports.items():
             if s["dir"] != "out": continue
             many_reply = is_reply_of_many(s, p)
@@ -546,15 +576,17 @@ def main():
     if mode == "scaffold" and not rep.errors:
         for c in leaves:
             lib = c.dir / "src" / "lib.rs"
-            if not lib.exists():
+            if not lib.exists() or STUB in lib.read_text():
+                fresh = not lib.exists()
                 caller = ", Caller" if any(s["many"] for s in c.ports.values()) else ""
                 write(lib, "#![no_std]\n#![forbid(unsafe_code)]\nextern crate alloc;\n\nmod ports;\npub use ports::{In, Out" + caller + "};\n\nuse alloc::vec::Vec;\n\n"
                       "// " + STUB + ": this part is not written yet. `pow.py check` refuses it while this line is here.\n"
-                      "#[derive(Default)]\npub struct State;\n\npub fn step(state: State, _msg: In) -> (State, Vec<Out>) {\n    (state, Vec::new())\n}\n")
-                print(f"scaffold: wrote a starting lib.rs for {c.label} ({c.crate})")
+                      "#[derive(Default)]\npub struct State;\n\n" + "pub fn step(state: State, _msg: In" + "".join(f", _{r}: &dyn shared::{camel(r)}" for r in c.reads) + ") -> (State, Vec<Out>) {\n    (state, Vec::new())\n}\n")
+                if fresh: print(f"scaffold: wrote a starting lib.rs for {c.label} ({c.crate})")
         generate(system, root, dests, cfg, name)
     if mode == "check":
         check_sources("shared", system / "shared" / "src", rep)
+        check_reference_traits(system, root, rep)
         for c in leaves: check_leaf_code(c, rep)
         if not rep.errors:
             generate(system, root, dests, cfg, name)

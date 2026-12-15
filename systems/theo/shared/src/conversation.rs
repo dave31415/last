@@ -84,6 +84,7 @@ pub struct FinishedAnswer {
     pub conversation: ConversationId,
     pub asked_at: u64,
     pub kind: AskKind,
+    /// The question as the reader asked it. For a go-deeper answer, the question it goes deeper on.
     pub question: String,
     /// The answer with its sources linked to the passages.
     pub answer: String,
@@ -121,4 +122,19 @@ pub struct Conversation {
     pub title: String,
     pub started: u64,
     pub turns: Vec<Turn>,
+}
+
+/// A name for a new chat or link, from random bytes made outside: 32 lowercase hex characters.
+/// None if fewer than 16 bytes were given.
+pub fn name_from(random: &[u8]) -> Option<String> {
+    if random.len() < 16 {
+        return None;
+    }
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(32);
+    for b in &random[..16] {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 15) as usize] as char);
+    }
+    Some(out)
 }

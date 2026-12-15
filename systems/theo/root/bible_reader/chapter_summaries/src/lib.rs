@@ -11,6 +11,6 @@ use alloc::vec::Vec;
 #[derive(Default)]
 pub struct State;
 
-pub fn step(state: State, _msg: In) -> (State, Vec<Out>) {
+pub fn step(state: State, _msg: In, _library: &dyn shared::Library) -> (State, Vec<Out>) {
     (state, Vec::new())
 }

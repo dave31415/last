@@ -175,7 +175,16 @@ library = "The books and their search index. Built beforehand; never changed her
 reads = ["library"]
 ```
 
-In this version reference data is declared and shown in the viewer only. Leaf code has no way to read it yet.
+What can be looked up in it is a trait in the shared crate, named after it in CamelCase (`library` is `shared::Library`). Every method takes `&self`: reference data can be looked at and never changed. A leaf that reads it is handed it with every message, as an extra argument to `step`, in the order of its `reads`:
+
+```rust
+pub fn step(state: State, msg: In, library: &dyn shared::Library) -> (State, Vec<Out>) { /* ... */ }
+```
+
+- `step` must still be a pure function: the same state, message and reference data give the same result.
+- A leaf that does not list it under `reads` is not handed it and has no other way to reach it. The checker refuses a `step` that takes reference data the manifest does not name, and one that omits what it names.
+- The real thing behind the trait is supplied from outside when the system is made (`System::new(library)`). In a contract test, write a small stand-in that implements the trait.
+- Keep a leaf's own rules in the leaf. The trait is for finding things; who may see what was found, what is kept and what is refused belong to the part.
 
 ## Explanations for the reader
 

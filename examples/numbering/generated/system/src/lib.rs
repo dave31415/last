@@ -27,17 +27,21 @@ enum Task {
 }
 
 /// Holds every component's state value between messages.
-#[derive(Default)]
 pub struct System {
     s0: c_invoices::State, // invoices
     s1: c_orders::State, // orders
     s2: c_counter::State, // counter
+    /// Reference data: lent, read-only, to the parts that read it.
+    r_letterhead: Box<dyn shared::Letterhead>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
 
 impl System {
-    pub fn new() -> Self { Self::default() }
+    /// The reference data is supplied from outside, once, and never changes.
+    pub fn new(letterhead: Box<dyn shared::Letterhead>) -> Self {
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), r_letterhead: letterhead, trace: Vec::new() }
+    }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
         let mut q: VecDeque<Task> = VecDeque::new();
@@ -68,7 +72,7 @@ impl System {
             match task {
                 Task::L0(m) => {
                     let state = std::mem::take(&mut self.s0);
-                    let (state, outs): (c_invoices::State, Vec<c_invoices::Out>) = c_invoices::step(state, m);
+                    let (state, outs): (c_invoices::State, Vec<c_invoices::Out>) = c_invoices::step(state, m, &*self.r_letterhead);
                     self.s0 = state;
                     for o in outs {
                         match o {
@@ -89,7 +93,7 @@ impl System {
                 }
                 Task::L1(m) => {
                     let state = std::mem::take(&mut self.s1);
-                    let (state, outs): (c_orders::State, Vec<c_orders::Out>) = c_orders::step(state, m);
+                    let (state, outs): (c_orders::State, Vec<c_orders::Out>) = c_orders::step(state, m, &*self.r_letterhead);
                     self.s1 = state;
                     for o in outs {
                         match o {

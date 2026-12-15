@@ -54,6 +54,10 @@ CHEATS_NUMBERING = [
     ("two callers on a port not marked as shared", edit("root/counter/component.toml", 'many = true, ', ""), "mark it `many = true`"),
     ("bundle naming a port that does not exist", edit("root/component.toml", 'ports = ["make_invoice", "make_order"]', 'ports = ["make_invoice", "nope"]'), "do not exist"),
     ("reading reference data that was never declared", edit("root/invoices/component.toml", 'reads = ["letterhead"]', 'reads = ["secrets"]'), "not declared under [reference]"),
+    ("reading reference data without saying so", edit("root/orders/component.toml", 'reads = ["letterhead"]\n', ""), "does not say this part reads it"),
+    ("saying it reads reference data but not taking it", edit("root/orders/src/lib.rs", ", letterhead: &dyn shared::Letterhead", ""), "so `step` must take it"),
+    ("reference data that can be changed", edit("shared/src/lib.rs", "fn heading(&self) -> &str;", "fn heading(&self) -> &str;\n    fn set_heading(&mut self, text: &str);"), "never changed"),
+    ("reference data with nothing saying what can be looked up", edit("shared/src/lib.rs", "pub trait Letterhead", "pub trait Stationery"), "must define `pub trait Letterhead`"),
     ("replying to someone other than the caller", edit("root/counter/src/lib.rs", "Out::NextReply(who, Number(n))", "Out::NextReply(Caller(who.0 + 1), Number(n))"), "tests failed"),
 ]
 

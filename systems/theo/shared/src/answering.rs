@@ -164,8 +164,9 @@ pub struct PutRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PutOp {
-    /// Put this question to the agent in this chat.
-    Ask { chat: ChatId, question: String, kind: AskKind },
+    /// Put this question to the agent in this chat. `step`, for a restoring question: which one
+    /// this is, and of how many.
+    Ask { chat: ChatId, question: String, kind: AskKind, step: Option<(u32, u32)> },
     Stop { chat: ChatId },
     /// Close this chat and open a new one in its place, for a fresh answer to question `turn`.
     StartOver { chat: ChatId, turn: u32, question: String, random: Vec<u8> },

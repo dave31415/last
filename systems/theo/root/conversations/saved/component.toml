@@ -8,7 +8,7 @@ search_requests = { dir = "provides", request = "SearchRequest", reply = "Reply"
 export_requests = { dir = "provides", request = "ExportRequest", reply = "Reply", about = "Make a document of one answer or a whole conversation, for the reader to download or print" }
 finished = { dir = "in", type = "FinishedAnswer", about = "Each answer when it ends, with its question, to be kept" }
 live_chats = { dir = "requires", request = "LiveChatRequest", reply = "LiveChatReply", about = "Requires answering to open a chat on a saved conversation, or to let go of one before it is deleted" }
-turns = { dir = "provides", request = "TurnsRequest", reply = "TurnsReply", many = true, about = "Gives the questions and answers of a conversation, up to a chosen answer, to the reader they belong to" }
+turns = { dir = "provides", request = "TurnsRequest", reply = "TurnsReply", many = true, about = "Gives the questions and answers of one conversation, or of all of a reader's conversations, to the reader they belong to" }
 removed = { dir = "out", type = "ConversationRemoved", about = "Announces that a conversation was deleted" }
 short_versions = { dir = "in", type = "ShortVersion", about = "A short version of one answer, to be kept with it" }
 

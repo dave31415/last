@@ -16,6 +16,8 @@ pub struct TimeRequest;
 pub struct Time(pub u64);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document {
+    /// The wording at the top, for the kinds of document that carry it.
+    pub heading: String,
     pub kind: String,
     pub label: String,
     pub number: u32,
@@ -27,4 +29,10 @@ pub struct Document {
 pub struct Draft {
     pub label: Option<String>,
     pub number: Option<u32>,
+}
+
+/// Reference data: the fixed wording printed at the top of every document. A part that says it
+/// reads the letterhead is handed one of these with each message. It can only be looked at.
+pub trait Letterhead {
+    fn heading(&self) -> &str;
 }
