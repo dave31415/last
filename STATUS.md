@@ -2,7 +2,16 @@
 
 Written 2026-12-13, at the end of the first working session; updated 2026-12-14. Read this first in a new session, then `RULES.md`, then the code.
 
-**Tried in a browser, and a change of aim (2026-12-15, evening).** Theo runs on the dev server as the service `theo` (port 8088, reached by a port forward) with the original's pages. The first question blanked the page: `/api/typical-times` answered `{}` where the chat page reads two values. Fixed in `5c98918`. David then said the goal is to learn about the approach, not to produce an application to serve; the original Theo will diverge and that is fine. So full parity, the data import and going live are no longer aims in themselves. The conversation that followed, on persistence and the edge, is written up in `PersistenceIdea.md`. Agreed but not yet done: store marks and "reads the library" badges in the viewer.
+**Tried in a browser, and a change of aim (2026-12-15, evening).** Theo runs on the dev server as the service `theo` (port 8088, reached by a port forward) with the original's pages. The first question blanked the page: `/api/typical-times` answered `{}` where the chat page reads two values. Fixed in `5c98918`. David then said the goal is to learn about the approach, not to produce an application to serve; the original Theo will diverge and that is fine. So full parity, the data import and going live are no longer aims in themselves. The conversation that followed, on persistence and the edge, is written up in `PersistenceIdea.md`. The viewer now shows stores and reference data as marks (`97f4908`); David has not yet said how it looks, and nobody has seen it in a browser. The service `theo` is stopped (still enabled, so it starts with the server).
+
+**Next: work the ideas into persistence (plan put to David 2026-12-15; he has not yet said yes).** Four steps, each judged before the next. Start with step 1 alone.
+
+1. **Keep a part's data piece by piece, not as one lump.** A part's state may hold tables whose rows are saved one at a time. The part stays pure and never touches the store. Try it first on `conversations/answering/delivery`, which rewrote about 50 KB hundreds of times for one answer.
+2. **Let data follow the tree.** Give each part a kept name that survives a rename or a move; test by moving a part that holds data.
+3. **One relationship declared at a parent.** Move the one join the edge does today (readers with their usage, in `door_admin.rs`) into the `readers` branch, as messages and software only. Then see what a declaration would have to say for the tool to generate it.
+4. **The database as mechanism.** Published views, a generated SQL join, and a test that it matches the software version. Only if step 3 shows it is worth building.
+
+Working notes for whoever continues: run `. ~/.cargo/env` before the tool; the tool already knows what each part reads (`reads` in `component.toml`) and whether it keeps state; the generated runtime handles one outside message to the end before the next (the queue loop in `generate`), which is what makes a join by messages consistent, but this is read from the code and not yet stated as a rule or tested.
 
 ## 0. Where we stopped (end of 2026-12-14)
 
