@@ -9,7 +9,7 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, BrowseAnswer, BrowseLine, Library, LibrarySearchOp, Reader, ReaderId, Reply, SearchWithin, Sight, DAY};
+use shared::{Answer, BrowseAnswer, BrowseLine, Library, LibrarySearchOp, Reader, ReaderId, Reply, SearchWithin, DAY};
 
 /// Searches a reader may make in a minute.
 pub const PER_MINUTE: usize = 60;
@@ -64,7 +64,10 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
             // Inside one work the words are always searched for, even if they read as a reference.
             let may_go = !matches!(within, SearchWithin::Work(_) | SearchWithin::Place(_));
             search(&mut state, &req.reader, req.now, &words, may_go, library, |words| {
-                let (exact, hits) = library.search(words, &within, per_work.clamp(1, MOST_PER_WORK), most_works.clamp(1, MOST_WORKS), Sight::of(req.reader.owner));
+                // The works this reader may not see are passed over, and anything found in one all the same is dropped.
+                let hidden: Vec<String> = library.works().into_iter().filter(|w| !w.marks.shown_to(&req.reader)).map(|w| w.place).collect();
+                let (exact, mut hits) = library.search(words, &within, &hidden, per_work.clamp(1, MOST_PER_WORK), most_works.clamp(1, MOST_WORKS));
+                hits.retain(|h| !hidden.contains(&h.work));
                 BrowseAnswer::Hits { exact, hits }
             })
         }

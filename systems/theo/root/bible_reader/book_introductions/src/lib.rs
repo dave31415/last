@@ -12,7 +12,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, IntroductionLine, IntroductionOp, Library, Reply, Sight, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenOn};
+use shared::{Answer, IntroductionLine, IntroductionOp, Library, Reply, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, WrittenOn};
 
 /// The Bible whose chapters and verses the passages are checked against.
 const BIBLE: &str = "kjv";
@@ -71,9 +71,9 @@ fn verses(library: &dyn Library, book: &str) -> Vec<u32> {
 /// and the library's introductions, each work's cut to its share. None if the library has none.
 /// Only works every reader may see and a model may be given are asked for.
 fn asking(library: &dyn Library, book: &str) -> Option<(Vec<String>, String, String)> {
-    let found = library.introductions_to(book, Sight::everyone_for_model());
-    // A section of the book's division is on a passage ("Romans 1:1–17"); an introduction is on the book.
-    let (sections, intros): (Vec<&WrittenOn>, Vec<&WrittenOn>) = found.iter().partition(|w| w.on.starts_with(&format!("{book} ")));
+    let mut found = library.introductions_to(book);
+    found.retain(|w| w.marks.for_everyone_through_a_model());
+    let (sections, intros): (Vec<&WrittenOn>, Vec<&WrittenOn>) = found.iter().partition(|w| w.kind == WrittenKind::Section);
     let mut works: Vec<(&str, Vec<&WrittenOn>)> = Vec::new();
     for i in &intros {
         match works.iter_mut().find(|(work, _)| *work == i.work) {

@@ -7,15 +7,19 @@
 //
 // What is behind this trait is outside the system: the index and the code that queries it
 // (searching by meaning, finding what is written on a passage, reading a reference forgivingly).
-// Those are pure lookups in fixed data, so they are not parts and have no wires. What a part
-// does with what it finds (who may see it, what is kept, what is refused) is the part's own.
+// Those are pure lookups in fixed data, so they are not parts and have no wires.
+//
+// The library finds; it never decides who may see what. No lookup is told who is asking.
+// Whatever comes from a work carries that work's `Marks`, and the part that asked withholds what
+// its reader may not be shown. So every such decision is made in a part, where its contract and
+// tests can show it.
 //
 // Every method has a default that finds nothing, so that a test can stand in for the library by
 // supplying only the lookups it needs:
 //
 //     struct Shelf;
 //     impl Library for Shelf {
-//         fn citation(&self, place: &str, _: Sight) -> Option<String> { Some(format!("[{place}]")) }
+//         fn citation(&self, place: &str) -> Option<String> { Some(format!("[{place}]")) }
 //     }
 //
 // The records for people, places and events are loose (ready-made text). Tighten them when the
@@ -24,24 +28,28 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::{SearchHit, SearchWithin};
+use crate::{Reader, SearchHit, SearchWithin};
 
-/// Whose eyes a lookup is for. Some works are shown only to the owner, and some may be shown to
-/// a reader but not given to an AI model to write from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Sight {
-    pub owner: bool,
-    /// The text is wanted to give to an AI model.
-    pub for_model: bool,
+/// Who a work's text may go to. Everything that comes from a work carries these.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Marks {
+    /// The owner's own copy of a work still in copyright: shown to no one else.
+    pub owner_only: bool,
+    /// A free text that stands in for an owner-only work: shown to everyone but the owner, who
+    /// has the work itself.
+    pub others_only: bool,
+    /// Its text may be shown to people but not given to an AI model to write from.
+    pub not_for_models: bool,
 }
 
-impl Sight {
-    pub fn of(owner: bool) -> Sight {
-        Sight { owner, for_model: false }
+impl Marks {
+    /// May this reader be shown it?
+    pub fn shown_to(&self, reader: &Reader) -> bool {
+        if reader.owner { !self.others_only } else { !self.owner_only }
     }
-    /// What every reader may see and a model may be given.
-    pub fn everyone_for_model() -> Sight {
-        Sight { owner: false, for_model: true }
+    /// May something written from it by a model be kept and shown to every reader?
+    pub fn for_everyone_through_a_model(&self) -> bool {
+        !self.owner_only && !self.not_for_models
     }
 }
 
@@ -51,6 +59,8 @@ pub struct LibraryLine {
     pub place: String,
     pub title: String,
     pub detail: String,
+    /// Of the work it comes from, where it comes from one (a definition, a section).
+    pub marks: Marks,
 }
 
 /// A work on a shelf.
@@ -62,8 +72,7 @@ pub struct Work {
     pub author: String,
     /// What a commentary covers, or how many sermons a collection holds.
     pub covers: String,
-    /// Still in copyright: its text is shown only to the owner.
-    pub in_copyright: bool,
+    pub marks: Marks,
 }
 
 /// A passage of a work, ready to show.
@@ -73,9 +82,10 @@ pub struct PassageText {
     pub title: String,
     pub citation: String,
     pub text: String,
-    /// It belongs to a work still in copyright.
-    pub in_copyright: bool,
-    /// A long passage comes in parts; this is how many, and which one `text` is.
+    /// The work it belongs to, and who that work may go to.
+    pub work: String,
+    pub marks: Marks,
+    /// A long passage comes in parts; this is how many, and which one `text` is (counted from 1).
     pub parts: u32,
     pub part: u32,
 }
@@ -108,6 +118,20 @@ pub struct WrittenOn {
     /// The passage it is on, as written.
     pub on: String,
     pub text: String,
+    pub kind: WrittenKind,
+    pub marks: Marks,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WrittenKind {
+    Commentary,
+    Sermon,
+    /// An introduction to a book of the Bible.
+    Introduction,
+    /// A Bible dictionary's entry on a book.
+    Dictionary,
+    /// One section of a book's division into sections; `on` is its passage, `text` its heading.
+    Section,
 }
 
 /// A person, place or event, ready to show.
@@ -117,10 +141,20 @@ pub struct NameRecord {
     pub name: String,
     pub kind: NameKind,
     pub title: String,
-    /// Everything to show about it.
+    /// What is known of it from Scripture itself: free to show anyone.
     pub text: String,
+    /// What the library's works say of it: dictionary entries, scholars' proposals.
+    pub entries: Vec<NameEntry>,
     /// The names of what it is tied to: a person's family, an event's places.
     pub related: Vec<String>,
+}
+
+/// What one work says of a person, place or event.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NameEntry {
+    pub work: String,
+    pub text: String,
+    pub marks: Marks,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,18 +168,18 @@ pub trait Library {
     // ------------------------------------------------------------ the books
 
     fn shelves(&self) -> Vec<LibraryLine> { Vec::new() }
-    /// Every work these eyes may see.
-    fn works(&self, _sight: Sight) -> Vec<Work> { Vec::new() }
-    fn outline(&self, _work: &str, _sight: Sight) -> Vec<LibraryLine> { Vec::new() }
+    /// Every work, whoever may see it.
+    fn works(&self) -> Vec<Work> { Vec::new() }
+    fn outline(&self, _work: &str) -> Vec<LibraryLine> { Vec::new() }
     /// A passage; `part` chooses one part of a long one.
-    fn passage(&self, _place: &str, _part: Option<u32>, _sight: Sight) -> Option<PassageText> { None }
+    fn passage(&self, _place: &str, _part: Option<u32>) -> Option<PassageText> { None }
     /// A passage's short citation: "Calvin, Institutes 3.11.2".
-    fn citation(&self, _place: &str, _sight: Sight) -> Option<String> { None }
+    fn citation(&self, _place: &str) -> Option<String> { None }
     /// A passage as it is listed under an answer's Sources.
-    fn source_line(&self, _place: &str, _sight: Sight) -> Option<String> { None }
-    fn glossary_terms(&self, _sight: Sight) -> Vec<LibraryLine> { Vec::new() }
+    fn source_line(&self, _place: &str) -> Option<String> { None }
+    fn glossary_terms(&self) -> Vec<LibraryLine> { Vec::new() }
     /// One term's definitions, each with where it comes from.
-    fn glossary_entry(&self, _term: &str, _sight: Sight) -> Vec<LibraryLine> { Vec::new() }
+    fn glossary_entry(&self, _term: &str) -> Vec<LibraryLine> { Vec::new() }
 
     // ------------------------------------------------------------ Scripture
 
@@ -157,22 +191,22 @@ pub trait Library {
     fn understand(&self, _typed: &str) -> Option<Reference> { None }
     fn verses(&self, _reference: &Reference, _bible: &str) -> Vec<Verse> { Vec::new() }
     /// Commentary and sermons on a passage, the most specific first within each work.
-    fn written_on(&self, _reference: &Reference, _sight: Sight) -> Vec<WrittenOn> { Vec::new() }
+    fn written_on(&self, _reference: &Reference) -> Vec<WrittenOn> { Vec::new() }
     /// The library's own introductions to a book of the Bible, and its division into sections.
-    fn introductions_to(&self, _book: &str, _sight: Sight) -> Vec<WrittenOn> { Vec::new() }
+    fn introductions_to(&self, _book: &str) -> Vec<WrittenOn> { Vec::new() }
     /// Everyone and everywhere a passage names, in the order they first appear.
     fn names_in(&self, _reference: &Reference) -> Vec<NameRecord> { Vec::new() }
 
     // ------------------------------------------------------------ people, places, events
 
     fn find_names(&self, _words: &str) -> Vec<NameRecord> { Vec::new() }
-    fn person(&self, _who: &str, _bible: &str, _sight: Sight) -> Option<NameRecord> { None }
+    fn person(&self, _who: &str, _bible: &str) -> Option<NameRecord> { None }
     /// A person and their immediate family, for a family tree.
     fn family(&self, _who: &str) -> Option<NameRecord> { None }
-    fn place(&self, _place: &str, _bible: &str, _sight: Sight) -> Option<NameRecord> { None }
+    fn place(&self, _place: &str, _bible: &str) -> Option<NameRecord> { None }
     /// The places for a map: those named, and those a passage names.
     fn places_for(&self, _places: &[String], _reference: Option<&Reference>) -> Vec<NameRecord> { Vec::new() }
-    fn event(&self, _event: &str, _sight: Sight) -> Option<NameRecord> { None }
+    fn event(&self, _event: &str) -> Option<NameRecord> { None }
     /// The events for a timeline: those named, those of some periods, those a passage covers,
     /// or those matching some words.
     fn events_for(&self, _events: &[String], _periods: &[String], _reference: Option<&Reference>, _words: &str) -> Vec<NameRecord> { Vec::new() }
@@ -180,7 +214,8 @@ pub trait Library {
     // ------------------------------------------------------------ search
 
     /// Search by meaning, or by exact words for a quoted phrase. The flag says which it was.
-    fn search(&self, _words: &str, _within: &SearchWithin, _per_work: u32, _most_works: u32, _sight: Sight) -> (bool, Vec<SearchHit>) { (false, Vec::new()) }
+    /// `leave_out` names works to pass over, so that the hits asked for are all ones to show.
+    fn search(&self, _words: &str, _within: &SearchWithin, _leave_out: &[String], _per_work: u32, _most_works: u32) -> (bool, Vec<SearchHit>) { (false, Vec::new()) }
     /// Verses of one Bible by their words.
     fn search_scripture(&self, _words: &str, _bible: &str) -> Vec<Verse> { Vec::new() }
 }

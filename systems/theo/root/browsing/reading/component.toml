@@ -1,0 +1,25 @@
+purpose = "Looking around the library without the AI: the works on each shelf, the outline and passages of a work, the glossary; a chapter of the Bible and what the commentaries and sermons have on a passage; and the people, places and events the Bible names. The library finds all of these; this part decides which of them the reader in front of it may be shown. It remembers nothing."
+role = "Everything a reader looks at in the library passes through here, so this is the one place that withholds a work from someone who may not see it. Search is the other way in, and does its own withholding."
+leaf = true
+reads = ["library"]
+
+[ports]
+works_requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves and the works on them, the outline of a work, a passage of a work, and the glossary of terms" }
+bible_requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, the list of its books, a typed reference understood, and what the commentaries and sermons have on a passage" }
+names_requests = { dir = "provides", request = "NamesRequest", reply = "Reply", about = "One person, place or event in full, a family, the places for a map, the events for a timeline, or a search by name" }
+
+[[contract]]
+text = "A reader is shown nothing from a work they may not see: it is not on their shelves, its outline, passages and definitions are refused as if it did not exist, it is not listed among what is written on a passage, and its entries on a person, place or event are left out."
+test = "nothing_from_a_work_the_reader_may_not_see"
+
+[[contract]]
+text = "The owner has their own copy of a work still in copyright, and so is not shown the free text that stands in for it. Everyone else is shown the stand-in and not the owner's copy."
+test = "the_owner_has_the_work_and_others_its_stand_in"
+
+[[contract]]
+text = "A reference that names no real passage is refused. What was typed into the Bible reader's box and is not a reference is not guessed at: the reader is told the passage finder can look for it."
+test = "what_is_not_a_reference_is_refused"
+
+[[contract]]
+text = "Something asked for by a name that is not a person, place or event of the kind asked for is left out, not guessed at."
+test = "unknown_names_are_left_out"

@@ -186,6 +186,12 @@ pub fn step(state: State, msg: In, library: &dyn shared::Library) -> (State, Vec
 - The real thing behind the trait is supplied from outside when the system is made (`System::new(library)`). In a contract test, write a small stand-in that implements the trait.
 - Keep a leaf's own rules in the leaf. The trait is for finding things; who may see what was found, what is kept and what is refused belong to the part.
 
+### Reference data finds; parts decide
+
+Reference data is outside the diagram, so nothing a reader of the diagram needs to trust may be decided inside it. A lookup is never told who is asking. It returns what it finds, marked with whatever a part needs in order to decide (who may see it, where it may be sent), and the part that asked does the withholding. A promise such as "a reader sees nothing from a work kept from them" then belongs to a part, with a contract clause and a test, and the test can use a stand-in that hands back everything.
+
+A sign this rule is being broken: a part whose contract test can only check that it passed the right argument to a lookup.
+
 ## Testing a group on its own
 
 A parent can be run as if it were the whole system. List it in `pow.toml`:

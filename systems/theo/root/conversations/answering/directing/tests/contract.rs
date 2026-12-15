@@ -6,10 +6,10 @@ const T: u64 = 1_800_000_000;
 /// Stands in for the library: two passages it knows, by citation and by source line.
 struct Shelf;
 impl Library for Shelf {
-    fn citation(&self, place: &str, _: Sight) -> Option<String> {
+    fn citation(&self, place: &str) -> Option<String> {
         (place == "inst.3.11.2").then(|| "Calvin, Institutes 3.11.2".to_string())
     }
-    fn source_line(&self, place: &str, _: Sight) -> Option<String> {
+    fn source_line(&self, place: &str) -> Option<String> {
         match place {
             "inst.3.11.2" => Some("John Calvin, *Institutes* 3.11.2 — “Justification defined”".to_string()),
             "wcf.11.1" => Some("Westminster Confession 11.1".to_string()),

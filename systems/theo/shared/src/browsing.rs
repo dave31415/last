@@ -128,10 +128,12 @@ pub struct BrowseLine {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchHit {
     pub place: String,
+    /// The work it is in.
+    pub work: String,
     pub citation: String,
     pub excerpt: String,
     /// Where in the excerpt the matches are: (start, length).
     pub marks: Vec<(u32, u32)>,
-    /// Which part of a long passage to open.
+    /// Which part of a long passage to open (counted from 1).
     pub part: u32,
 }

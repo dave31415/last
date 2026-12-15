@@ -11,7 +11,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{AgentCommand, AgentOrder, AgentReport, AnswerEnded, AskKind, ChatId, Closing, ConversationId, FinishedAnswer, Library, Lookup, Outcome, PassageRead, Piece, PieceKind, Reader, Reused, Settings, Sight, Timing};
+use shared::{AgentCommand, AgentOrder, AgentReport, AnswerEnded, AskKind, ChatId, Closing, ConversationId, FinishedAnswer, Library, Lookup, Outcome, PassageRead, Piece, PieceKind, Reader, Reused, Settings, Timing};
 
 /// What the agent is told when a reader asks to go deeper on a question.
 fn deeper(question: &str) -> String {
@@ -79,7 +79,6 @@ impl State {
 
 /// End an answer: its closing piece, the whole answer to be kept, and the news that it ended.
 fn close(state: &mut State, chat: ChatId, mut draft: Draft, end: Ending, library: &dyn Library) -> Vec<Out> {
-    let sight = Sight::of(draft.reader.owner);
     let words = draft.said.join("\n\n").trim().to_string();
     let outcome = match end.error {
         Some(error) => Outcome::Failed(error),
@@ -91,7 +90,7 @@ fn close(state: &mut State, chat: ChatId, mut draft: Draft, end: Ending, library
     let mut lines: Vec<(String, String)> = Vec::new();
     for place in text::cited(&draft.commands).iter().chain(&read_places) {
         if !lines.iter().any(|(p, _)| p == place) {
-            if let Some(line) = library.source_line(place, sight) { lines.push((place.clone(), line)); }
+            if let Some(line) = library.source_line(place) { lines.push((place.clone(), line)); }
         }
     }
     let answer = text::link_sources(&words, &lines);
@@ -166,8 +165,7 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
                 }
                 AgentReport::LookupBegun { lookup, command } => {
                     draft.said.clear(); // words before a lookup were a progress note
-                    let sight = Sight::of(draft.reader.owner);
-                    let found = Lookup { label: text::label(&command, &|place| library.citation(place, sight)), detail: command.clone() };
+                    let found = Lookup { label: text::label(&command, &|place| library.citation(place)), detail: command.clone() };
                     draft.open.insert(lookup, (command.clone(), now_ms));
                     draft.commands.push(command);
                     draft.lookups.push(found.clone());

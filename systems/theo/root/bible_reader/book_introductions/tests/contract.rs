@@ -1,7 +1,7 @@
 use c_bible_reader__book_introductions::check::{check, in_book, linked, ranges};
 use c_bible_reader__book_introductions::{step, In, Out, State};
 use shared::*;
-use std::cell::RefCell;
+
 
 const T: u64 = 1_800_000_000;
 const ROMANS: [u32; 16] = [32, 29, 31, 25, 21, 23, 25, 39, 33, 21, 36, 21, 14, 23, 33, 27];
@@ -26,7 +26,7 @@ fn bad() -> String { GOOD.replace("8:31–39", "17:1") }
 /// Stands in for the library: Romans and Jude, and three works on Romans, one of them shown only
 /// to the owner. It notes whose eyes each lookup was for.
 #[derive(Default)]
-struct Shelf { asked: RefCell<Vec<Sight>> }
+struct Shelf;
 impl Library for Shelf {
     fn book_names(&self) -> Vec<(String, String)> {
         [("Romans", "Romans"), ("Rom", "Romans"), ("Jude", "Jude"), ("Genesis", "Genesis")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
@@ -34,12 +34,11 @@ impl Library for Shelf {
     fn bible_outline(&self, _: &str) -> Vec<(String, Vec<u32>)> {
         vec![("Genesis".into(), vec![31]), ("Romans".into(), ROMANS.to_vec()), ("Jude".into(), vec![25])]
     }
-    fn introductions_to(&self, book: &str, sight: Sight) -> Vec<WrittenOn> {
-        self.asked.borrow_mut().push(sight);
-        let on = |author: &str, work: &str, on: &str, text: &str| WrittenOn { place: format!("{author}.rom"), work: work.into(), author: author.into(), citation: format!("{author}, {work}"), on: on.into(), text: text.into() };
+    fn introductions_to(&self, book: &str) -> Vec<WrittenOn> {
+        let on = |author: &str, work: &str, on: &str, text: &str| WrittenOn { place: format!("{author}.rom"), work: work.into(), author: author.into(), citation: format!("{author}, {work}"), on: on.into(), text: text.into(), kind: if on.contains(':') { WrittenKind::Section } else { WrittenKind::Introduction }, marks: Marks::default() };
         if book != "Romans" { return vec![]; }
         let mut found = vec![on("Calvin", "Commentary on Romans", "Romans", "The whole epistle is methodical."), on("JFB", "Commentary", "Romans 1:1–17", "Introduction.")];
-        if sight.owner || !sight.for_model { found.push(on("Moo", "Romans (NICNT)", "Romans", "Still in copyright.")); }
+        found.push(WrittenOn { marks: Marks { owner_only: true, ..Marks::default() }, ..on("Moo", "Romans (NICNT)", "Romans", "Still in copyright.") });
         found
     }
 }
@@ -78,7 +77,7 @@ fn only_the_owner_writes() {
     let shelf = Shelf::default();
     let (state, out) = step(State::default(), write(1, ann(), "Romans"), &shelf);
     assert_eq!(result(&out, 1), Err("Only the owner can do that.".to_string()));
-    assert!(shelf.asked.borrow().is_empty());
+    assert!(out.iter().all(|o| !matches!(o, Out::Writing(_))), "nothing is asked of the model");
     // A reader's reading never has one written either.
     let (state, out) = step(state, read(2, "Romans"), &shelf);
     assert_eq!(result(&out, 2), Err("No introduction to Romans yet.".to_string()));
@@ -129,14 +128,12 @@ fn bad_passages_are_retried_once() {
 fn only_from_works_everyone_sees() {
     let shelf = Shelf::default();
     let (state, out) = step(State::default(), write(7, owner(), "Romans"), &shelf);
-    // Though the owner asked, the library was asked for what every reader may see and a model may be given.
-    assert!(!shelf.asked.borrow().is_empty() && shelf.asked.borrow().iter().all(|s| *s == Sight::everyone_for_model()));
+    // Though the owner asked, and the library handed back the owner's own copy too, that is left out.
     let w = request(&out).clone();
     assert!(w.passages.contains("## Calvin: Commentary on Romans\nThe whole epistle is methodical."));
     assert!(!w.passages.contains("Moo") && !w.passages.contains("copyright"));
     let (state, out) = step(state, wrote(w.id, GOOD), &shelf);
     assert!(aid(&out, 7).sources.iter().all(|s| !s.contains("Moo")));
-    assert!(shelf.asked.borrow().iter().all(|s| *s == Sight::everyone_for_model()));
     // A book the library has no introduction to is refused, and nothing is asked of the model.
     let (_, out) = step(state, write(8, owner(), "Genesis"), &shelf);
     assert_eq!(result(&out, 8), Err("The library has no introduction to Genesis.".to_string()));

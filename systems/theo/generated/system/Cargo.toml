@@ -23,7 +23,5 @@ c_bible_reader__verse_explanations = { path = "../../root/bible_reader/verse_exp
 c_bible_reader__book_introductions = { path = "../../root/bible_reader/book_introductions" }
 c_bible_reader__passage_finder = { path = "../../root/bible_reader/passage_finder" }
 c_bible_reader__writing = { path = "../../root/bible_reader/writing" }
-c_browsing__works = { path = "../../root/browsing/works" }
-c_browsing__bible = { path = "../../root/browsing/bible" }
-c_browsing__names = { path = "../../root/browsing/names" }
+c_browsing__reading = { path = "../../root/browsing/reading" }
 c_browsing__search = { path = "../../root/browsing/search" }

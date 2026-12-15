@@ -10,16 +10,19 @@ const T: u64 = 1_800_000_000;
 #[derive(Default)]
 struct Shelf {
     asked: RefCell<Vec<(String, u32, u32)>>,
+    passed_over: RefCell<Vec<Vec<String>>>,
 }
 impl Library for Shelf {
-    fn search(&self, words: &str, _: &SearchWithin, per_work: u32, most_works: u32, sight: Sight) -> (bool, Vec<SearchHit>) {
+    fn works(&self) -> Vec<Work> {
+        let work = |place: &str, marks: Marks| Work { place: place.into(), shelf: "confessions".into(), title: place.to_uppercase(), author: String::new(), covers: String::new(), marks };
+        vec![work("wsc", Marks::default()), work("hc", Marks { owner_only: true, ..Marks::default() }), work("hc-old", Marks { others_only: true, ..Marks::default() })]
+    }
+    /// A careless library: it notes what it was told to pass over, and finds something in every work regardless.
+    fn search(&self, words: &str, _: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> (bool, Vec<SearchHit>) {
         self.asked.borrow_mut().push((words.to_string(), per_work, most_works));
-        let hit = |place: &str| SearchHit { place: place.into(), citation: place.to_uppercase(), excerpt: "my only comfort".into(), marks: vec![(8, 7)], part: 0 };
-        let mut hits = vec![hit("wsc.q1")];
-        if sight.owner {
-            hits.push(hit("hc.ld1.q1"));
-        }
-        (words.starts_with('"'), hits)
+        self.passed_over.borrow_mut().push(leave_out.to_vec());
+        let hit = |work: &str, place: &str| SearchHit { place: place.into(), work: work.into(), citation: place.to_uppercase(), excerpt: "my only comfort".into(), marks: vec![(8, 7)], part: 1 };
+        (words.starts_with('"'), vec![hit("wsc", "wsc.q1"), hit("hc", "hc.ld1.q1"), hit("hc-old", "hc-old.q1")])
     }
     fn search_scripture(&self, words: &str, bible: &str) -> Vec<Verse> {
         if bible == "kjv" && words == "shepherd" { vec![Verse { reference: "Psalm 23:1".into(), text: "The LORD is my shepherd".into() }] } else { vec![] }
@@ -53,10 +56,14 @@ fn places(answer: Result<BrowseAnswer, String>) -> Vec<String> {
 #[test]
 fn search_respects_hidden_works() {
     let shelf = Shelf::default();
+    // The owner has the work itself, and so not the free text that stands in for it.
     let (state, found) = ask(State::default(), &shelf, owner(), T, words("comfort"));
     assert_eq!(places(found), ["wsc.q1", "hc.ld1.q1"]);
+    // Anyone else has the stand-in, and nothing from the owner's copy.
     let (_, found) = ask(state, &shelf, anna(), T, words("comfort"));
-    assert_eq!(places(found), ["wsc.q1"]); // the library was asked with a friend's eyes
+    assert_eq!(places(found), ["wsc.q1", "hc-old.q1"]);
+    // The library was told which works to pass over, and what it found in them anyway was dropped here.
+    assert_eq!(*shelf.passed_over.borrow(), [vec!["hc-old".to_string()], vec!["hc".to_string()]]);
 }
 
 #[test]

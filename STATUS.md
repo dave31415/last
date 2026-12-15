@@ -251,7 +251,7 @@ Left out on purpose: the feedback triage file for developers, the owner's "needs
 
 - The tool: a leaf that lists reference data under `reads` is handed it, read-only, as an extra argument to `step`. What can be looked up is a trait in the shared crate named after it. The generated `System::new` takes the real thing from outside. The checker refuses a `step` that takes what the manifest does not name or omits what it names, a trait method that takes `&mut self`, and reference data with no trait. Four new cheats in the self-test: 35 of 35.
 - `examples/numbering` now really reads its letterhead (both document makers print it).
-- Theo: `systems/theo/shared/src/library.rs` defines `Library`, about 25 lookups in four groups (the books, Scripture, people-places-events, search), each with a default that finds nothing so a test supplies only what it needs. `Sight` says whose eyes a lookup is for (the owner; a model). The eleven stubs that read the library have the new signature; the workspace builds and the 54 tests still pass.
+- Theo: `systems/theo/shared/src/library.rs` defines `Library`, about 25 lookups in four groups (the books, Scripture, people-places-events, search), each with a default that finds nothing so a test supplies only what it needs. (`Sight`, which told a lookup whose eyes it was for, was removed on 2026-12-14; see "The library finds, the parts decide".) The eleven stubs that read the library have the new signature; the workspace builds and the 54 tests still pass.
 
 The decision inside this, for David to judge: **the index and the code that queries it are outside the system, behind the trait.** Searching by meaning, finding what is written on a passage and reading a reference forgivingly are about 3,000 lines in the original. Here they are lookups in fixed data, so by the model's own rule they are not parts and have no wires. The consequence is that `browsing`'s four parts will be thin: mostly "ask the library, apply the copyright rule, reply". The diagram will then say truthfully that browsing is the library speaking, but a large body of code sits where the diagram does not look. The people, places and events records are loose (ready-made text) for now.
 
@@ -300,6 +300,18 @@ What the agents found, not yet acted on:
 - **Missing from the types:** a kind on `WrittenOn` (commentary, sermon, introduction, section), so explanations may include sermons where the original used commentary only; the Bible's code (parts have only the settings label); a time on `WritingResult`; "search for these words anyway" on a library search; "just this one answer" and per-conversation listing on public links; multi-range references ("John 3:16, 18").
 - **Public link keys** are 32 hex characters, against the original's 8 easy ones, so old links would not carry over.
 - **Over the size aim:** `public_links` (412 in two files) and `book_introductions` (392 in three), again for text handling.
+
+### The library finds, the parts decide (2026-12-14)
+
+David agreed three changes after the second run. All done; 138 tests pass, `check` fails only on the `readers` placeholder.
+
+1. **No lookup is told who is asking.** `Sight` is gone from the `Library` trait. Everything that comes from a work carries `Marks { owner_only, others_only, not_for_models }` (`others_only` is a free text that stands in for the owner's copy of a work in copyright, shown to everyone but the owner). `Marks::shown_to(reader)` and `Marks::for_everyone_through_a_model()` are the two questions a part asks. `WrittenOn` gained `kind` (commentary, sermon, introduction, dictionary, section), `PassageText` and `SearchHit` gained `work`, and `NameRecord` gained `entries` (what each work says, marked). `search` takes the works to pass over.
+2. **`works`, `bible` and `names` are merged into `browsing/reading`** (327 lines in four files; 4 contract tests). One small type in it, `Seen`, is the only place that decides what a reader is shown. Its tests use a library that hands back everything, including one passage marked free by mistake, and show the reader still gets nothing from a hidden work. `browsing` now has two children: `reading` and `search`.
+3. **Kept study aids no longer leak owner-only works.** Chapter summaries, verse explanations and book introductions are written only from works every reader may see and a model may be given, whoever asks. Summaries and explanations use commentary only, not sermons. Each has a contract clause and test for it.
+
+Twenty parts became eighteen. Seventeen are written; the eighteenth is the `readers` placeholder.
+
+Still loose: `BrowseAnswer::Text`/`Lines` and `LinkAnswer::Picture(String)`. These are to be tightened from what a real browser needs, after a real library adapter exists.
 
 ### `readers` implemented (`systems/readers`)
 

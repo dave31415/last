@@ -1,5 +1,5 @@
 purpose = "The reader's own search of the library: by meaning for plain words, by exact words for a quoted phrase, and inside the reader's Bible by its words. Each result has a short excerpt with the matches marked. It uses the library's search index and no AI service. It counts each reader's searches, without their words, and limits how many may be made in a minute."
-role = "One of four ways to look around the library, and the only one that remembers anything: how many searches each reader has made."
+role = "The other way into the library beside reading, and the only one that remembers anything: how many searches each reader has made."
 leaf = true
 reads = ["library"]
 
@@ -7,7 +7,7 @@ reads = ["library"]
 requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library by meaning or by exact words; and (the owner) see how many searches each reader has made" }
 
 [[contract]]
-text = "A search finds nothing in works the reader may not see."
+text = "A search shows nothing from a work the reader may not see: the library is told to pass those works over, and anything it finds in one all the same is dropped."
 test = "search_respects_hidden_works"
 
 [[contract]]

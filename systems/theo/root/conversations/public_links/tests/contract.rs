@@ -6,7 +6,7 @@ const T: u64 = 1_800_000_000;
 /// Stands in for the library: a few places, one family, two events.
 struct Shelf;
 fn record(name: &str, kind: NameKind, related: &[&str]) -> NameRecord {
-    NameRecord { name: name.into(), kind, title: name.into(), text: format!("about {name}"), related: related.iter().map(|r| r.to_string()).collect() }
+    NameRecord { name: name.into(), kind, title: name.into(), text: format!("about {name}"), entries: vec![], related: related.iter().map(|r| r.to_string()).collect() }
 }
 impl Library for Shelf {
     fn understand(&self, typed: &str) -> Option<Reference> {

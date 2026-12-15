@@ -7,7 +7,7 @@ const T: u64 = 1_800_000_000;
 /// a commentary still in copyright, which only the owner sees.
 struct Shelf;
 fn on(work: &str, author: &str, on: &str, text: &str) -> WrittenOn {
-    WrittenOn { place: format!("{author}.{on}"), work: work.into(), author: author.into(), citation: format!("{author} on {on}"), on: on.into(), text: text.into() }
+    WrittenOn { place: format!("{author}.{on}"), work: work.into(), author: author.into(), citation: format!("{author} on {on}"), on: on.into(), text: text.into(), kind: WrittenKind::Commentary, marks: Marks::default() }
 }
 impl Library for Shelf {
     fn understand(&self, typed: &str) -> Option<Reference> {
@@ -16,7 +16,7 @@ impl Library for Shelf {
         let book = match book { "Romans" | "Rom" => "Romans", "Obadiah" => "Obadiah", _ => return None };
         (chapter >= 1 && chapter <= 16).then(|| Reference { book: book.into(), from: (chapter, 0), to: (chapter, 0), written: format!("{book} {chapter}") })
     }
-    fn written_on(&self, r: &Reference, sight: Sight) -> Vec<WrittenOn> {
+    fn written_on(&self, r: &Reference) -> Vec<WrittenOn> {
         if r.book != "Romans" { return vec![]; }
         let c = r.from.0;
         if c == 10 {
@@ -27,7 +27,9 @@ impl Library for Shelf {
             on("Commentary", "Henry", &format!("Romans {c}"), "Henry on  the\nwhole chapter."),
             on("Romans", "Calvin", &format!("Romans {c}:18-39"), "Calvin on the second half."),
         ];
-        if sight.owner { all.push(on("Romans (NICNT)", "Moo", &format!("Romans {c}"), "Moo, still in copyright.")); }
+        all.push(WrittenOn { marks: Marks { owner_only: true, ..Marks::default() }, ..on("Romans (NICNT)", "Moo", &format!("Romans {c}"), "Moo, still in copyright.") });
+        all.push(WrittenOn { marks: Marks { not_for_models: true, ..Marks::default() }, ..on("Romans (Modern)", "Stott", &format!("Romans {c}"), "Stott, not for a model.") });
+        all.push(WrittenOn { kind: WrittenKind::Sermon, ..on("Sermons", "Spurgeon", &format!("Romans {c}:1"), "A sermon.") });
         all
     }
 }
@@ -206,16 +208,19 @@ fn withdrawn_and_forgotten() {
 }
 
 #[test]
-fn only_from_what_the_reader_may_see() {
-    // A reader's summary is written without the work only the owner sees.
-    let (state, w) = have_written(State::default(), 1, T, ann(), 8);
-    assert!(w.passages.contains("## Calvin") && w.passages.contains("## Henry"));
-    assert!(!w.passages.contains("Moo"), "{}", w.passages);
-    let (_, out) = step(state, get(2, T, ben(), 8), &Shelf);
-    assert!(the_aid(replies(&out)[0]).sources.iter().all(|s| !s.contains("Moo")));
-    // The owner's is written from everything.
-    let (_, w) = have_written(State::default(), 1, T, owner(), 8);
-    assert!(w.passages.contains("## Moo: Romans (NICNT) (on Romans 8)\nMoo, still in copyright."));
+fn only_from_what_every_reader_may_see() {
+    // The library hands back everything it has on the chapter, marked. The summary uses only
+    // the commentaries every reader may see and a model may be given, whoever asks.
+    for asker in [ann(), owner()] {
+        let (state, w) = have_written(State::default(), 1, T, asker, 8);
+        assert!(w.passages.contains("## Calvin") && w.passages.contains("## Henry"));
+        for left_out in ["Moo", "Stott", "Spurgeon"] {
+            assert!(!w.passages.contains(left_out), "{left_out} went to the model: {}", w.passages);
+        }
+        // So what is kept for the next reader holds nothing they may not see.
+        let (_, out) = step(state, get(2, T, ben(), 8), &Shelf);
+        assert_eq!(the_aid(replies(&out)[0]).sources.len(), 3, "{:?}", the_aid(replies(&out)[0]).sources);
+    }
 }
 
 #[test]

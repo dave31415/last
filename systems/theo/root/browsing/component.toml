@@ -1,6 +1,6 @@
 purpose = "Looking around the library without the AI: the works on each shelf, a passage for the side panel, a chapter of the Bible, what the library has on a passage, the people, places and events the Bible names, and search by meaning or exact words."
-role = "Stands alone. It reads the library and answers; nothing else here depends on it and it depends on nothing here."
-children = ["works", "bible", "names", "search"]
+role = "Stands alone. It reads the library and answers; nothing else here depends on it and it depends on nothing here. The library only finds things: which of them a reader may be shown is decided here."
+children = ["reading", "search"]
 
 [ports]
 works_requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves and the works on them, the outline of a work, a passage of a work, and the glossary of terms" }
@@ -10,18 +10,18 @@ search_requests = { dir = "provides", request = "LibrarySearchRequest", reply = 
 
 [[wires]]
 from = "self.works_requests"
-to = "works.requests"
-why = "Works answers everything about the books on the shelves."
+to = "reading.works_requests"
+why = "Reading answers everything about the books on the shelves."
 
 [[wires]]
 from = "self.bible_requests"
-to = "bible.requests"
-why = "Bible answers everything about the text of Scripture and what is written on it."
+to = "reading.bible_requests"
+why = "Reading answers everything about the text of Scripture and what is written on it."
 
 [[wires]]
 from = "self.names_requests"
-to = "names.requests"
-why = "Names answers everything about people, places and events."
+to = "reading.names_requests"
+why = "Reading answers everything about people, places and events."
 
 [[wires]]
 from = "self.search_requests"

@@ -1,37 +1,15 @@
-#![no_std]
-#![forbid(unsafe_code)]
-extern crate alloc;
-
-mod ports;
-pub use ports::{In, Out};
+// The people, places and events the Bible names.
 
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use shared::{Answer, BrowseAnswer, BrowseLine, Library, NameKind, NameRecord, NamesOp, Reply, Sight};
+use shared::{BrowseAnswer, Library, NameKind, NameRecord, NamesOp};
 
-// The people, places and events the Bible names.
-//
-// Finding them is the library's work. What is decided here:
-// - whose eyes each lookup is for, so entries from works this reader may not see are left out;
-// - that what comes back is the kind of thing asked for, and is otherwise left out or refused;
-// - what is refused before looking: nothing asked for, or a Bible the library does not have;
-// - that text which is not a Bible reference means no passage.
+use crate::{line, Seen};
 
-/// This part remembers nothing.
-#[derive(Default)]
-pub struct State;
-
-pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
-    let In::Requests(request) = msg;
-    let sight = Sight::of(request.reader.owner);
-    let result = answer(request.op, sight, library).map(Answer::Browse);
-    (state, vec![Out::RequestsReply(Reply { id: request.id, result })])
-}
-
-fn answer(op: NamesOp, sight: Sight, library: &dyn Library) -> Result<BrowseAnswer, String> {
+pub(crate) fn answer(op: NamesOp, seen: &Seen, library: &dyn Library) -> Result<BrowseAnswer, String> {
     match op {
         NamesOp::Search { words } => {
             let words = words.trim();
@@ -40,11 +18,11 @@ fn answer(op: NamesOp, sight: Sight, library: &dyn Library) -> Result<BrowseAnsw
             }
             // People and places only; events are searched for a timeline, with `EventsFor`.
             let found = library.find_names(words).into_iter().filter(|r| r.kind != NameKind::Event);
-            Ok(BrowseAnswer::Lines(found.map(|r| BrowseLine { place: r.name, title: r.title, detail: kind_word(r.kind).to_string() }).collect()))
+            Ok(BrowseAnswer::Lines(found.map(|r| line(r.name, r.title, kind_word(r.kind))).collect()))
         }
         NamesOp::Person { who, bible } => {
             let (who, bible) = (who.trim(), known_bible(&bible, library)?);
-            in_full(library.person(who, bible, sight), NameKind::Person, who)
+            in_full(library.person(who, bible), NameKind::Person, who, seen)
         }
         NamesOp::Family { who } => {
             let who = who.trim();
@@ -52,14 +30,13 @@ fn answer(op: NamesOp, sight: Sight, library: &dyn Library) -> Result<BrowseAnsw
                 return Err(no("person", who));
             };
             // The person first, then each of their family by name.
-            let family: Vec<BrowseLine> = person.related.iter().map(|name| BrowseLine { place: name.clone(), title: String::new(), detail: String::new() }).collect();
-            let mut lines = vec![line(person)];
-            lines.extend(family);
+            let mut lines = vec![line(person.name, person.title, person.text)];
+            lines.extend(person.related.into_iter().map(|name| line(name, "", "")));
             Ok(BrowseAnswer::Lines(lines))
         }
         NamesOp::Place { place, bible } => {
             let (place, bible) = (place.trim(), known_bible(&bible, library)?);
-            in_full(library.place(place, bible, sight), NameKind::Place, place)
+            in_full(library.place(place, bible), NameKind::Place, place, seen)
         }
         NamesOp::PlacesFor { places, reference } => {
             let places = given(places);
@@ -71,7 +48,7 @@ fn answer(op: NamesOp, sight: Sight, library: &dyn Library) -> Result<BrowseAnsw
         }
         NamesOp::Event { event } => {
             let event = event.trim();
-            in_full(library.event(event, sight), NameKind::Event, event)
+            in_full(library.event(event), NameKind::Event, event, seen)
         }
         NamesOp::EventsFor { events, periods, reference, words } => {
             let (events, periods, words) = (given(events), given(periods), words.trim());
@@ -84,21 +61,20 @@ fn answer(op: NamesOp, sight: Sight, library: &dyn Library) -> Result<BrowseAnsw
     }
 }
 
-/// One person, place or event in full; refused if nothing of that kind goes by the name.
-fn in_full(found: Option<NameRecord>, kind: NameKind, asked: &str) -> Result<BrowseAnswer, String> {
-    match found {
-        Some(record) if record.kind == kind => Ok(BrowseAnswer::Text(record.text)),
-        _ => Err(no(kind_word(kind), asked)),
+/// One person, place or event in full: what Scripture says of it, then what each work this
+/// reader may see says. Refused if nothing of that kind goes by the name.
+fn in_full(found: Option<NameRecord>, kind: NameKind, asked: &str, seen: &Seen) -> Result<BrowseAnswer, String> {
+    let Some(record) = found.filter(|r| r.kind == kind) else { return Err(no(kind_word(kind), asked)) };
+    let mut text = record.text;
+    for entry in record.entries.iter().filter(|e| seen.may_see(&e.marks, &e.work)) {
+        text.push_str(&format!("\n\n### {}\n{}", entry.work, entry.text));
     }
+    Ok(BrowseAnswer::Text(text))
 }
 
-/// What was found, keeping only the kind asked for.
+/// What was found, keeping only the kind asked for. Lists show what Scripture says, not entries.
 fn only(kind: NameKind, found: Vec<NameRecord>) -> BrowseAnswer {
-    BrowseAnswer::Lines(found.into_iter().filter(|r| r.kind == kind).map(line).collect())
-}
-
-fn line(record: NameRecord) -> BrowseLine {
-    BrowseLine { place: record.name, title: record.title, detail: record.text }
+    BrowseAnswer::Lines(found.into_iter().filter(|r| r.kind == kind).map(|r| line(r.name, r.title, r.text)).collect())
 }
 
 /// The names asked for, without the blank ones.

@@ -19,20 +19,18 @@ impl Library for Shelf {
     fn verses(&self, r: &Reference, bible: &str) -> Vec<Verse> {
         vec![Verse { reference: format!("{}:{}", r.from.0, r.from.1), text: format!("the words of {} in {bible}", r.written) }]
     }
-    fn written_on(&self, r: &Reference, sight: Sight) -> Vec<WrittenOn> {
+    fn written_on(&self, r: &Reference) -> Vec<WrittenOn> {
         if r.book != "Isaiah" {
             return vec![];
         }
-        let on = |work: &str, author: &str, on: &str, text: String| WrittenOn { place: format!("{author}.{on}"), work: work.into(), author: author.into(), citation: format!("{author} on {on}"), on: on.into(), text };
+        let on = |work: &str, author: &str, on: &str, text: String| WrittenOn { place: format!("{author}.{on}"), work: work.into(), author: author.into(), citation: format!("{author} on {on}"), on: on.into(), text, kind: WrittenKind::Commentary, marks: Marks::default() };
         let mut all = vec![
             on("Commentary on Isaiah", "Calvin", "Isaiah 53:4", "He bore our griefs.".into()),
             on("Commentary on Isaiah", "Calvin", "Isaiah 53:5–6", "word ".repeat(MIN_SHARE * 9)),
             on("Whole Bible", "Henry", "Isaiah 53:4–9", "The sufferings of Christ.".into()),
         ];
-        if sight.owner {
-            all.push(on("A Modern Commentary", "Motyer", "Isaiah 53:4–6", "Owner only.".into()));
-        }
-        assert!(sight.for_model, "the text is wanted for a model");
+        all.push(WrittenOn { marks: Marks { owner_only: true, ..Marks::default() }, ..on("A Modern Commentary", "Motyer", "Isaiah 53:4–6", "Owner only.".into()) });
+        all.push(WrittenOn { kind: WrittenKind::Sermon, ..on("Sermons", "Spurgeon", "Isaiah 53:5", "A sermon, not commentary.".into()) });
         all
     }
 }
@@ -77,7 +75,7 @@ fn plain_explanations_are_reused() {
     assert!(w.passages.starts_with("Isaiah 53:4–6 (KJV):\n53:4 the words of Isaiah 53:4–6 in KJV\n\nThe reader asks what these verses mean."));
     assert!(w.passages.contains("## Calvin: Commentary on Isaiah (on Isaiah 53:4, Isaiah 53:5–6)\nHe bore our griefs. word"));
     assert!(w.passages.contains("## Henry: Whole Bible (on Isaiah 53:4–9)\nThe sufferings of Christ."));
-    assert!(!w.passages.contains("Owner only"), "a reader's explanation is not written from what only the owner sees");
+    assert!(!w.passages.contains("Owner only") && !w.passages.contains("A sermon"), "it is written only from commentaries every reader may see");
     // Each commentary is cut to its share of the words.
     assert!(w.passages.contains("word […]") && w.passages.split_whitespace().count() < 6_200);
 
@@ -210,4 +208,15 @@ fn a_failed_writing_is_reported_and_not_kept() {
     let (state, out) = go(state, In::WritingReply(WritingResult { id, result: Err("The model could not be reached.".into()) }));
     assert_eq!(reply(&out), &Reply { id: 1, result: Err("The model could not be reached.".into()) });
     assert_eq!(state.kept(), 0);
+}
+
+#[test]
+fn only_from_what_every_reader_may_see() {
+    // The owner asks; the library hands back the owner's own copy and a sermon as well.
+    let owner = Reader { id: 9, owner: true };
+    let (state, out) = step(State::default(), In::Requests(ExplanationRequest { id: 1, now: T, reader: owner, op: ExplanationOp::Explain { verses: "Isaiah 53:4-6".into(), question: String::new(), settings: Settings::default() } }), &Shelf);
+    let asked: Vec<&WritingRequest> = out.iter().filter_map(|o| if let Out::Writing(w) = o { Some(w) } else { None }).collect();
+    assert!(asked[0].passages.contains("He bore our griefs."));
+    assert!(!asked[0].passages.contains("Owner only") && !asked[0].passages.contains("A sermon"), "{}", asked[0].passages);
+    let _ = state;
 }

@@ -24,9 +24,7 @@ members = [
     "root/bible_reader/book_introductions",
     "root/bible_reader/passage_finder",
     "root/bible_reader/writing",
-    "root/browsing/works",
-    "root/browsing/bible",
-    "root/browsing/names",
+    "root/browsing/reading",
     "root/browsing/search",
     "acceptance",
 ]

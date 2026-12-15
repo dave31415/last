@@ -22,3 +22,7 @@ test = "daily_limit_is_enforced"
 [[contract]]
 text = "A reference that is not a real passage is refused without asking the model."
 test = "bad_references_are_refused"
+
+[[contract]]
+text = "An explanation is written only from commentaries every reader may see and an AI model may be given, whoever asks, so a kept one shows no reader anything they may not see."
+test = "only_from_what_every_reader_may_see"

@@ -50,14 +50,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "c_browsing__bible"
-version = "0.0.0"
-dependencies = [
- "shared",
-]
-
-[[package]]
-name = "c_browsing__names"
+name = "c_browsing__reading"
 version = "0.0.0"
 dependencies = [
  "shared",
@@ -65,13 +58,6 @@ dependencies = [
 
 [[package]]
 name = "c_browsing__search"
-version = "0.0.0"
-dependencies = [
- "shared",
-]
-
-[[package]]
-name = "c_browsing__works"
 version = "0.0.0"
 dependencies = [
  "shared",
@@ -217,10 +203,8 @@ dependencies = [
  "c_bible_reader__passage_finder",
  "c_bible_reader__verse_explanations",
  "c_bible_reader__writing",
- "c_browsing__bible",
- "c_browsing__names",
+ "c_browsing__reading",
  "c_browsing__search",
- "c_browsing__works",
  "c_conversations__answering__chats",
  "c_conversations__answering__delivery",
  "c_conversations__answering__directing",

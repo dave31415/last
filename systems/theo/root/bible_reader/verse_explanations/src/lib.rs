@@ -10,7 +10,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, ExplanationOp, Library, ReaderId, Reply, Settings, Sight, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenOn, DAY};
+use shared::{Answer, ExplanationOp, Library, ReaderId, Reply, Settings, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, WrittenOn, DAY};
 
 /// New explanations a reader may have in a day unless the owner says otherwise, and the most
 /// the owner may allow.
@@ -173,7 +173,11 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
     today.push(now);
     let bible = settings.iter().find(|(name, _)| name == "Bible").map(|(_, value)| value.as_str()).unwrap_or("");
     let text: Vec<String> = library.verses(&reference, bible).into_iter().map(|v| format!("{} {}", v.reference, v.text)).collect();
-    let (sources, said) = commentary(&library.written_on(&reference, Sight { owner: reader.owner, for_model: true }));
+    // An explanation may be kept for everyone, so it is written only from commentaries every
+    // reader may see and a model may be given, whoever asks.
+    let mut on = library.written_on(&reference);
+    on.retain(|w| w.kind == WrittenKind::Commentary && w.marks.for_everyone_through_a_model());
+    let (sources, said) = commentary(&on);
     let ask = if question.is_empty() { "The reader asks what these verses mean.".to_string() } else { format!("The reader's question: {question}") };
     let from = if sources.is_empty() {
         "No commentary in the library is on these verses; explain them plainly from the text and its context, and say that no commentary was to hand.".to_string()

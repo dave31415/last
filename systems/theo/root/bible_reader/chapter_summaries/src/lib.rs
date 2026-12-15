@@ -10,7 +10,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, ChapterSummaryOp, Library, Reader, ReaderId, Reference, Reply, Sight, Standing, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
+use shared::{Answer, ChapterSummaryOp, Library, Reader, ReaderId, Reference, Reply, Standing, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, DAY};
 
 /// How much commentary one summary reads. Each commentator gets a share of it, so that a long
 /// one cannot crowd out the rest.
@@ -76,8 +76,11 @@ impl State {
 
 /// The commentary on a passage: the sources as the reader lists them, and the text for the
 /// model, each work's sections together and cut to its share of the words.
-fn gather(library: &dyn Library, reference: &Reference, sight: Sight) -> (Vec<String>, String) {
-    let items = library.written_on(reference, sight);
+/// A summary is kept for everyone, so whoever asks, it is written only from commentaries every
+/// reader may see and a model may be given.
+fn gather(library: &dyn Library, reference: &Reference) -> (Vec<String>, String) {
+    let mut items = library.written_on(reference);
+    items.retain(|i| i.kind == WrittenKind::Commentary && i.marks.for_everyone_through_a_model());
     let mut works: Vec<(&str, &str)> = Vec::new();
     for i in &items {
         if !works.contains(&(i.work.as_str(), i.author.as_str())) {
@@ -176,7 +179,7 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
                 if !owner && today >= per_day as usize {
                     return (state, reply(Err(format!("You've asked for {per_day} new summaries today. Ones already written are still there to read; try a new one tomorrow."))));
                 }
-                let (sources, text) = gather(library, &reference, Sight::of(owner));
+                let (sources, text) = gather(library, &reference);
                 if sources.is_empty() {
                     return (state, reply(Err("No commentary in the library is on this chapter yet.".to_string())));
                 }

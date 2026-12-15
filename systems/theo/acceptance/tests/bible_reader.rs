@@ -21,8 +21,8 @@ impl Library for Shelf {
     fn verses(&self, _: &Reference, _: &str) -> Vec<Verse> {
         vec![Verse { reference: "Romans 8:28".into(), text: "And we know that all things work together for good".into() }]
     }
-    fn written_on(&self, _: &Reference, _: Sight) -> Vec<WrittenOn> {
-        vec![WrittenOn { place: "calvin-rom.8".into(), work: "Commentary on Romans".into(), author: "Calvin".into(), citation: "Calvin, Commentary on Romans 8".into(), on: "Romans 8".into(), text: "The Spirit bears witness.".into() }]
+    fn written_on(&self, _: &Reference) -> Vec<WrittenOn> {
+        vec![WrittenOn { place: "calvin-rom.8".into(), work: "Commentary on Romans".into(), author: "Calvin".into(), citation: "Calvin, Commentary on Romans 8".into(), on: "Romans 8".into(), text: "The Spirit bears witness.".into(), kind: WrittenKind::Commentary, marks: Marks::default() }]
     }
 }
 
