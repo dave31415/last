@@ -66,6 +66,8 @@ Things noticed in the real data, for step 4:
 - This conversation and its session memory do not travel. Nothing was saved to session memory (this session was not allowed to write there). This note is the whole handoff.
 - The rule "never modify the original Theo" applies wherever it lives.
 
+**Figures, and a paper (2026-12-15).** David intends to write a paper on `last`, with this repository as its example and the pictures in `figures/` to show the gain in understandability. New pictures of this kind go in `figures/`, with a line in `figures/README.md`, and are committed if small. `figures/make.sh` rebuilds them all. Two things the pictures made plain, both recorded in that README: flattened to its 25 parts the new design has 2 loops, not 0 (every *view* is a tree; the whole is not), and drawn with the outside it has 2 loops among seven groups against the original's 13. Look at a page before telling David it is ready: the first two attempts were wrong on screen though the numbers were right.
+
 **How David works.** He reads the diagram (`systems/theo/generated/view.html`; click a box to open it) and plain text, not code. Ask before every commit and push; each yes covers that round only. Ask before spawning agents. He runs `caffeinate -s`, which only holds on mains power; the machine slept once mid-run.
 
 Sections 9 to 11 below were written on 2026-12-13 and are out of date where they conflict with this section or with section 6.
@@ -124,7 +126,8 @@ Full rules are in `RULES.md`. The essentials:
   viewer/template.html               the single-file viewer
   viewer/extract_py.py               Python import graph extractor (for "before" views)
   viewer/build.py                    embeds a graph JSON into the template
-  viewer/out/theo-before.html        Theo as it is: 116 files, 464 imports, 351 loops
+  figures/                           pictures setting the original beside the new design; see figures/README.md
+  figures/theo-original-by-package.html   Theo as it is: 116 files, 464 imports, 351 loops
   viewer/out/theo-analysis.json      table access and lump analysis of Theo
 
   examples/orders/                   small demo: request-reply ports, 4 leaves

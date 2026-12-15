@@ -1,0 +1,100 @@
+<!doctype html><meta charset="utf-8"><title>Theo: the original and the new design, as the same seven groups</title>
+<style>
+:root { color-scheme: light dark; --bg:#fff; --fg:#1b1f24; --muted:#5b6672; --line:#c9d1d9; --box:#eef3f8; --boxline:#5b7fa6; --one:#5b7fa6; --both:#c2571a; --out:#f6f1e7; --outline:#a89a78; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181d; --fg:#e6ebf0; --muted:#9aa5b1; --line:#333c46; --box:#1e2c3d; --boxline:#6f9bd1; --one:#6f9bd1; --both:#f0883e; --out:#2a2619; --outline:#8f8260; } }
+body { margin:0; padding:24px 28px 40px; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, "Segoe UI", sans-serif; }
+h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 2px; } p { margin:6px 0; max-width:78ch; } .muted { color:var(--muted); }
+.pair { display:flex; gap:28px; flex-wrap:wrap; margin-top:18px; } .side { flex:1 1 460px; min-width:380px; border:1px solid var(--line); border-radius:12px; padding:16px 16px 8px; }
+svg { width:100%; height:auto; display:block; margin-top:8px; }
+.frame { fill:none; stroke:var(--line); stroke-dasharray:5 5; } .box { fill:var(--box); stroke:var(--boxline); stroke-width:1.5; } .box.out { fill:var(--out); stroke:var(--outline); }
+.label { font:600 13px -apple-system, sans-serif; fill:var(--fg); text-anchor:middle; } .small { font:11px -apple-system, sans-serif; fill:var(--muted); }
+.one { stroke:var(--one); } .both { stroke:var(--both); } .dot { fill:var(--bg); stroke:var(--line); } .count { font:10px -apple-system, sans-serif; fill:var(--fg); text-anchor:middle; }
+table { border-collapse:collapse; margin-top:22px; } td, th { padding:5px 16px 5px 0; text-align:left; border-bottom:1px solid var(--line); } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+.key span { display:inline-block; width:26px; height:0; border-top:3px solid; vertical-align:middle; margin:0 6px 0 14px; }
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<marker id="one" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="var(--one)"/></marker>
+<marker id="both" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="var(--both)"/></marker>
+<marker id="boths" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M10,0 L0,5 L10,10 z" fill="var(--both)"/></marker>
+</defs></svg>
+<h1>Theo: the original and the new design, as the same seven groups</h1>
+<p class="muted">The same work, grouped the same way. An arrow points from the group that depends to the group it depends on.
+<span class="key"><span style="border-color:var(--one)"></span>one way<span style="border-color:var(--both)"></span>each depends on the other</span></p>
+<div class="pair">
+<div class="side"><h2>The original Python</h2><p class="muted">86 files, 12,918 lines. Each line is every import between two groups; the number is how many.</p><svg viewBox="0 0 540 490" role="img">
+<rect x="20" y="30" width="500" height="250" rx="14" class="frame"/><text x="34" y="24" class="small">inside the new design's frame</text><text x="34" y="482" class="small">outside it</text>
+<line x1="381.0" y1="225.0" x2="159.0" y2="225.0" class="one" stroke-width="1.4" marker-end="url(#one)"><title>browsing depends on bible_reader (1 imports)</title></line>
+<circle cx="270.0" cy="225.0" r="9" class="dot"/><text x="270.0" y="228.5" class="count">1</text>
+<line x1="128.7" y1="249.0" x2="366.3" y2="366.0" class="one" stroke-width="3.0" marker-end="url(#one)"><title>bible_reader depends on the AI gateway (2 imports)</title></line>
+<circle cx="247.5" cy="307.5" r="9" class="dot"/><text x="247.5" y="311.0" class="count">2</text>
+<line x1="86.5" y1="249.0" x2="118.5" y2="366.0" class="both" stroke-width="7.1" marker-end="url(#both)" marker-start="url(#boths)"><title>bible_reader and storage, web, log import each other (12 imports)</title></line>
+<circle cx="102.5" cy="307.5" r="9" class="dot"/><text x="102.5" y="311.0" class="count">12</text>
+<line x1="101.2" y1="249.0" x2="248.8" y2="416.0" class="one" stroke-width="7.1" marker-end="url(#one)"><title>bible_reader depends on the library&#x27;s lookups (12 imports)</title></line>
+<circle cx="175.0" cy="332.5" r="9" class="dot"/><text x="175.0" y="336.0" class="count">12</text>
+<line x1="90.8" y1="201.0" x2="139.2" y2="94.0" class="one" stroke-width="5.9" marker-end="url(#one)"><title>bible_reader depends on readers (7 imports)</title></line>
+<circle cx="115.0" cy="147.5" r="9" class="dot"/><text x="115.0" y="151.0" class="count">7</text>
+<line x1="400.8" y1="94.0" x2="449.2" y2="201.0" class="one" stroke-width="1.4" marker-end="url(#one)"><title>conversations depends on browsing (1 imports)</title></line>
+<circle cx="425.0" cy="147.5" r="9" class="dot"/><text x="425.0" y="151.0" class="count">1</text>
+<line x1="411.3" y1="249.0" x2="173.7" y2="366.0" class="both" stroke-width="4.6" marker-end="url(#both)" marker-start="url(#boths)"><title>browsing and storage, web, log import each other (4 imports)</title></line>
+<circle cx="292.5" cy="307.5" r="9" class="dot"/><text x="292.5" y="311.0" class="count">4</text>
+<line x1="438.8" y1="249.0" x2="291.2" y2="416.0" class="one" stroke-width="7.8" marker-end="url(#one)"><title>browsing depends on the library&#x27;s lookups (16 imports)</title></line>
+<circle cx="365.0" cy="332.5" r="9" class="dot"/><text x="365.0" y="336.0" class="count">16</text>
+<line x1="412.0" y1="201.0" x2="198.0" y2="94.0" class="both" stroke-width="4.6" marker-end="url(#both)" marker-start="url(#boths)"><title>browsing and readers import each other (4 imports)</title></line>
+<circle cx="305.0" cy="147.5" r="9" class="dot"/><text x="305.0" y="151.0" class="count">4</text>
+<line x1="391.9" y1="94.0" x2="413.1" y2="366.0" class="one" stroke-width="5.1" marker-end="url(#one)"><title>conversations depends on the AI gateway (5 imports)</title></line>
+<circle cx="402.5" cy="230.0" r="9" class="dot"/><text x="402.5" y="233.5" class="count">5</text>
+<line x1="370.1" y1="94.0" x2="144.9" y2="366.0" class="both" stroke-width="9.0" marker-end="url(#both)" marker-start="url(#boths)"><title>conversations and storage, web, log import each other (27 imports)</title></line>
+<circle cx="257.5" cy="230.0" r="9" class="dot"/><text x="257.5" y="233.5" class="count">27</text>
+<line x1="382.2" y1="94.0" x2="277.8" y2="416.0" class="one" stroke-width="9.1" marker-end="url(#one)"><title>conversations depends on the library&#x27;s lookups (28 imports)</title></line>
+<circle cx="330.0" cy="255.0" r="9" class="dot"/><text x="330.0" y="258.5" class="count">28</text>
+<line x1="311.0" y1="70.0" x2="229.0" y2="70.0" class="both" stroke-width="8.6" marker-end="url(#both)" marker-start="url(#boths)"><title>conversations and readers import each other (23 imports)</title></line>
+<circle cx="270.0" cy="70.0" r="9" class="dot"/><text x="270.0" y="73.5" class="count">23</text>
+<line x1="336.0" y1="390.0" x2="204.0" y2="390.0" class="both" stroke-width="4.6" marker-end="url(#both)" marker-start="url(#boths)"><title>the AI gateway and storage, web, log import each other (4 imports)</title></line>
+<circle cx="270.0" cy="390.0" r="9" class="dot"/><text x="270.0" y="393.5" class="count">4</text>
+<line x1="345.4" y1="414.0" x2="339.6" y2="416.0" class="one" stroke-width="6.9" marker-end="url(#one)"><title>the AI gateway depends on the library&#x27;s lookups (11 imports)</title></line>
+<circle cx="342.5" cy="415.0" r="9" class="dot"/><text x="342.5" y="418.5" class="count">11</text>
+<line x1="395.1" y1="366.0" x2="169.9" y2="94.0" class="one" stroke-width="3.0" marker-end="url(#one)"><title>the AI gateway depends on readers (2 imports)</title></line>
+<circle cx="282.5" cy="230.0" r="9" class="dot"/><text x="282.5" y="233.5" class="count">2</text>
+<line x1="194.6" y1="414.0" x2="200.4" y2="416.0" class="one" stroke-width="3.9" marker-end="url(#one)"><title>storage, web, log depends on the library&#x27;s lookups (3 imports)</title></line>
+<circle cx="197.5" cy="415.0" r="9" class="dot"/><text x="197.5" y="418.5" class="count">3</text>
+<line x1="126.9" y1="366.0" x2="148.1" y2="94.0" class="both" stroke-width="8.1" marker-end="url(#both)" marker-start="url(#boths)"><title>storage, web, log and readers import each other (18 imports)</title></line>
+<circle cx="137.5" cy="230.0" r="9" class="dot"/><text x="137.5" y="233.5" class="count">18</text>
+<line x1="157.8" y1="94.0" x2="262.2" y2="416.0" class="one" stroke-width="4.6" marker-end="url(#one)"><title>readers depends on the library&#x27;s lookups (4 imports)</title></line>
+<circle cx="210.0" cy="255.0" r="9" class="dot"/><text x="210.0" y="258.5" class="count">4</text>
+<rect x="75.0" y="50.0" width="150" height="40" rx="8" class="box"/><text x="150" y="75" class="label">readers</text>
+<rect x="315.0" y="50.0" width="150" height="40" rx="8" class="box"/><text x="390" y="75" class="label">conversations</text>
+<rect x="5.0" y="205.0" width="150" height="40" rx="8" class="box"/><text x="80" y="230" class="label">bible_reader</text>
+<rect x="385.0" y="205.0" width="150" height="40" rx="8" class="box"/><text x="460" y="230" class="label">browsing</text>
+<rect x="50.0" y="370.0" width="150" height="40" rx="8" class="box out"/><text x="125" y="395" class="label">storage, web, log</text>
+<rect x="195.0" y="420.0" width="150" height="40" rx="8" class="box out"/><text x="270" y="445" class="label">the library&#x27;s lookups</text>
+<rect x="340.0" y="370.0" width="150" height="40" rx="8" class="box out"/><text x="415" y="395" class="label">the AI gateway</text>
+</svg></div>
+<div class="side"><h2>The new design</h2><p class="muted">25 parts. Each line is the wires, or the reading of the library, between two groups. Hover a line for what it carries.</p><svg viewBox="0 0 540 490" role="img">
+<rect x="20" y="30" width="500" height="250" rx="14" class="frame"/><text x="34" y="24" class="small">inside the new design's frame</text><text x="34" y="482" class="small">outside it</text>
+<line x1="128.7" y1="249.0" x2="366.3" y2="366.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>bible_reader depends on the AI gateway: the small model for study aids</title></line>
+<line x1="101.2" y1="249.0" x2="248.8" y2="416.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>bible_reader depends on the library&#x27;s lookups: reads the library</title></line>
+<line x1="90.8" y1="201.0" x2="139.2" y2="94.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>bible_reader depends on readers: reports what each study aid cost</title></line>
+<line x1="438.8" y1="249.0" x2="291.2" y2="416.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>browsing depends on the library&#x27;s lookups: reads the library</title></line>
+<line x1="391.9" y1="94.0" x2="413.1" y2="366.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>conversations depends on the AI gateway: the AI agent, and the small model for short versions</title></line>
+<line x1="382.2" y1="94.0" x2="277.8" y2="416.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>conversations depends on the library&#x27;s lookups: reads the library</title></line>
+<line x1="311.0" y1="70.0" x2="229.0" y2="70.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>conversations depends on readers: asks whether a reader may ask; reports each question and its cost</title></line>
+<line x1="148.1" y1="94.0" x2="126.9" y2="366.0" class="one" stroke-width="2.0" marker-end="url(#one)"><title>readers depends on storage, web, log: the password hasher</title></line>
+<rect x="75.0" y="50.0" width="150" height="40" rx="8" class="box"/><text x="150" y="75" class="label">readers</text>
+<rect x="315.0" y="50.0" width="150" height="40" rx="8" class="box"/><text x="390" y="75" class="label">conversations</text>
+<rect x="5.0" y="205.0" width="150" height="40" rx="8" class="box"/><text x="80" y="230" class="label">bible_reader</text>
+<rect x="385.0" y="205.0" width="150" height="40" rx="8" class="box"/><text x="460" y="230" class="label">browsing</text>
+<rect x="50.0" y="370.0" width="150" height="40" rx="8" class="box out"/><text x="125" y="395" class="label">storage, web, log</text>
+<rect x="195.0" y="420.0" width="150" height="40" rx="8" class="box out"/><text x="270" y="445" class="label">the library&#x27;s lookups</text>
+<rect x="340.0" y="370.0" width="150" height="40" rx="8" class="box out"/><text x="415" y="395" class="label">the AI gateway</text>
+</svg></div>
+</div>
+<table><tr><th></th><th class="n">Original</th><th class="n">New design</th></tr>
+<tr><td>Pairs of groups that are connected (of 21 possible)</td><td class="n">19</td><td class="n">8</td></tr>
+<tr><td>Pairs where each depends on the other</td><td class="n">7</td><td class="n">0</td></tr>
+<tr><td>Loops among the seven groups</td><td class="n">13</td><td class="n">2</td></tr>
+<tr><td>Connected pairs among the four boxes inside the frame</td><td class="n">5</td><td class="n">2</td></tr>
+<tr><td>Loops among those four boxes</td><td class="n">2</td><td class="n">0</td></tr></table>
+<p class="muted">A loop is counted ignoring the direction of arrows: connections, minus groups, plus separate pieces. A tree scores 0.</p>
+<p class="muted">Where each original file was put is a judgement, written down in <code>viewer/same_scope.py</code>. Each web-route file is with the box it serves.
+Thirty files with no counterpart in the new design (building the library, the command lines, the book queue) are left out.
+In the new design, storage is not drawn at all yet: every part keeps its state in memory, so the left-hand group has only the password hasher going to it.</p>

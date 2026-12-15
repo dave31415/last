@@ -1,0 +1,683 @@
+<!doctype html><meta charset="utf-8"><title>Theo: every piece and every connection</title>
+<style>
+:root { color-scheme: light dark; --bg:#fff; --fg:#1b1f24; --muted:#5b6672; --line:#c9d1d9; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181d; --fg:#e6ebf0; --muted:#9aa5b1; --line:#333c46; } }
+body { margin:0; padding:24px 28px 40px; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, "Segoe UI", sans-serif; }
+h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 2px; } p { margin:6px 0; max-width:80ch; } .muted { color:var(--muted); }
+.pair { display:flex; gap:24px; flex-wrap:wrap; margin-top:16px; } .side { flex:1 1 560px; min-width:420px; border:1px solid var(--line); border-radius:12px; padding:16px; }
+svg { width:100%; height:auto; display:block; } .edges path { fill:none; stroke-width:1; opacity:.42; } .node text { fill:var(--fg); font-family:-apple-system, sans-serif; cursor:default; }
+svg.lit .edges path { opacity:.04; } svg.lit .edges path.on { opacity:1; stroke-width:1.8; } svg.lit .node { opacity:.25; } svg.lit .node.on { opacity:1; }
+.key span { display:inline-block; margin-right:14px; font-size:13px; white-space:nowrap; } .key i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
+.big { font-size:13px; color:var(--muted); margin-top:4px; } .big b { font-size:22px; color:var(--fg); font-variant-numeric:tabular-nums; margin-right:4px; } .big span { margin-right:18px; white-space:nowrap; }
+</style>
+<h1>Theo: every piece and every connection</h1>
+<p class="muted">Both pictures are drawn the same way: every low-level piece round a circle, one line for each connection between two pieces, coloured by the piece it starts from. Point at a name to see only its connections.</p>
+<div class="pair">
+<div class="side"><h2>The original Python: every file and every import</h2>
+<p class="big"><span><b>116</b>files</span><span><b>18,139</b>lines</span><span><b>464</b>imports</span><span><b>351</b>loops</span></p>
+<p class="key"><span><i style="background:#4c9be8"></i>readers</span> <span><i style="background:#e8894c"></i>conversations</span> <span><i style="background:#5fbf77"></i>bible_reader</span> <span><i style="background:#c678dd"></i>browsing</span> <span><i style="background:#b8a45a"></i>the library&#x27;s lookups</span> <span><i style="background:#8f9aa6"></i>storage, web server, log</span> <span><i style="background:#e06c75"></i>the AI gateway</span> <span><i style="background:#5d6670"></i>no counterpart (building the library, command lines)</span></p><svg viewBox="0 0 860 860" role="img">
+<g class="edges">
+<path d="M565.8,686.2 Q527.9,627.5 551.8,693.2" stroke="#b8a45a" data-a="st.bible" data-b="st.catalog"/>
+<path d="M140.4,445.7 Q327.9,499.3 308.2,693.2" stroke="#5d6670" data-a="st.books" data-b="st.model"/>
+<path d="M551.8,693.2 Q509.9,630.6 522.6,704.8" stroke="#b8a45a" data-a="st.catalog" data-b="st.errors"/>
+<path d="M551.8,693.2 Q426.2,569.0 294.2,686.2" stroke="#b8a45a" data-a="st.catalog" data-b="st.paths"/>
+<path d="M140.0,430.0 Q403.1,472.1 551.8,693.2" stroke="#5d6670" data-a="st.ccel_titles" data-b="st.catalog"/>
+<path d="M140.0,430.0 Q324.3,493.6 294.2,686.2" stroke="#5d6670" data-a="st.ccel_titles" data-b="st.paths"/>
+<path d="M537.3,699.4 Q517.1,632.5 551.8,693.2" stroke="#b8a45a" data-a="st.cite" data-b="st.catalog"/>
+<path d="M537.3,699.4 Q506.0,636.9 522.6,704.8" stroke="#b8a45a" data-a="st.cite" data-b="st.errors"/>
+<path d="M537.3,699.4 Q425.9,579.6 308.2,693.2" stroke="#b8a45a" data-a="st.cite" data-b="st.model"/>
+<path d="M537.3,699.4 Q412.6,557.4 254.5,660.9" stroke="#b8a45a" data-a="st.cite" data-b="st.text"/>
+<path d="M140.4,414.3 Q210.3,412.1 141.7,398.6" stroke="#5d6670" data-a="st.cli.__init__" data-b="st.cli.app"/>
+<path d="M140.4,414.3 Q215.3,406.7 143.8,383.1" stroke="#5d6670" data-a="st.cli.__init__" data-b="st.cli.build"/>
+<path d="M140.4,414.3 Q220.6,401.5 146.8,367.7" stroke="#5d6670" data-a="st.cli.__init__" data-b="st.cli.gazetteer"/>
+<path d="M140.4,414.3 Q226.1,396.6 150.6,352.4" stroke="#5d6670" data-a="st.cli.__init__" data-b="st.cli.library"/>
+<path d="M140.4,414.3 Q231.9,392.0 155.2,337.4" stroke="#5d6670" data-a="st.cli.__init__" data-b="st.cli.scripture"/>
+<path d="M140.4,414.3 Q237.8,387.7 160.6,322.7" stroke="#5d6670" data-a="st.cli.__init__" data-b="st.cli.service"/>
+<path d="M141.7,398.6 Q398.7,469.0 522.6,704.8" stroke="#5d6670" data-a="st.cli.app" data-b="st.errors"/>
+<path d="M141.7,398.6 Q392.0,472.4 492.3,713.2" stroke="#5d6670" data-a="st.cli.app" data-b="st.index.database"/>
+<path d="M141.7,398.6 Q367.2,480.5 398.6,718.3" stroke="#5d6670" data-a="st.cli.app" data-b="st.index.query"/>
+<path d="M141.7,398.6 Q250.2,454.5 160.6,537.3" stroke="#5d6670" data-a="st.cli.app" data-b="st.jev"/>
+<path d="M141.7,398.6 Q324.0,482.6 280.5,678.5" stroke="#5d6670" data-a="st.cli.app" data-b="st.render"/>
+<path d="M141.7,398.6 Q244.5,450.2 155.2,522.6" stroke="#5d6670" data-a="st.cli.app" data-b="st.rerank"/>
+<path d="M141.7,398.6 Q318.0,481.8 267.3,670.0" stroke="#5d6670" data-a="st.cli.app" data-b="st.settings"/>
+<path d="M143.8,383.1 Q405.5,462.2 551.8,693.2" stroke="#5d6670" data-a="st.cli.build" data-b="st.catalog"/>
+<path d="M143.8,383.1 Q211.6,400.2 141.7,398.6" stroke="#5d6670" data-a="st.cli.build" data-b="st.cli.app"/>
+<path d="M143.8,383.1 Q243.5,367.2 173.8,294.2" stroke="#5d6670" data-a="st.cli.build" data-b="st.fetch"/>
+<path d="M143.8,383.1 Q250.0,363.9 181.5,280.5" stroke="#5d6670" data-a="st.cli.build" data-b="st.index.build"/>
+<path d="M143.8,383.1 Q393.3,468.8 492.3,713.2" stroke="#5d6670" data-a="st.cli.build" data-b="st.index.database"/>
+<path d="M143.8,383.1 Q354.6,478.2 352.4,709.4" stroke="#5d6670" data-a="st.cli.build" data-b="st.index.vectors"/>
+<path d="M143.8,383.1 Q329.8,349.5 322.7,160.6" stroke="#5d6670" data-a="st.cli.build" data-b="st.ingest.run"/>
+<path d="M143.8,383.1 Q344.1,478.6 322.7,699.4" stroke="#5d6670" data-a="st.cli.build" data-b="st.licence"/>
+<path d="M146.8,367.7 Q409.0,457.6 565.8,686.2" stroke="#5d6670" data-a="st.cli.gazetteer" data-b="st.bible"/>
+<path d="M146.8,367.7 Q216.9,395.1 141.7,398.6" stroke="#5d6670" data-a="st.cli.gazetteer" data-b="st.cli.app"/>
+<path d="M146.8,367.7 Q391.2,466.7 476.9,716.2" stroke="#5d6670" data-a="st.cli.gazetteer" data-b="st.index.events"/>
+<path d="M146.8,367.7 Q379.9,470.3 430.0,720.0" stroke="#5d6670" data-a="st.cli.gazetteer" data-b="st.index.people"/>
+<path d="M146.8,367.7 Q375.7,471.3 414.3,719.6" stroke="#5d6670" data-a="st.cli.gazetteer" data-b="st.index.places"/>
+<path d="M150.6,352.4 Q407.5,456.4 551.8,693.2" stroke="#5d6670" data-a="st.cli.library" data-b="st.catalog"/>
+<path d="M150.6,352.4 Q222.4,390.2 141.7,398.6" stroke="#5d6670" data-a="st.cli.library" data-b="st.cli.app"/>
+<path d="M150.6,352.4 Q389.3,464.6 461.4,718.3" stroke="#5d6670" data-a="st.cli.library" data-b="st.index.glossary"/>
+<path d="M150.6,352.4 Q373.5,468.3 398.6,718.3" stroke="#5d6670" data-a="st.cli.library" data-b="st.index.query"/>
+<path d="M150.6,352.4 Q359.8,469.7 352.4,709.4" stroke="#5d6670" data-a="st.cli.library" data-b="st.index.vectors"/>
+<path d="M150.6,352.4 Q349.9,469.7 322.7,699.4" stroke="#5d6670" data-a="st.cli.library" data-b="st.licence"/>
+<path d="M150.6,352.4 Q333.9,468.3 280.5,678.5" stroke="#5d6670" data-a="st.cli.library" data-b="st.render"/>
+<path d="M150.6,352.4 Q259.2,434.6 155.2,522.6" stroke="#5d6670" data-a="st.cli.library" data-b="st.rerank"/>
+<path d="M150.6,352.4 Q253.8,430.0 150.6,507.6" stroke="#5d6670" data-a="st.cli.library" data-b="st.topic_cache"/>
+<path d="M150.6,352.4 Q248.6,425.1 146.8,492.3" stroke="#5d6670" data-a="st.cli.library" data-b="st.topics"/>
+<path d="M155.2,337.4 Q411.0,452.4 565.8,686.2" stroke="#5d6670" data-a="st.cli.scripture" data-b="st.bible"/>
+<path d="M155.2,337.4 Q228.2,385.6 141.7,398.6" stroke="#5d6670" data-a="st.cli.scripture" data-b="st.cli.app"/>
+<path d="M155.2,337.4 Q375.8,464.7 398.6,718.3" stroke="#5d6670" data-a="st.cli.scripture" data-b="st.index.query"/>
+<path d="M155.2,337.4 Q367.1,465.6 367.7,713.2" stroke="#5d6670" data-a="st.cli.scripture" data-b="st.index.scripture"/>
+<path d="M160.6,322.7 Q234.2,381.3 141.7,398.6" stroke="#5d6670" data-a="st.cli.service" data-b="st.cli.app"/>
+<path d="M160.6,322.7 Q425.6,389.8 670.0,267.3" stroke="#5d6670" data-a="st.cli.service" data-b="st.conversation"/>
+<path d="M160.6,322.7 Q399.2,456.2 492.3,713.2" stroke="#5d6670" data-a="st.cli.service" data-b="st.index.database"/>
+<path d="M160.6,322.7 Q346.0,460.8 294.2,686.2" stroke="#5d6670" data-a="st.cli.service" data-b="st.paths"/>
+<path d="M160.6,322.7 Q349.5,329.8 383.1,143.8" stroke="#5d6670" data-a="st.cli.service" data-b="st.server"/>
+<path d="M166.8,308.2 Q240.4,377.4 141.7,398.6" stroke="#5d6670" data-a="st.client" data-b="st.cli.app"/>
+<path d="M166.8,308.2 Q339.4,455.2 267.3,670.0" stroke="#5d6670" data-a="st.client" data-b="st.settings"/>
+<path d="M670.0,267.3 Q479.6,449.8 492.3,713.2" stroke="#e8894c" data-a="st.conversation" data-b="st.index.database"/>
+<path d="M670.0,267.3 Q459.7,447.9 398.6,718.3" stroke="#e8894c" data-a="st.conversation" data-b="st.index.query"/>
+<path d="M670.0,267.3 Q445.1,442.8 308.2,693.2" stroke="#e8894c" data-a="st.conversation" data-b="st.model"/>
+<path d="M670.0,267.3 Q443.1,441.7 294.2,686.2" stroke="#e8894c" data-a="st.conversation" data-b="st.paths"/>
+<path d="M173.8,294.2 Q412.3,446.8 551.8,693.2" stroke="#5d6670" data-a="st.fetch" data-b="st.catalog"/>
+<path d="M173.8,294.2 Q352.9,453.7 294.2,686.2" stroke="#5d6670" data-a="st.fetch" data-b="st.paths"/>
+<path d="M181.5,280.5 Q415.7,443.6 565.8,686.2" stroke="#5d6670" data-a="st.index.build" data-b="st.bible"/>
+<path d="M181.5,280.5 Q264.1,388.8 140.4,445.7" stroke="#5d6670" data-a="st.index.build" data-b="st.books"/>
+<path d="M181.5,280.5 Q404.0,448.6 492.3,713.2" stroke="#5d6670" data-a="st.index.build" data-b="st.index.database"/>
+<path d="M181.5,280.5 Q401.3,449.5 476.9,716.2" stroke="#5d6670" data-a="st.index.build" data-b="st.index.events"/>
+<path d="M181.5,280.5 Q398.4,450.2 461.4,718.3" stroke="#5d6670" data-a="st.index.build" data-b="st.index.glossary"/>
+<path d="M181.5,280.5 Q395.3,450.9 445.7,719.6" stroke="#5d6670" data-a="st.index.build" data-b="st.index.passages"/>
+<path d="M181.5,280.5 Q392.1,451.4 430.0,720.0" stroke="#5d6670" data-a="st.index.build" data-b="st.index.people"/>
+<path d="M181.5,280.5 Q388.7,451.9 414.3,719.6" stroke="#5d6670" data-a="st.index.build" data-b="st.index.places"/>
+<path d="M181.5,280.5 Q381.5,452.4 383.1,716.2" stroke="#5d6670" data-a="st.index.build" data-b="st.index.schema"/>
+<path d="M181.5,280.5 Q360.9,451.2 308.2,693.2" stroke="#5d6670" data-a="st.index.build" data-b="st.model"/>
+<path d="M492.3,713.2 Q487.8,638.1 522.6,704.8" stroke="#b8a45a" data-a="st.index.database" data-b="st.errors"/>
+<path d="M476.9,716.2 Q492.8,616.5 565.8,686.2" stroke="#b8a45a" data-a="st.index.events" data-b="st.bible"/>
+<path d="M476.9,716.2 Q489.2,622.9 551.8,693.2" stroke="#b8a45a" data-a="st.index.events" data-b="st.catalog"/>
+<path d="M476.9,716.2 Q485.3,629.1 537.3,699.4" stroke="#b8a45a" data-a="st.index.events" data-b="st.cite"/>
+<path d="M476.9,716.2 Q447.2,640.6 430.0,720.0" stroke="#b8a45a" data-a="st.index.events" data-b="st.index.people"/>
+<path d="M476.9,716.2 Q441.2,636.3 414.3,719.6" stroke="#b8a45a" data-a="st.index.events" data-b="st.index.places"/>
+<path d="M476.9,716.2 Q435.5,631.7 398.6,718.3" stroke="#b8a45a" data-a="st.index.events" data-b="st.index.query"/>
+<path d="M476.9,716.2 Q430.0,626.8 383.1,716.2" stroke="#b8a45a" data-a="st.index.events" data-b="st.index.schema"/>
+<path d="M476.9,716.2 Q424.8,621.7 367.7,713.2" stroke="#b8a45a" data-a="st.index.events" data-b="st.index.scripture"/>
+<path d="M476.9,716.2 Q415.3,610.8 337.4,704.8" stroke="#b8a45a" data-a="st.index.events" data-b="st.index.verselist"/>
+<path d="M476.9,716.2 Q403.2,593.4 294.2,686.2" stroke="#b8a45a" data-a="st.index.events" data-b="st.paths"/>
+<path d="M461.4,718.3 Q482.6,619.6 551.8,693.2" stroke="#b8a45a" data-a="st.index.glossary" data-b="st.catalog"/>
+<path d="M461.4,718.3 Q430.0,636.6 398.6,718.3" stroke="#b8a45a" data-a="st.index.glossary" data-b="st.index.query"/>
+<path d="M461.4,718.3 Q424.5,631.7 383.1,716.2" stroke="#b8a45a" data-a="st.index.glossary" data-b="st.index.schema"/>
+<path d="M461.4,718.3 Q405.5,609.8 322.7,699.4" stroke="#b8a45a" data-a="st.index.glossary" data-b="st.licence"/>
+<path d="M461.4,718.3 Q401.5,603.9 308.2,693.2" stroke="#b8a45a" data-a="st.index.glossary" data-b="st.model"/>
+<path d="M461.4,718.3 Q397.8,597.8 294.2,686.2" stroke="#b8a45a" data-a="st.index.glossary" data-b="st.paths"/>
+<path d="M445.7,719.6 Q479.9,609.8 565.8,686.2" stroke="#b8a45a" data-a="st.index.passages" data-b="st.bible"/>
+<path d="M445.7,719.6 Q418.8,636.3 383.1,716.2" stroke="#b8a45a" data-a="st.index.passages" data-b="st.index.schema"/>
+<path d="M445.7,719.6 Q392.1,602.1 294.2,686.2" stroke="#b8a45a" data-a="st.index.passages" data-b="st.paths"/>
+<path d="M430.0,720.0 Q473.8,606.1 565.8,686.2" stroke="#b8a45a" data-a="st.index.people" data-b="st.bible"/>
+<path d="M430.0,720.0 Q424.0,650.3 414.3,719.6" stroke="#b8a45a" data-a="st.index.people" data-b="st.index.places"/>
+<path d="M430.0,720.0 Q418.3,645.6 398.6,718.3" stroke="#b8a45a" data-a="st.index.people" data-b="st.index.query"/>
+<path d="M430.0,720.0 Q412.8,640.6 383.1,716.2" stroke="#b8a45a" data-a="st.index.people" data-b="st.index.schema"/>
+<path d="M430.0,720.0 Q398.2,624.2 337.4,704.8" stroke="#b8a45a" data-a="st.index.people" data-b="st.index.verselist"/>
+<path d="M430.0,720.0 Q386.2,606.1 294.2,686.2" stroke="#b8a45a" data-a="st.index.people" data-b="st.paths"/>
+<path d="M414.3,719.6 Q467.9,602.1 565.8,686.2" stroke="#b8a45a" data-a="st.index.places" data-b="st.bible"/>
+<path d="M414.3,719.6 Q412.1,649.7 398.6,718.3" stroke="#b8a45a" data-a="st.index.places" data-b="st.index.query"/>
+<path d="M414.3,719.6 Q406.7,644.7 383.1,716.2" stroke="#b8a45a" data-a="st.index.places" data-b="st.index.schema"/>
+<path d="M414.3,719.6 Q392.0,628.1 337.4,704.8" stroke="#b8a45a" data-a="st.index.places" data-b="st.index.verselist"/>
+<path d="M398.6,718.3 Q462.2,597.8 565.8,686.2" stroke="#b8a45a" data-a="st.index.query" data-b="st.bible"/>
+<path d="M398.6,718.3 Q458.5,603.9 551.8,693.2" stroke="#b8a45a" data-a="st.index.query" data-b="st.catalog"/>
+<path d="M398.6,718.3 Q454.5,609.8 537.3,699.4" stroke="#b8a45a" data-a="st.index.query" data-b="st.cite"/>
+<path d="M398.6,718.3 Q450.2,615.5 522.6,704.8" stroke="#b8a45a" data-a="st.index.query" data-b="st.errors"/>
+<path d="M398.6,718.3 Q440.7,626.5 492.3,713.2" stroke="#b8a45a" data-a="st.index.query" data-b="st.index.database"/>
+<path d="M398.6,718.3 Q424.3,641.3 445.7,719.6" stroke="#b8a45a" data-a="st.index.query" data-b="st.index.passages"/>
+<path d="M398.6,718.3 Q377.4,619.6 308.2,693.2" stroke="#b8a45a" data-a="st.index.query" data-b="st.model"/>
+<path d="M367.7,713.2 Q451.6,588.8 565.8,686.2" stroke="#b8a45a" data-a="st.index.scripture" data-b="st.bible"/>
+<path d="M367.7,713.2 Q439.5,605.9 522.6,704.8" stroke="#b8a45a" data-a="st.index.scripture" data-b="st.errors"/>
+<path d="M367.7,713.2 Q395.1,643.1 398.6,718.3" stroke="#b8a45a" data-a="st.index.scripture" data-b="st.index.query"/>
+<path d="M352.4,709.4 Q434.6,600.8 522.6,704.8" stroke="#b8a45a" data-a="st.index.vectors" data-b="st.errors"/>
+<path d="M352.4,709.4 Q425.1,611.4 492.3,713.2" stroke="#b8a45a" data-a="st.index.vectors" data-b="st.index.database"/>
+<path d="M352.4,709.4 Q390.2,637.6 398.6,718.3" stroke="#b8a45a" data-a="st.index.vectors" data-b="st.index.query"/>
+<path d="M337.4,704.8 Q442.1,579.1 565.8,686.2" stroke="#b8a45a" data-a="st.index.verselist" data-b="st.bible"/>
+<path d="M337.4,704.8 Q385.6,631.8 398.6,718.3" stroke="#b8a45a" data-a="st.index.verselist" data-b="st.index.query"/>
+<path d="M337.4,704.8 Q372.2,638.1 367.7,713.2" stroke="#b8a45a" data-a="st.index.verselist" data-b="st.index.scripture"/>
+<path d="M190.0,267.3 Q414.9,442.8 551.8,693.2" stroke="#5d6670" data-a="st.ingest.books.bavinck" data-b="st.catalog"/>
+<path d="M190.0,267.3 Q315.9,295.7 308.2,166.8" stroke="#5d6670" data-a="st.ingest.books.bavinck" data-b="st.ingest.pdf"/>
+<path d="M190.0,267.3 Q364.3,448.3 308.2,693.2" stroke="#5d6670" data-a="st.ingest.books.bavinck" data-b="st.model"/>
+<path d="M199.1,254.5 Q416.3,441.0 551.8,693.2" stroke="#5d6670" data-a="st.ingest.books.berkhof" data-b="st.catalog"/>
+<path d="M199.1,254.5 Q367.6,445.5 308.2,693.2" stroke="#5d6670" data-a="st.ingest.books.berkhof" data-b="st.model"/>
+<path d="M209.0,242.3 Q317.1,281.4 308.2,166.8" stroke="#5d6670" data-a="st.ingest.books.common" data-b="st.ingest.pdf"/>
+<path d="M209.0,242.3 Q370.8,443.0 308.2,693.2" stroke="#5d6670" data-a="st.ingest.books.common" data-b="st.model"/>
+<path d="M219.5,230.6 Q419.1,437.8 551.8,693.2" stroke="#5d6670" data-a="st.ingest.books.grudem" data-b="st.catalog"/>
+<path d="M219.5,230.6 Q265.9,282.8 209.0,242.3" stroke="#5d6670" data-a="st.ingest.books.grudem" data-b="st.ingest.books.common"/>
+<path d="M219.5,230.6 Q318.1,274.3 308.2,166.8" stroke="#5d6670" data-a="st.ingest.books.grudem" data-b="st.ingest.pdf"/>
+<path d="M219.5,230.6 Q374.1,440.7 308.2,693.2" stroke="#5d6670" data-a="st.ingest.books.grudem" data-b="st.model"/>
+<path d="M230.6,219.5 Q420.6,436.4 551.8,693.2" stroke="#5d6670" data-a="st.ingest.books.hodge" data-b="st.catalog"/>
+<path d="M230.6,219.5 Q319.6,267.1 308.2,166.8" stroke="#5d6670" data-a="st.ingest.books.hodge" data-b="st.ingest.pdf"/>
+<path d="M230.6,219.5 Q377.3,438.6 308.2,693.2" stroke="#5d6670" data-a="st.ingest.books.hodge" data-b="st.model"/>
+<path d="M242.3,209.0 Q422.1,435.1 551.8,693.2" stroke="#5d6670" data-a="st.ingest.books.strong" data-b="st.catalog"/>
+<path d="M242.3,209.0 Q380.5,436.7 308.2,693.2" stroke="#5d6670" data-a="st.ingest.books.strong" data-b="st.model"/>
+<path d="M254.5,199.1 Q425.3,433.0 565.8,686.2" stroke="#5d6670" data-a="st.ingest.confessional.common" data-b="st.bible"/>
+<path d="M267.3,190.0 Q301.4,251.0 254.5,199.1" stroke="#5d6670" data-a="st.ingest.confessional.compendium" data-b="st.ingest.confessional.common"/>
+<path d="M267.3,190.0 Q386.6,433.5 308.2,693.2" stroke="#5d6670" data-a="st.ingest.confessional.compendium" data-b="st.model"/>
+<path d="M280.5,181.5 Q308.8,251.3 254.5,199.1" stroke="#5d6670" data-a="st.ingest.confessional.creeds_json" data-b="st.ingest.confessional.common"/>
+<path d="M280.5,181.5 Q389.6,432.2 308.2,693.2" stroke="#5d6670" data-a="st.ingest.confessional.creeds_json" data-b="st.model"/>
+<path d="M294.2,173.8 Q428.3,430.8 551.8,693.2" stroke="#5d6670" data-a="st.ingest.confessional.westminster" data-b="st.catalog"/>
+<path d="M294.2,173.8 Q316.2,251.9 254.5,199.1" stroke="#5d6670" data-a="st.ingest.confessional.westminster" data-b="st.ingest.confessional.common"/>
+<path d="M294.2,173.8 Q392.5,431.0 308.2,693.2" stroke="#5d6670" data-a="st.ingest.confessional.westminster" data-b="st.model"/>
+<path d="M322.7,160.6 Q338.7,371.7 140.4,445.7" stroke="#5d6670" data-a="st.ingest.run" data-b="st.books"/>
+<path d="M322.7,160.6 Q431.7,429.3 551.8,693.2" stroke="#5d6670" data-a="st.ingest.run" data-b="st.catalog"/>
+<path d="M322.7,160.6 Q428.3,430.6 522.6,704.8" stroke="#5d6670" data-a="st.ingest.run" data-b="st.errors"/>
+<path d="M322.7,160.6 Q333.2,247.5 267.3,190.0" stroke="#5d6670" data-a="st.ingest.run" data-b="st.ingest.confessional.compendium"/>
+<path d="M322.7,160.6 Q336.1,240.7 280.5,181.5" stroke="#5d6670" data-a="st.ingest.run" data-b="st.ingest.confessional.creeds_json"/>
+<path d="M322.7,160.6 Q339.3,234.0 294.2,173.8" stroke="#5d6670" data-a="st.ingest.run" data-b="st.ingest.confessional.westminster"/>
+<path d="M322.7,160.6 Q354.0,223.1 337.4,155.2" stroke="#5d6670" data-a="st.ingest.run" data-b="st.ingest.spurgeon"/>
+<path d="M322.7,160.6 Q361.0,225.3 352.4,150.6" stroke="#5d6670" data-a="st.ingest.run" data-b="st.ingest.thml"/>
+<path d="M322.7,160.6 Q368.0,228.0 367.7,146.8" stroke="#5d6670" data-a="st.ingest.run" data-b="st.ingest.web_essay"/>
+<path d="M322.7,160.6 Q395.4,428.1 294.2,686.2" stroke="#5d6670" data-a="st.ingest.run" data-b="st.paths"/>
+<path d="M337.4,155.2 Q435.1,427.8 565.8,686.2" stroke="#5d6670" data-a="st.ingest.spurgeon" data-b="st.bible"/>
+<path d="M337.4,155.2 Q433.4,428.6 551.8,693.2" stroke="#5d6670" data-a="st.ingest.spurgeon" data-b="st.catalog"/>
+<path d="M337.4,155.2 Q350.1,229.4 308.2,166.8" stroke="#5d6670" data-a="st.ingest.spurgeon" data-b="st.ingest.pdf"/>
+<path d="M337.4,155.2 Q400.7,428.4 308.2,693.2" stroke="#5d6670" data-a="st.ingest.spurgeon" data-b="st.model"/>
+<path d="M337.4,155.2 Q390.1,423.5 254.5,660.9" stroke="#5d6670" data-a="st.ingest.spurgeon" data-b="st.text"/>
+<path d="M352.4,150.6 Q436.9,427.2 565.8,686.2" stroke="#5d6670" data-a="st.ingest.thml" data-b="st.bible"/>
+<path d="M352.4,150.6 Q403.3,427.8 308.2,693.2" stroke="#5d6670" data-a="st.ingest.thml" data-b="st.model"/>
+<path d="M367.7,146.8 Q405.8,427.4 308.2,693.2" stroke="#5d6670" data-a="st.ingest.web_essay" data-b="st.model"/>
+<path d="M160.6,537.3 Q394.3,507.1 522.6,704.8" stroke="#e06c75" data-a="st.jev" data-b="st.errors"/>
+<path d="M160.6,537.3 Q296.8,537.1 267.3,670.0" stroke="#e06c75" data-a="st.jev" data-b="st.settings"/>
+<path d="M322.7,699.4 Q434.1,579.6 551.8,693.2" stroke="#b8a45a" data-a="st.licence" data-b="st.catalog"/>
+<path d="M294.2,686.2 Q318.7,615.0 267.3,670.0" stroke="#b8a45a" data-a="st.paths" data-b="st.settings"/>
+<path d="M280.5,678.5 Q370.4,606.8 398.6,718.3" stroke="#b8a45a" data-a="st.render" data-b="st.index.query"/>
+<path d="M280.5,678.5 Q328.8,620.8 308.2,693.2" stroke="#b8a45a" data-a="st.render" data-b="st.model"/>
+<path d="M155.2,522.6 Q355.9,522.2 398.6,718.3" stroke="#e06c75" data-a="st.rerank" data-b="st.index.query"/>
+<path d="M155.2,522.6 Q338.0,527.1 352.4,709.4" stroke="#e06c75" data-a="st.rerank" data-b="st.index.vectors"/>
+<path d="M155.2,522.6 Q223.1,506.0 160.6,537.3" stroke="#e06c75" data-a="st.rerank" data-b="st.jev"/>
+<path d="M155.2,522.6 Q325.2,529.2 322.7,699.4" stroke="#e06c75" data-a="st.rerank" data-b="st.licence"/>
+<path d="M383.1,143.8 Q414.6,429.2 352.4,709.4" stroke="#5d6670" data-a="st.server" data-b="st.index.vectors"/>
+<path d="M383.1,143.8 Q401.3,423.7 267.3,670.0" stroke="#5d6670" data-a="st.server" data-b="st.settings"/>
+<path d="M150.6,507.6 Q339.1,520.9 352.4,709.4" stroke="#e06c75" data-a="st.topic_cache" data-b="st.index.vectors"/>
+<path d="M150.6,507.6 Q216.1,483.2 146.8,492.3" stroke="#e06c75" data-a="st.topic_cache" data-b="st.topics"/>
+<path d="M146.8,492.3 Q394.4,492.9 522.6,704.8" stroke="#e06c75" data-a="st.topics" data-b="st.errors"/>
+<path d="M146.8,492.3 Q357.7,510.6 398.6,718.3" stroke="#e06c75" data-a="st.topics" data-b="st.index.query"/>
+<path d="M146.8,492.3 Q340.4,514.9 352.4,709.4" stroke="#e06c75" data-a="st.topics" data-b="st.index.vectors"/>
+<path d="M146.8,492.3 Q328.1,516.6 322.7,699.4" stroke="#e06c75" data-a="st.topics" data-b="st.licence"/>
+<path d="M146.8,492.3 Q315.1,517.3 294.2,686.2" stroke="#e06c75" data-a="st.topics" data-b="st.paths"/>
+<path d="M146.8,492.3 Q221.9,487.8 155.2,522.6" stroke="#e06c75" data-a="st.topics" data-b="st.rerank"/>
+<path d="M430.0,140.0 Q436.0,209.7 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.db"/>
+<path d="M430.0,140.0 Q441.7,214.4 461.4,141.7" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.events"/>
+<path d="M430.0,140.0 Q447.2,219.4 476.9,143.8" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.invitations"/>
+<path d="M430.0,140.0 Q457.2,230.1 507.6,150.6" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.quotas"/>
+<path d="M430.0,140.0 Q461.8,235.8 522.6,155.2" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.signup"/>
+<path d="M430.0,140.0 Q466.1,241.7 537.3,160.6" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.site"/>
+<path d="M430.0,140.0 Q470.1,247.7 551.8,166.8" stroke="#4c9be8" data-a="theo.accounts.__init__" data-b="theo.accounts.users"/>
+<path d="M461.4,141.7 Q447.9,210.3 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.events" data-b="theo.accounts.db"/>
+<path d="M461.4,141.7 Q398.4,409.8 181.5,579.5" stroke="#4c9be8" data-a="theo.accounts.events" data-b="theo.store.__init__"/>
+<path d="M476.9,143.8 Q453.3,215.3 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.invitations" data-b="theo.accounts.db"/>
+<path d="M476.9,143.8 Q489.2,237.1 551.8,166.8" stroke="#4c9be8" data-a="theo.accounts.invitations" data-b="theo.accounts.users"/>
+<path d="M476.9,143.8 Q401.3,410.5 181.5,579.5" stroke="#4c9be8" data-a="theo.accounts.invitations" data-b="theo.store.__init__"/>
+<path d="M492.3,146.8 Q458.5,220.6 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.passwords" data-b="theo.accounts.db"/>
+<path d="M507.6,150.6 Q463.4,226.1 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.quotas" data-b="theo.accounts.db"/>
+<path d="M507.6,150.6 Q499.0,225.3 537.3,160.6" stroke="#4c9be8" data-a="theo.accounts.quotas" data-b="theo.accounts.site"/>
+<path d="M507.6,150.6 Q406.6,412.2 181.5,579.5" stroke="#4c9be8" data-a="theo.accounts.quotas" data-b="theo.store.__init__"/>
+<path d="M522.6,155.2 Q468.0,231.9 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.signup" data-b="theo.accounts.db"/>
+<path d="M522.6,155.2 Q506.0,223.1 537.3,160.6" stroke="#4c9be8" data-a="theo.accounts.signup" data-b="theo.accounts.site"/>
+<path d="M522.6,155.2 Q509.9,229.4 551.8,166.8" stroke="#4c9be8" data-a="theo.accounts.signup" data-b="theo.accounts.users"/>
+<path d="M522.6,155.2 Q409.1,413.2 181.5,579.5" stroke="#4c9be8" data-a="theo.accounts.signup" data-b="theo.store.__init__"/>
+<path d="M537.3,160.6 Q472.3,237.8 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.site" data-b="theo.accounts.db"/>
+<path d="M537.3,160.6 Q411.4,414.2 181.5,579.5" stroke="#4c9be8" data-a="theo.accounts.site" data-b="theo.store.__init__"/>
+<path d="M551.8,166.8 Q476.3,243.9 445.7,140.4" stroke="#4c9be8" data-a="theo.accounts.users" data-b="theo.accounts.db"/>
+<path d="M551.8,166.8 Q496.0,234.2 492.3,146.8" stroke="#4c9be8" data-a="theo.accounts.users" data-b="theo.accounts.passwords"/>
+<path d="M551.8,166.8 Q413.6,415.3 181.5,579.5" stroke="#4c9be8" data-a="theo.accounts.users" data-b="theo.store.__init__"/>
+<path d="M242.3,651.0 Q396.5,564.9 492.3,713.2" stroke="#8f9aa6" data-a="theo.api" data-b="st.index.database"/>
+<path d="M242.3,651.0 Q328.5,598.6 322.7,699.4" stroke="#8f9aa6" data-a="theo.api" data-b="st.licence"/>
+<path d="M242.3,651.0 Q293.1,502.6 141.7,461.4" stroke="#8f9aa6" data-a="theo.api" data-b="theo.llm.llmproxy"/>
+<path d="M242.3,651.0 Q281.5,586.8 219.5,629.4" stroke="#8f9aa6" data-a="theo.api" data-b="theo.log"/>
+<path d="M242.3,651.0 Q280.6,579.4 209.0,617.7" stroke="#8f9aa6" data-a="theo.api" data-b="theo.lookups"/>
+<path d="M242.3,651.0 Q280.0,572.1 199.1,605.5" stroke="#8f9aa6" data-a="theo.api" data-b="theo.paths"/>
+<path d="M242.3,651.0 Q432.7,432.5 640.5,230.6" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.admin"/>
+<path d="M242.3,651.0 Q433.9,433.9 651.0,242.3" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.auth"/>
+<path d="M242.3,651.0 Q443.0,489.2 693.2,551.8" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.chat"/>
+<path d="M242.3,651.0 Q442.1,493.2 686.2,565.8" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.export"/>
+<path d="M242.3,651.0 Q441.0,497.3 678.5,579.5" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.feedback"/>
+<path d="M242.3,651.0 Q424.4,533.3 592.7,670.0" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.library"/>
+<path d="M242.3,651.0 Q439.8,501.6 670.0,592.7" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.public"/>
+<path d="M242.3,651.0 Q438.3,505.9 660.9,605.5" stroke="#8f9aa6" data-a="theo.api" data-b="theo.routes.summaries"/>
+<path d="M242.3,651.0 Q435.1,435.4 660.9,254.5" stroke="#8f9aa6" data-a="theo.api" data-b="theo.settings"/>
+<path d="M242.3,651.0 Q279.8,564.7 190.0,592.7" stroke="#8f9aa6" data-a="theo.api" data-b="theo.state"/>
+<path d="M565.8,173.8 Q473.8,253.9 430.0,140.0" stroke="#4c9be8" data-a="theo.attention" data-b="theo.accounts.__init__"/>
+<path d="M565.8,173.8 Q520.7,391.0 709.4,507.6" stroke="#4c9be8" data-a="theo.attention" data-b="theo.feedback"/>
+<path d="M565.8,173.8 Q541.3,245.0 592.7,190.0" stroke="#4c9be8" data-a="theo.attention" data-b="theo.llm.costs"/>
+<path d="M565.8,173.8 Q415.7,416.4 181.5,579.5" stroke="#4c9be8" data-a="theo.attention" data-b="theo.store.__init__"/>
+<path d="M398.6,141.7 Q440.9,427.0 551.8,693.2" stroke="#5d6670" data-a="theo.bookqueue" data-b="st.catalog"/>
+<path d="M398.6,141.7 Q363.4,370.3 140.0,430.0" stroke="#5d6670" data-a="theo.bookqueue" data-b="st.ccel_titles"/>
+<path d="M398.6,141.7 Q481.8,318.0 670.0,267.3" stroke="#5d6670" data-a="theo.bookqueue" data-b="st.conversation"/>
+<path d="M398.6,141.7 Q468.7,274.5 592.7,190.0" stroke="#5d6670" data-a="theo.bookqueue" data-b="theo.llm.costs"/>
+<path d="M398.6,141.7 Q390.0,412.8 199.1,605.5" stroke="#5d6670" data-a="theo.bookqueue" data-b="theo.paths"/>
+<path d="M398.6,141.7 Q385.2,407.8 181.5,579.5" stroke="#5d6670" data-a="theo.bookqueue" data-b="theo.store.__init__"/>
+<path d="M693.2,308.2 Q614.0,326.0 670.0,267.3" stroke="#e8894c" data-a="theo.chat.conversations" data-b="st.conversation"/>
+<path d="M693.2,308.2 Q625.8,364.0 713.2,367.7" stroke="#e8894c" data-a="theo.chat.conversations" data-b="theo.chat.options"/>
+<path d="M699.4,322.7 Q612.5,333.2 670.0,267.3" stroke="#e8894c" data-a="theo.chat.export" data-b="st.conversation"/>
+<path d="M699.4,322.7 Q499.3,462.1 522.6,704.8" stroke="#e8894c" data-a="theo.chat.export" data-b="st.errors"/>
+<path d="M699.4,322.7 Q467.2,458.3 398.6,718.3" stroke="#e8894c" data-a="theo.chat.export" data-b="st.index.query"/>
+<path d="M699.4,322.7 Q584.9,430.0 699.4,537.3" stroke="#e8894c" data-a="theo.chat.export" data-b="theo.public"/>
+<path d="M704.8,337.4 Q493.2,342.0 430.0,140.0" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.accounts.__init__"/>
+<path d="M704.8,337.4 Q628.1,392.0 719.6,414.3" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.chat.search"/>
+<path d="M704.8,337.4 Q610.8,415.3 716.2,476.9" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.chat.summarize"/>
+<path d="M704.8,337.4 Q605.9,420.5 713.2,492.3" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.chat.usage"/>
+<path d="M704.8,337.4 Q428.7,424.6 143.8,476.9" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.llm.llmcache"/>
+<path d="M704.8,337.4 Q590.2,434.3 699.4,537.3" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.public"/>
+<path d="M704.8,337.4 Q433.1,436.8 181.5,579.5" stroke="#e8894c" data-a="theo.chat.forget" data-b="theo.store.__init__"/>
+<path d="M709.4,352.4 Q608.6,347.4 670.0,267.3" stroke="#e8894c" data-a="theo.chat.links" data-b="st.conversation"/>
+<path d="M713.2,367.7 Q518.4,473.9 551.8,693.2" stroke="#e8894c" data-a="theo.chat.options" data-b="st.catalog"/>
+<path d="M713.2,367.7 Q446.5,454.3 267.3,670.0" stroke="#e8894c" data-a="theo.chat.options" data-b="st.settings"/>
+<path d="M713.2,367.7 Q619.4,360.4 686.2,294.2" stroke="#e8894c" data-a="theo.chat.options" data-b="theo.chat.commands"/>
+<path d="M713.2,367.7 Q440.8,449.2 230.6,640.5" stroke="#e8894c" data-a="theo.chat.options" data-b="theo.config"/>
+<path d="M713.2,367.7 Q436.5,444.0 199.1,605.5" stroke="#e8894c" data-a="theo.chat.options" data-b="theo.paths"/>
+<path d="M716.2,383.1 Q640.9,383.6 709.4,352.4" stroke="#e8894c" data-a="theo.chat.reply" data-b="theo.chat.links"/>
+<path d="M716.2,383.1 Q631.7,424.5 718.3,461.4" stroke="#e8894c" data-a="theo.chat.reply" data-b="theo.chat.sources"/>
+<path d="M716.2,383.1 Q621.7,435.2 713.2,492.3" stroke="#e8894c" data-a="theo.chat.reply" data-b="theo.chat.usage"/>
+<path d="M718.3,398.6 Q600.3,367.4 670.0,267.3" stroke="#e8894c" data-a="theo.chat.saved" data-b="st.conversation"/>
+<path d="M718.3,398.6 Q637.6,390.2 709.4,352.4" stroke="#e8894c" data-a="theo.chat.saved" data-b="theo.chat.links"/>
+<path d="M718.3,398.6 Q636.6,430.0 718.3,461.4" stroke="#e8894c" data-a="theo.chat.saved" data-b="theo.chat.sources"/>
+<path d="M718.3,398.6 Q631.7,435.5 716.2,476.9" stroke="#e8894c" data-a="theo.chat.saved" data-b="theo.chat.summarize"/>
+<path d="M718.3,398.6 Q553.6,355.6 592.7,190.0" stroke="#e8894c" data-a="theo.chat.saved" data-b="theo.llm.costs"/>
+<path d="M718.3,398.6 Q609.8,454.5 699.4,537.3" stroke="#e8894c" data-a="theo.chat.saved" data-b="theo.public"/>
+<path d="M718.3,398.6 Q434.9,444.6 181.5,579.5" stroke="#e8894c" data-a="theo.chat.saved" data-b="theo.store.__init__"/>
+<path d="M719.6,414.3 Q597.0,373.7 670.0,267.3" stroke="#e8894c" data-a="theo.chat.search" data-b="st.conversation"/>
+<path d="M719.6,414.3 Q636.3,441.2 716.2,476.9" stroke="#e8894c" data-a="theo.chat.search" data-b="theo.chat.summarize"/>
+<path d="M719.6,414.3 Q614.2,460.2 699.4,537.3" stroke="#e8894c" data-a="theo.chat.search" data-b="theo.public"/>
+<path d="M719.6,414.3 Q435.2,446.8 181.5,579.5" stroke="#e8894c" data-a="theo.chat.search" data-b="theo.store.__init__"/>
+<path d="M720.0,430.0 Q593.4,379.8 670.0,267.3" stroke="#e8894c" data-a="theo.chat.session" data-b="st.conversation"/>
+<path d="M720.0,430.0 Q506.9,491.8 492.3,713.2" stroke="#e8894c" data-a="theo.chat.session" data-b="st.index.database"/>
+<path d="M720.0,430.0 Q612.3,389.9 693.2,308.2" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.chat.conversations"/>
+<path d="M720.0,430.0 Q635.4,407.7 713.2,367.7" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.chat.options"/>
+<path d="M720.0,430.0 Q640.6,412.8 716.2,383.1" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.chat.reply"/>
+<path d="M720.0,430.0 Q645.6,441.7 718.3,461.4" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.chat.sources"/>
+<path d="M720.0,430.0 Q635.4,452.3 713.2,492.3" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.chat.usage"/>
+<path d="M720.0,430.0 Q548.2,367.3 592.7,190.0" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.llm.costs"/>
+<path d="M720.0,430.0 Q430.5,435.6 143.8,476.9" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.llm.llmcache"/>
+<path d="M720.0,430.0 Q430.2,433.7 141.7,461.4" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.llm.llmproxy"/>
+<path d="M720.0,430.0 Q440.9,457.3 219.5,629.4" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.log"/>
+<path d="M720.0,430.0 Q561.0,369.4 617.7,209.0" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.reader.prefs"/>
+<path d="M720.0,430.0 Q435.3,449.0 181.5,579.5" stroke="#e8894c" data-a="theo.chat.session" data-b="theo.store.__init__"/>
+<path d="M719.6,445.7 Q508.9,497.0 492.3,713.2" stroke="#e8894c" data-a="theo.chat.sessions" data-b="st.index.database"/>
+<path d="M719.6,445.7 Q460.7,478.0 322.7,699.4" stroke="#e8894c" data-a="theo.chat.sessions" data-b="st.licence"/>
+<path d="M719.6,445.7 Q650.3,436.0 720.0,430.0" stroke="#e8894c" data-a="theo.chat.sessions" data-b="theo.chat.session"/>
+<path d="M719.6,445.7 Q442.8,462.2 230.6,640.5" stroke="#e8894c" data-a="theo.chat.sessions" data-b="theo.config"/>
+<path d="M719.6,445.7 Q430.2,435.6 141.7,461.4" stroke="#e8894c" data-a="theo.chat.sessions" data-b="theo.llm.llmproxy"/>
+<path d="M719.6,445.7 Q557.7,375.1 617.7,209.0" stroke="#e8894c" data-a="theo.chat.sessions" data-b="theo.reader.prefs"/>
+<path d="M719.6,445.7 Q435.3,451.4 181.5,579.5" stroke="#e8894c" data-a="theo.chat.sessions" data-b="theo.store.__init__"/>
+<path d="M718.3,461.4 Q585.5,391.3 670.0,267.3" stroke="#e8894c" data-a="theo.chat.sources" data-b="st.conversation"/>
+<path d="M718.3,461.4 Q522.2,504.1 522.6,704.8" stroke="#e8894c" data-a="theo.chat.sources" data-b="st.errors"/>
+<path d="M718.3,461.4 Q510.6,502.3 492.3,713.2" stroke="#e8894c" data-a="theo.chat.sources" data-b="st.index.database"/>
+<path d="M718.3,461.4 Q480.5,492.8 398.6,718.3" stroke="#e8894c" data-a="theo.chat.sources" data-b="st.index.query"/>
+<path d="M718.3,461.4 Q621.1,414.4 709.4,352.4" stroke="#e8894c" data-a="theo.chat.sources" data-b="theo.chat.links"/>
+<path d="M716.2,476.9 Q442.9,468.3 230.6,640.5" stroke="#e8894c" data-a="theo.chat.summarize" data-b="theo.config"/>
+<path d="M716.2,476.9 Q429.7,439.4 141.7,461.4" stroke="#e8894c" data-a="theo.chat.summarize" data-b="theo.llm.llmproxy"/>
+<path d="M716.2,476.9 Q544.6,384.3 605.5,199.1" stroke="#e8894c" data-a="theo.chat.summarize" data-b="theo.reader.__init__"/>
+<path d="M716.2,476.9 Q435.1,456.3 181.5,579.5" stroke="#e8894c" data-a="theo.chat.summarize" data-b="theo.store.__init__"/>
+<path d="M713.2,492.3 Q525.7,515.8 522.6,704.8" stroke="#e8894c" data-a="theo.chat.usage" data-b="st.errors"/>
+<path d="M713.2,492.3 Q513.7,513.7 492.3,713.2" stroke="#e8894c" data-a="theo.chat.usage" data-b="st.index.database"/>
+<path d="M713.2,492.3 Q482.2,502.7 398.6,718.3" stroke="#e8894c" data-a="theo.chat.usage" data-b="st.index.query"/>
+<path d="M713.2,492.3 Q434.7,459.0 181.5,579.5" stroke="#e8894c" data-a="theo.chat.usage" data-b="theo.store.__init__"/>
+<path d="M414.3,140.4 Q444.9,425.9 565.8,686.2" stroke="#5d6670" data-a="theo.cli" data-b="st.bible"/>
+<path d="M414.3,140.4 Q435.5,429.2 492.3,713.2" stroke="#5d6670" data-a="theo.cli" data-b="st.index.database"/>
+<path d="M414.3,140.4 Q424.0,209.7 430.0,140.0" stroke="#5d6670" data-a="theo.cli" data-b="theo.accounts.__init__"/>
+<path d="M414.3,140.4 Q402.2,420.6 242.3,651.0" stroke="#5d6670" data-a="theo.cli" data-b="theo.api"/>
+<path d="M414.3,140.4 Q412.1,210.3 398.6,141.7" stroke="#5d6670" data-a="theo.cli" data-b="theo.bookqueue"/>
+<path d="M414.3,140.4 Q476.2,390.8 713.2,492.3" stroke="#5d6670" data-a="theo.cli" data-b="theo.chat.usage"/>
+<path d="M414.3,140.4 Q471.2,264.1 579.5,181.5" stroke="#5d6670" data-a="theo.cli" data-b="theo.countries"/>
+<path d="M414.3,140.4 Q474.3,270.4 592.7,190.0" stroke="#5d6670" data-a="theo.cli" data-b="theo.llm.costs"/>
+<path d="M414.3,140.4 Q373.7,384.7 143.8,476.9" stroke="#5d6670" data-a="theo.cli" data-b="theo.llm.llmcache"/>
+<path d="M414.3,140.4 Q393.3,413.0 199.1,605.5" stroke="#5d6670" data-a="theo.cli" data-b="theo.paths"/>
+<path d="M414.3,140.4 Q454.6,419.4 629.4,640.5" stroke="#5d6670" data-a="theo.cli" data-b="theo.scripture.intros"/>
+<path d="M414.3,140.4 Q486.2,308.6 660.9,254.5" stroke="#5d6670" data-a="theo.cli" data-b="theo.settings"/>
+<path d="M414.3,140.4 Q388.7,408.1 181.5,579.5" stroke="#5d6670" data-a="theo.cli" data-b="theo.store.__init__"/>
+<path d="M709.4,507.6 Q434.3,461.7 181.5,579.5" stroke="#e8894c" data-a="theo.feedback" data-b="theo.store.__init__"/>
+<path d="M592.7,190.0 Q419.4,418.8 181.5,579.5" stroke="#4c9be8" data-a="theo.llm.costs" data-b="theo.store.__init__"/>
+<path d="M143.8,476.9 Q250.0,496.1 181.5,579.5" stroke="#e06c75" data-a="theo.llm.llmcache" data-b="theo.store.__init__"/>
+<path d="M141.7,461.4 Q412.1,400.3 592.7,190.0" stroke="#e06c75" data-a="theo.llm.llmproxy" data-b="theo.llm.costs"/>
+<path d="M141.7,461.4 Q211.6,459.8 143.8,476.9" stroke="#e06c75" data-a="theo.llm.llmproxy" data-b="theo.llm.llmcache"/>
+<path d="M141.7,461.4 Q422.7,411.6 660.9,254.5" stroke="#e06c75" data-a="theo.llm.llmproxy" data-b="theo.settings"/>
+<path d="M141.7,461.4 Q253.2,489.6 181.5,579.5" stroke="#e06c75" data-a="theo.llm.llmproxy" data-b="theo.store.__init__"/>
+<path d="M199.1,605.5 Q309.2,572.2 294.2,686.2" stroke="#8f9aa6" data-a="theo.paths" data-b="st.paths"/>
+<path d="M704.8,522.6 Q548.1,530.3 565.8,686.2" stroke="#e8894c" data-a="theo.pictures" data-b="st.bible"/>
+<path d="M704.8,522.6 Q509.9,524.1 476.9,716.2" stroke="#e8894c" data-a="theo.pictures" data-b="st.index.events"/>
+<path d="M704.8,522.6 Q493.2,518.0 430.0,720.0" stroke="#e8894c" data-a="theo.pictures" data-b="st.index.people"/>
+<path d="M704.8,522.6 Q488.1,515.6 414.3,719.6" stroke="#e8894c" data-a="theo.pictures" data-b="st.index.places"/>
+<path d="M699.4,537.3 Q549.3,537.0 565.8,686.2" stroke="#e8894c" data-a="theo.public" data-b="st.bible"/>
+<path d="M699.4,537.3 Q563.0,415.5 670.0,267.3" stroke="#e8894c" data-a="theo.public" data-b="st.conversation"/>
+<path d="M699.4,537.3 Q510.5,530.2 476.9,716.2" stroke="#e8894c" data-a="theo.public" data-b="st.index.events"/>
+<path d="M699.4,537.3 Q636.9,506.0 704.8,522.6" stroke="#e8894c" data-a="theo.public" data-b="theo.pictures"/>
+<path d="M699.4,537.3 Q433.0,467.4 181.5,579.5" stroke="#e8894c" data-a="theo.public" data-b="theo.store.__init__"/>
+<path d="M605.5,199.1 Q569.8,265.4 629.4,219.5" stroke="#4c9be8" data-a="theo.reader.__init__" data-b="theo.reader.profile"/>
+<path d="M617.7,209.0 Q479.5,436.7 551.8,693.2" stroke="#4c9be8" data-a="theo.reader.prefs" data-b="st.catalog"/>
+<path d="M617.7,209.0 Q577.2,265.9 629.4,219.5" stroke="#4c9be8" data-a="theo.reader.prefs" data-b="theo.reader.profile"/>
+<path d="M629.4,219.5 Q426.3,425.9 199.1,605.5" stroke="#4c9be8" data-a="theo.reader.profile" data-b="theo.paths"/>
+<path d="M640.5,230.6 Q489.1,292.6 430.0,140.0" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.accounts.__init__"/>
+<path d="M640.5,230.6 Q549.1,273.3 565.8,173.8" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.attention"/>
+<path d="M640.5,230.6 Q592.9,319.6 693.2,308.2" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.chat.conversations"/>
+<path d="M640.5,230.6 Q556.4,272.8 579.5,181.5" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.countries"/>
+<path d="M640.5,230.6 Q563.8,272.5 592.7,190.0" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.llm.costs"/>
+<path d="M640.5,230.6 Q546.2,407.7 699.4,537.3" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.public"/>
+<path d="M640.5,230.6 Q594.1,282.8 651.0,242.3" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.routes.auth"/>
+<path d="M640.5,230.6 Q541.8,411.7 693.2,551.8" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.routes.chat"/>
+<path d="M640.5,230.6 Q532.9,418.8 678.5,579.5" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.routes.feedback"/>
+<path d="M640.5,230.6 Q493.7,438.7 579.5,678.5" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.search"/>
+<path d="M640.5,230.6 Q426.5,425.7 190.0,592.7" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.state"/>
+<path d="M640.5,230.6 Q425.5,424.1 181.5,579.5" stroke="#4c9be8" data-a="theo.routes.admin" data-b="theo.store.__init__"/>
+<path d="M651.0,242.3 Q474.2,444.9 492.3,713.2" stroke="#4c9be8" data-a="theo.routes.auth" data-b="st.index.database"/>
+<path d="M651.0,242.3 Q444.3,440.2 322.7,699.4" stroke="#4c9be8" data-a="theo.routes.auth" data-b="st.licence"/>
+<path d="M651.0,242.3 Q490.6,299.0 430.0,140.0" stroke="#4c9be8" data-a="theo.routes.auth" data-b="theo.accounts.__init__"/>
+<path d="M651.0,242.3 Q550.1,280.6 565.8,173.8" stroke="#4c9be8" data-a="theo.routes.auth" data-b="theo.attention"/>
+<path d="M651.0,242.3 Q564.7,279.8 592.7,190.0" stroke="#4c9be8" data-a="theo.routes.auth" data-b="theo.llm.costs"/>
+<path d="M651.0,242.3 Q601.8,291.9 660.9,254.5" stroke="#4c9be8" data-a="theo.routes.auth" data-b="theo.settings"/>
+<path d="M651.0,242.3 Q427.8,427.1 190.0,592.7" stroke="#4c9be8" data-a="theo.routes.auth" data-b="theo.state"/>
+<path d="M651.0,242.3 Q426.7,425.5 181.5,579.5" stroke="#4c9be8" data-a="theo.routes.auth" data-b="theo.store.__init__"/>
+<path d="M693.2,551.8 Q517.1,538.3 492.3,713.2" stroke="#e8894c" data-a="theo.routes.chat" data-b="st.index.database"/>
+<path d="M693.2,551.8 Q472.1,403.1 430.0,140.0" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.accounts.__init__"/>
+<path d="M693.2,551.8 Q574.3,430.0 693.2,308.2" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.conversations"/>
+<path d="M693.2,551.8 Q584.7,438.4 704.8,337.4" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.forget"/>
+<path d="M693.2,551.8 Q603.9,458.5 718.3,398.6" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.saved"/>
+<path d="M693.2,551.8 Q608.2,464.2 719.6,414.3" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.search"/>
+<path d="M693.2,551.8 Q616.1,476.3 719.6,445.7" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.sessions"/>
+<path d="M693.2,551.8 Q619.6,482.6 718.3,461.4" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.sources"/>
+<path d="M693.2,551.8 Q622.9,489.2 716.2,476.9" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.chat.summarize"/>
+<path d="M693.2,551.8 Q531.1,407.8 617.7,209.0" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.reader.prefs"/>
+<path d="M693.2,551.8 Q547.2,414.0 651.0,242.3" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.routes.auth"/>
+<path d="M693.2,551.8 Q552.7,416.7 660.9,254.5" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.settings"/>
+<path d="M693.2,551.8 Q433.5,473.4 190.0,592.7" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.state"/>
+<path d="M693.2,551.8 Q432.2,470.4 181.5,579.5" stroke="#e8894c" data-a="theo.routes.chat" data-b="theo.store.__init__"/>
+<path d="M686.2,565.8 Q553.2,423.3 670.0,267.3" stroke="#e8894c" data-a="theo.routes.export" data-b="st.conversation"/>
+<path d="M686.2,565.8 Q517.3,544.9 492.3,713.2" stroke="#e8894c" data-a="theo.routes.export" data-b="st.index.database"/>
+<path d="M686.2,565.8 Q470.0,405.9 430.0,140.0" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.accounts.__init__"/>
+<path d="M686.2,565.8 Q574.1,437.8 699.4,322.7" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.chat.export"/>
+<path d="M686.2,565.8 Q613.3,486.3 718.3,461.4" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.chat.sources"/>
+<path d="M686.2,565.8 Q626.0,520.7 699.4,537.3" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.public"/>
+<path d="M686.2,565.8 Q542.6,417.8 651.0,242.3" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.routes.auth"/>
+<path d="M686.2,565.8 Q627.5,527.9 693.2,551.8" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.routes.chat"/>
+<path d="M686.2,565.8 Q547.9,420.4 660.9,254.5" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.settings"/>
+<path d="M686.2,565.8 Q431.2,473.5 181.5,579.5" stroke="#e8894c" data-a="theo.routes.export" data-b="theo.store.__init__"/>
+<path d="M678.5,579.5 Q467.9,408.6 430.0,140.0" stroke="#e8894c" data-a="theo.routes.feedback" data-b="theo.accounts.__init__"/>
+<path d="M678.5,579.5 Q615.3,509.7 709.4,507.6" stroke="#e8894c" data-a="theo.routes.feedback" data-b="theo.feedback"/>
+<path d="M678.5,579.5 Q432.9,483.3 199.1,605.5" stroke="#e8894c" data-a="theo.routes.feedback" data-b="theo.paths"/>
+<path d="M678.5,579.5 Q538.0,421.2 651.0,242.3" stroke="#e8894c" data-a="theo.routes.feedback" data-b="theo.routes.auth"/>
+<path d="M678.5,579.5 Q430.0,476.7 181.5,579.5" stroke="#e8894c" data-a="theo.routes.feedback" data-b="theo.store.__init__"/>
+<path d="M592.7,670.0 Q541.3,615.0 565.8,686.2" stroke="#c678dd" data-a="theo.routes.library" data-b="st.bible"/>
+<path d="M592.7,670.0 Q534.0,614.0 551.8,693.2" stroke="#c678dd" data-a="theo.routes.library" data-b="st.catalog"/>
+<path d="M592.7,670.0 Q519.6,610.7 522.6,704.8" stroke="#c678dd" data-a="theo.routes.library" data-b="st.errors"/>
+<path d="M592.7,670.0 Q505.8,606.1 492.3,713.2" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.database"/>
+<path d="M592.7,670.0 Q499.1,603.4 476.9,716.2" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.events"/>
+<path d="M592.7,670.0 Q492.6,600.3 461.4,718.3" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.glossary"/>
+<path d="M592.7,670.0 Q480.2,593.4 430.0,720.0" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.people"/>
+<path d="M592.7,670.0 Q474.3,589.6 414.3,719.6" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.places"/>
+<path d="M592.7,670.0 Q468.7,585.5 398.6,718.3" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.query"/>
+<path d="M592.7,670.0 Q458.2,576.9 367.7,713.2" stroke="#c678dd" data-a="theo.routes.library" data-b="st.index.scripture"/>
+<path d="M592.7,670.0 Q433.2,548.3 280.5,678.5" stroke="#c678dd" data-a="theo.routes.library" data-b="st.render"/>
+<path d="M592.7,670.0 Q451.1,423.5 430.0,140.0" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.accounts.__init__"/>
+<path d="M592.7,670.0 Q490.5,433.3 617.7,209.0" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.reader.prefs"/>
+<path d="M592.7,670.0 Q501.6,439.8 651.0,242.3" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.routes.auth"/>
+<path d="M592.7,670.0 Q560.7,601.9 617.7,651.0" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.scripture.lookup"/>
+<path d="M592.7,670.0 Q548.7,615.7 579.5,678.5" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.search"/>
+<path d="M592.7,670.0 Q414.8,509.2 190.0,592.7" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.state"/>
+<path d="M592.7,670.0 Q413.6,504.6 181.5,579.5" stroke="#c678dd" data-a="theo.routes.library" data-b="theo.store.__init__"/>
+<path d="M670.0,592.7 Q530.2,561.8 522.6,704.8" stroke="#e8894c" data-a="theo.routes.public" data-b="st.errors"/>
+<path d="M670.0,592.7 Q517.0,558.2 492.3,713.2" stroke="#e8894c" data-a="theo.routes.public" data-b="st.index.database"/>
+<path d="M670.0,592.7 Q459.0,524.4 322.7,699.4" stroke="#e8894c" data-a="theo.routes.public" data-b="st.licence"/>
+<path d="M670.0,592.7 Q465.8,411.0 430.0,140.0" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.accounts.__init__"/>
+<path d="M670.0,592.7 Q431.5,486.9 199.1,605.5" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.paths"/>
+<path d="M670.0,592.7 Q610.7,519.6 704.8,522.6" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.pictures"/>
+<path d="M670.0,592.7 Q612.5,526.8 699.4,537.3" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.public"/>
+<path d="M670.0,592.7 Q533.3,424.4 651.0,242.3" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.routes.auth"/>
+<path d="M670.0,592.7 Q614.0,534.0 693.2,551.8" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.routes.chat"/>
+<path d="M670.0,592.7 Q565.6,565.6 592.7,670.0" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.routes.library"/>
+<path d="M670.0,592.7 Q538.3,427.1 660.9,254.5" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.settings"/>
+<path d="M670.0,592.7 Q430.0,483.4 190.0,592.7" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.state"/>
+<path d="M670.0,592.7 Q428.6,480.0 181.5,579.5" stroke="#e8894c" data-a="theo.routes.public" data-b="theo.store.__init__"/>
+<path d="M660.9,605.5 Q550.8,572.2 565.8,686.2" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="st.bible"/>
+<path d="M660.9,605.5 Q529.7,568.8 522.6,704.8" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="st.errors"/>
+<path d="M660.9,605.5 Q516.3,565.0 492.3,713.2" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="st.index.database"/>
+<path d="M660.9,605.5 Q463.6,413.3 430.0,140.0" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.accounts.__init__"/>
+<path d="M660.9,605.5 Q514.5,420.8 617.7,209.0" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.reader.prefs"/>
+<path d="M660.9,605.5 Q528.7,427.3 651.0,242.3" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.routes.auth"/>
+<path d="M660.9,605.5 Q594.6,569.8 640.5,629.4" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.scripture.explain"/>
+<path d="M660.9,605.5 Q587.3,571.1 629.4,640.5" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.scripture.intros"/>
+<path d="M660.9,605.5 Q572.7,572.7 605.5,660.9" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.scripture.summaries"/>
+<path d="M660.9,605.5 Q428.5,486.9 190.0,592.7" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.state"/>
+<path d="M660.9,605.5 Q427.1,483.3 181.5,579.5" stroke="#5fbf77" data-a="theo.routes.summaries" data-b="theo.store.__init__"/>
+<path d="M640.5,629.4 Q549.1,586.7 565.8,686.2" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="st.bible"/>
+<path d="M640.5,629.4 Q477.9,560.5 398.6,718.3" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="st.index.query"/>
+<path d="M640.5,629.4 Q432.2,510.6 230.6,640.5" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="theo.config"/>
+<path d="M640.5,629.4 Q502.0,424.1 605.5,199.1" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="theo.reader.__init__"/>
+<path d="M640.5,629.4 Q506.3,425.9 617.7,209.0" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="theo.reader.prefs"/>
+<path d="M640.5,629.4 Q571.1,587.3 605.5,660.9" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="theo.scripture.summaries"/>
+<path d="M640.5,629.4 Q423.5,490.2 181.5,579.5" stroke="#5fbf77" data-a="theo.scripture.explain" data-b="theo.store.__init__"/>
+<path d="M629.4,640.5 Q547.7,593.9 565.8,686.2" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="st.bible"/>
+<path d="M629.4,640.5 Q540.4,592.9 551.8,693.2" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="st.catalog"/>
+<path d="M629.4,640.5 Q476.1,566.7 398.6,718.3" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="st.index.query"/>
+<path d="M629.4,640.5 Q465.8,558.9 367.7,713.2" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="st.index.scripture"/>
+<path d="M629.4,640.5 Q452.3,546.2 322.7,699.4" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="st.licence"/>
+<path d="M629.4,640.5 Q430.0,515.0 230.6,640.5" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="theo.config"/>
+<path d="M629.4,640.5 Q494.1,424.8 592.7,190.0" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="theo.llm.costs"/>
+<path d="M629.4,640.5 Q569.8,594.6 605.5,660.9" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="theo.scripture.summaries"/>
+<path d="M629.4,640.5 Q421.3,493.7 181.5,579.5" stroke="#5fbf77" data-a="theo.scripture.intros" data-b="theo.store.__init__"/>
+<path d="M617.7,651.0 Q455.2,420.8 430.0,140.0" stroke="#5fbf77" data-a="theo.scripture.lookup" data-b="theo.accounts.__init__"/>
+<path d="M617.7,651.0 Q427.6,519.4 230.6,640.5" stroke="#5fbf77" data-a="theo.scripture.lookup" data-b="theo.config"/>
+<path d="M617.7,651.0 Q415.0,467.6 141.7,461.4" stroke="#5fbf77" data-a="theo.scripture.lookup" data-b="theo.llm.llmproxy"/>
+<path d="M617.7,651.0 Q419.0,497.3 181.5,579.5" stroke="#5fbf77" data-a="theo.scripture.lookup" data-b="theo.store.__init__"/>
+<path d="M605.5,660.9 Q543.8,608.1 565.8,686.2" stroke="#5fbf77" data-a="theo.scripture.summaries" data-b="st.bible"/>
+<path d="M605.5,660.9 Q471.5,579.3 398.6,718.3" stroke="#5fbf77" data-a="theo.scripture.summaries" data-b="st.index.query"/>
+<path d="M605.5,660.9 Q424.9,523.9 230.6,640.5" stroke="#5fbf77" data-a="theo.scripture.summaries" data-b="theo.config"/>
+<path d="M605.5,660.9 Q412.8,470.0 141.7,461.4" stroke="#5fbf77" data-a="theo.scripture.summaries" data-b="theo.llm.llmproxy"/>
+<path d="M605.5,660.9 Q416.4,500.9 181.5,579.5" stroke="#5fbf77" data-a="theo.scripture.summaries" data-b="theo.store.__init__"/>
+<path d="M579.5,678.5 Q538.5,621.9 565.8,686.2" stroke="#c678dd" data-a="theo.search" data-b="st.bible"/>
+<path d="M579.5,678.5 Q509.7,615.3 507.6,709.4" stroke="#c678dd" data-a="theo.search" data-b="st.excerpt"/>
+<path d="M579.5,678.5 Q502.8,612.8 492.3,713.2" stroke="#c678dd" data-a="theo.search" data-b="st.index.database"/>
+<path d="M579.5,678.5 Q465.6,591.7 398.6,718.3" stroke="#c678dd" data-a="theo.search" data-b="st.index.query"/>
+<path d="M579.5,678.5 Q450.2,578.2 352.4,709.4" stroke="#c678dd" data-a="theo.search" data-b="st.index.vectors"/>
+<path d="M579.5,678.5 Q410.5,508.2 181.5,579.5" stroke="#c678dd" data-a="theo.search" data-b="theo.store.__init__"/>
+<path d="M660.9,254.5 Q438.2,437.8 267.3,670.0" stroke="#4c9be8" data-a="theo.settings" data-b="st.settings"/>
+<path d="M190.0,592.7 Q436.5,453.5 719.6,445.7" stroke="#8f9aa6" data-a="theo.state" data-b="theo.chat.sessions"/>
+<path d="M190.0,592.7 Q418.8,419.4 579.5,181.5" stroke="#8f9aa6" data-a="theo.state" data-b="theo.countries"/>
+<path d="M190.0,592.7 Q259.7,492.6 141.7,461.4" stroke="#8f9aa6" data-a="theo.state" data-b="theo.llm.llmproxy"/>
+<path d="M190.0,592.7 Q417.6,505.4 605.5,660.9" stroke="#8f9aa6" data-a="theo.state" data-b="theo.scripture.summaries"/>
+<path d="M190.0,592.7 Q428.9,428.5 660.9,254.5" stroke="#8f9aa6" data-a="theo.state" data-b="theo.settings"/>
+<path d="M190.0,592.7 Q244.3,548.7 181.5,579.5" stroke="#8f9aa6" data-a="theo.state" data-b="theo.store.__init__"/>
+<path d="M181.5,579.5 Q238.1,538.5 173.8,565.8" stroke="#8f9aa6" data-a="theo.store.__init__" data-b="theo.store.database"/>
+<path d="M181.5,579.5 Q239.2,531.2 166.8,551.8" stroke="#8f9aa6" data-a="theo.store.__init__" data-b="theo.store.databases"/>
+<path d="M166.8,551.8 Q232.5,527.9 173.8,565.8" stroke="#8f9aa6" data-a="theo.store.databases" data-b="theo.store.database"/>
+</g><g class="nodes">
+<g class="node" data-id="theo.accounts.__init__"><circle cx="430.0" cy="140.0" r="3.6" fill="#4c9be8"/><text x="430.0" y="131.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-90.0 430.0 131.0)">theo.accounts.__init__</text></g>
+<g class="node" data-id="theo.accounts.db"><circle cx="445.7" cy="140.4" r="3.6" fill="#4c9be8"/><text x="446.2" y="131.4" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-86.9 446.2 131.4)">theo.accounts.db</text></g>
+<g class="node" data-id="theo.accounts.events"><circle cx="461.4" cy="141.7" r="3.6" fill="#4c9be8"/><text x="462.3" y="132.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-83.8 462.3 132.8)">theo.accounts.events</text></g>
+<g class="node" data-id="theo.accounts.invitations"><circle cx="476.9" cy="143.8" r="3.6" fill="#4c9be8"/><text x="478.4" y="134.9" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-80.7 478.4 134.9)">theo.accounts.invitations</text></g>
+<g class="node" data-id="theo.accounts.passwords"><circle cx="492.3" cy="146.8" r="3.6" fill="#4c9be8"/><text x="494.3" y="138.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-77.6 494.3 138.0)">theo.accounts.passwords</text></g>
+<g class="node" data-id="theo.accounts.quotas"><circle cx="507.6" cy="150.6" r="3.6" fill="#4c9be8"/><text x="510.0" y="141.9" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-74.5 510.0 141.9)">theo.accounts.quotas</text></g>
+<g class="node" data-id="theo.accounts.signup"><circle cx="522.6" cy="155.2" r="3.6" fill="#4c9be8"/><text x="525.5" y="146.7" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-71.4 525.5 146.7)">theo.accounts.signup</text></g>
+<g class="node" data-id="theo.accounts.site"><circle cx="537.3" cy="160.6" r="3.6" fill="#4c9be8"/><text x="540.7" y="152.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-68.3 540.7 152.2)">theo.accounts.site</text></g>
+<g class="node" data-id="theo.accounts.users"><circle cx="551.8" cy="166.8" r="3.6" fill="#4c9be8"/><text x="555.5" y="158.6" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-65.2 555.5 158.6)">theo.accounts.users</text></g>
+<g class="node" data-id="theo.attention"><circle cx="565.8" cy="173.8" r="3.6" fill="#4c9be8"/><text x="570.1" y="165.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-62.1 570.1 165.8)">theo.attention</text></g>
+<g class="node" data-id="theo.countries"><circle cx="579.5" cy="181.5" r="3.6" fill="#4c9be8"/><text x="584.2" y="173.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-59.0 584.2 173.8)">theo.countries</text></g>
+<g class="node" data-id="theo.llm.costs"><circle cx="592.7" cy="190.0" r="3.6" fill="#4c9be8"/><text x="597.8" y="182.5" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-55.9 597.8 182.5)">theo.llm.costs</text></g>
+<g class="node" data-id="theo.reader.__init__"><circle cx="605.5" cy="199.1" r="3.6" fill="#4c9be8"/><text x="610.9" y="192.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-52.8 610.9 192.0)">theo.reader.__init__</text></g>
+<g class="node" data-id="theo.reader.prefs"><circle cx="617.7" cy="209.0" r="3.6" fill="#4c9be8"/><text x="623.6" y="202.1" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-49.7 623.6 202.1)">theo.reader.prefs</text></g>
+<g class="node" data-id="theo.reader.profile"><circle cx="629.4" cy="219.5" r="3.6" fill="#4c9be8"/><text x="635.6" y="212.9" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-46.6 635.6 212.9)">theo.reader.profile</text></g>
+<g class="node" data-id="theo.routes.admin"><circle cx="640.5" cy="230.6" r="3.6" fill="#4c9be8"/><text x="647.1" y="224.4" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-43.4 647.1 224.4)">theo.routes.admin</text></g>
+<g class="node" data-id="theo.routes.auth"><circle cx="651.0" cy="242.3" r="3.6" fill="#4c9be8"/><text x="657.9" y="236.4" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-40.3 657.9 236.4)">theo.routes.auth</text></g>
+<g class="node" data-id="theo.settings"><circle cx="660.9" cy="254.5" r="3.6" fill="#4c9be8"/><text x="668.0" y="249.1" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-37.2 668.0 249.1)">theo.settings</text></g>
+<g class="node" data-id="st.conversation"><circle cx="670.0" cy="267.3" r="3.6" fill="#e8894c"/><text x="677.5" y="262.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-34.1 677.5 262.2)">st.conversation</text></g>
+<g class="node" data-id="theo.chat.__init__"><circle cx="678.5" cy="280.5" r="3.6" fill="#e8894c"/><text x="686.2" y="275.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-31.0 686.2 275.8)">theo.chat.__init__</text></g>
+<g class="node" data-id="theo.chat.commands"><circle cx="686.2" cy="294.2" r="3.6" fill="#e8894c"/><text x="694.2" y="289.9" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-27.9 694.2 289.9)">theo.chat.commands</text></g>
+<g class="node" data-id="theo.chat.conversations"><circle cx="693.2" cy="308.2" r="3.6" fill="#e8894c"/><text x="701.4" y="304.5" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-24.8 701.4 304.5)">theo.chat.conversations</text></g>
+<g class="node" data-id="theo.chat.export"><circle cx="699.4" cy="322.7" r="3.6" fill="#e8894c"/><text x="707.8" y="319.3" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-21.7 707.8 319.3)">theo.chat.export</text></g>
+<g class="node" data-id="theo.chat.forget"><circle cx="704.8" cy="337.4" r="3.6" fill="#e8894c"/><text x="713.3" y="334.5" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-18.6 713.3 334.5)">theo.chat.forget</text></g>
+<g class="node" data-id="theo.chat.links"><circle cx="709.4" cy="352.4" r="3.6" fill="#e8894c"/><text x="718.1" y="350.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-15.5 718.1 350.0)">theo.chat.links</text></g>
+<g class="node" data-id="theo.chat.options"><circle cx="713.2" cy="367.7" r="3.6" fill="#e8894c"/><text x="722.0" y="365.7" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-12.4 722.0 365.7)">theo.chat.options</text></g>
+<g class="node" data-id="theo.chat.reply"><circle cx="716.2" cy="383.1" r="3.6" fill="#e8894c"/><text x="725.1" y="381.6" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-9.3 725.1 381.6)">theo.chat.reply</text></g>
+<g class="node" data-id="theo.chat.saved"><circle cx="718.3" cy="398.6" r="3.6" fill="#e8894c"/><text x="727.2" y="397.7" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-6.2 727.2 397.7)">theo.chat.saved</text></g>
+<g class="node" data-id="theo.chat.search"><circle cx="719.6" cy="414.3" r="3.6" fill="#e8894c"/><text x="728.6" y="413.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(-3.1 728.6 413.8)">theo.chat.search</text></g>
+<g class="node" data-id="theo.chat.session"><circle cx="720.0" cy="430.0" r="3.6" fill="#e8894c"/><text x="729.0" y="430.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(0.0 729.0 430.0)">theo.chat.session</text></g>
+<g class="node" data-id="theo.chat.sessions"><circle cx="719.6" cy="445.7" r="3.6" fill="#e8894c"/><text x="728.6" y="446.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(3.1 728.6 446.2)">theo.chat.sessions</text></g>
+<g class="node" data-id="theo.chat.sources"><circle cx="718.3" cy="461.4" r="3.6" fill="#e8894c"/><text x="727.2" y="462.3" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(6.2 727.2 462.3)">theo.chat.sources</text></g>
+<g class="node" data-id="theo.chat.summarize"><circle cx="716.2" cy="476.9" r="3.6" fill="#e8894c"/><text x="725.1" y="478.4" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(9.3 725.1 478.4)">theo.chat.summarize</text></g>
+<g class="node" data-id="theo.chat.usage"><circle cx="713.2" cy="492.3" r="3.6" fill="#e8894c"/><text x="722.0" y="494.3" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(12.4 722.0 494.3)">theo.chat.usage</text></g>
+<g class="node" data-id="theo.feedback"><circle cx="709.4" cy="507.6" r="3.6" fill="#e8894c"/><text x="718.1" y="510.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(15.5 718.1 510.0)">theo.feedback</text></g>
+<g class="node" data-id="theo.pictures"><circle cx="704.8" cy="522.6" r="3.6" fill="#e8894c"/><text x="713.3" y="525.5" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(18.6 713.3 525.5)">theo.pictures</text></g>
+<g class="node" data-id="theo.public"><circle cx="699.4" cy="537.3" r="3.6" fill="#e8894c"/><text x="707.8" y="540.7" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(21.7 707.8 540.7)">theo.public</text></g>
+<g class="node" data-id="theo.routes.chat"><circle cx="693.2" cy="551.8" r="3.6" fill="#e8894c"/><text x="701.4" y="555.5" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(24.8 701.4 555.5)">theo.routes.chat</text></g>
+<g class="node" data-id="theo.routes.export"><circle cx="686.2" cy="565.8" r="3.6" fill="#e8894c"/><text x="694.2" y="570.1" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(27.9 694.2 570.1)">theo.routes.export</text></g>
+<g class="node" data-id="theo.routes.feedback"><circle cx="678.5" cy="579.5" r="3.6" fill="#e8894c"/><text x="686.2" y="584.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(31.0 686.2 584.2)">theo.routes.feedback</text></g>
+<g class="node" data-id="theo.routes.public"><circle cx="670.0" cy="592.7" r="3.6" fill="#e8894c"/><text x="677.5" y="597.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(34.1 677.5 597.8)">theo.routes.public</text></g>
+<g class="node" data-id="theo.routes.summaries"><circle cx="660.9" cy="605.5" r="3.6" fill="#5fbf77"/><text x="668.0" y="610.9" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(37.2 668.0 610.9)">theo.routes.summaries</text></g>
+<g class="node" data-id="theo.scripture.__init__"><circle cx="651.0" cy="617.7" r="3.6" fill="#5fbf77"/><text x="657.9" y="623.6" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(40.3 657.9 623.6)">theo.scripture.__init__</text></g>
+<g class="node" data-id="theo.scripture.explain"><circle cx="640.5" cy="629.4" r="3.6" fill="#5fbf77"/><text x="647.1" y="635.6" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(43.4 647.1 635.6)">theo.scripture.explain</text></g>
+<g class="node" data-id="theo.scripture.intros"><circle cx="629.4" cy="640.5" r="3.6" fill="#5fbf77"/><text x="635.6" y="647.1" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(46.6 635.6 647.1)">theo.scripture.intros</text></g>
+<g class="node" data-id="theo.scripture.lookup"><circle cx="617.7" cy="651.0" r="3.6" fill="#5fbf77"/><text x="623.6" y="657.9" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(49.7 623.6 657.9)">theo.scripture.lookup</text></g>
+<g class="node" data-id="theo.scripture.summaries"><circle cx="605.5" cy="660.9" r="3.6" fill="#5fbf77"/><text x="610.9" y="668.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(52.8 610.9 668.0)">theo.scripture.summaries</text></g>
+<g class="node" data-id="theo.routes.library"><circle cx="592.7" cy="670.0" r="3.6" fill="#c678dd"/><text x="597.8" y="677.5" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(55.9 597.8 677.5)">theo.routes.library</text></g>
+<g class="node" data-id="theo.search"><circle cx="579.5" cy="678.5" r="3.6" fill="#c678dd"/><text x="584.2" y="686.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(59.0 584.2 686.2)">theo.search</text></g>
+<g class="node" data-id="st.bible"><circle cx="565.8" cy="686.2" r="3.6" fill="#b8a45a"/><text x="570.1" y="694.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(62.1 570.1 694.2)">st.bible</text></g>
+<g class="node" data-id="st.catalog"><circle cx="551.8" cy="693.2" r="3.6" fill="#b8a45a"/><text x="555.5" y="701.4" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(65.2 555.5 701.4)">st.catalog</text></g>
+<g class="node" data-id="st.cite"><circle cx="537.3" cy="699.4" r="3.6" fill="#b8a45a"/><text x="540.7" y="707.8" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(68.3 540.7 707.8)">st.cite</text></g>
+<g class="node" data-id="st.errors"><circle cx="522.6" cy="704.8" r="3.6" fill="#b8a45a"/><text x="525.5" y="713.3" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(71.4 525.5 713.3)">st.errors</text></g>
+<g class="node" data-id="st.excerpt"><circle cx="507.6" cy="709.4" r="3.6" fill="#b8a45a"/><text x="510.0" y="718.1" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(74.5 510.0 718.1)">st.excerpt</text></g>
+<g class="node" data-id="st.index.database"><circle cx="492.3" cy="713.2" r="3.6" fill="#b8a45a"/><text x="494.3" y="722.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(77.6 494.3 722.0)">st.index.database</text></g>
+<g class="node" data-id="st.index.events"><circle cx="476.9" cy="716.2" r="3.6" fill="#b8a45a"/><text x="478.4" y="725.1" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(80.7 478.4 725.1)">st.index.events</text></g>
+<g class="node" data-id="st.index.glossary"><circle cx="461.4" cy="718.3" r="3.6" fill="#b8a45a"/><text x="462.3" y="727.2" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(83.8 462.3 727.2)">st.index.glossary</text></g>
+<g class="node" data-id="st.index.passages"><circle cx="445.7" cy="719.6" r="3.6" fill="#b8a45a"/><text x="446.2" y="728.6" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(86.9 446.2 728.6)">st.index.passages</text></g>
+<g class="node" data-id="st.index.people"><circle cx="430.0" cy="720.0" r="3.6" fill="#b8a45a"/><text x="430.0" y="729.0" font-size="7.2" text-anchor="start" dominant-baseline="middle" transform="rotate(90.0 430.0 729.0)">st.index.people</text></g>
+<g class="node" data-id="st.index.places"><circle cx="414.3" cy="719.6" r="3.6" fill="#b8a45a"/><text x="413.8" y="728.6" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(273.1 413.8 728.6)">st.index.places</text></g>
+<g class="node" data-id="st.index.query"><circle cx="398.6" cy="718.3" r="3.6" fill="#b8a45a"/><text x="397.7" y="727.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(276.2 397.7 727.2)">st.index.query</text></g>
+<g class="node" data-id="st.index.schema"><circle cx="383.1" cy="716.2" r="3.6" fill="#b8a45a"/><text x="381.6" y="725.1" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(279.3 381.6 725.1)">st.index.schema</text></g>
+<g class="node" data-id="st.index.scripture"><circle cx="367.7" cy="713.2" r="3.6" fill="#b8a45a"/><text x="365.7" y="722.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(282.4 365.7 722.0)">st.index.scripture</text></g>
+<g class="node" data-id="st.index.vectors"><circle cx="352.4" cy="709.4" r="3.6" fill="#b8a45a"/><text x="350.0" y="718.1" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(285.5 350.0 718.1)">st.index.vectors</text></g>
+<g class="node" data-id="st.index.verselist"><circle cx="337.4" cy="704.8" r="3.6" fill="#b8a45a"/><text x="334.5" y="713.3" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(288.6 334.5 713.3)">st.index.verselist</text></g>
+<g class="node" data-id="st.licence"><circle cx="322.7" cy="699.4" r="3.6" fill="#b8a45a"/><text x="319.3" y="707.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(291.7 319.3 707.8)">st.licence</text></g>
+<g class="node" data-id="st.model"><circle cx="308.2" cy="693.2" r="3.6" fill="#b8a45a"/><text x="304.5" y="701.4" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(294.8 304.5 701.4)">st.model</text></g>
+<g class="node" data-id="st.paths"><circle cx="294.2" cy="686.2" r="3.6" fill="#b8a45a"/><text x="289.9" y="694.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(297.9 289.9 694.2)">st.paths</text></g>
+<g class="node" data-id="st.render"><circle cx="280.5" cy="678.5" r="3.6" fill="#b8a45a"/><text x="275.8" y="686.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(301.0 275.8 686.2)">st.render</text></g>
+<g class="node" data-id="st.settings"><circle cx="267.3" cy="670.0" r="3.6" fill="#b8a45a"/><text x="262.2" y="677.5" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(304.1 262.2 677.5)">st.settings</text></g>
+<g class="node" data-id="st.text"><circle cx="254.5" cy="660.9" r="3.6" fill="#b8a45a"/><text x="249.1" y="668.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(307.2 249.1 668.0)">st.text</text></g>
+<g class="node" data-id="theo.api"><circle cx="242.3" cy="651.0" r="3.6" fill="#8f9aa6"/><text x="236.4" y="657.9" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(310.3 236.4 657.9)">theo.api</text></g>
+<g class="node" data-id="theo.config"><circle cx="230.6" cy="640.5" r="3.6" fill="#8f9aa6"/><text x="224.4" y="647.1" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(313.4 224.4 647.1)">theo.config</text></g>
+<g class="node" data-id="theo.log"><circle cx="219.5" cy="629.4" r="3.6" fill="#8f9aa6"/><text x="212.9" y="635.6" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(316.6 212.9 635.6)">theo.log</text></g>
+<g class="node" data-id="theo.lookups"><circle cx="209.0" cy="617.7" r="3.6" fill="#8f9aa6"/><text x="202.1" y="623.6" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(319.7 202.1 623.6)">theo.lookups</text></g>
+<g class="node" data-id="theo.paths"><circle cx="199.1" cy="605.5" r="3.6" fill="#8f9aa6"/><text x="192.0" y="610.9" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(322.8 192.0 610.9)">theo.paths</text></g>
+<g class="node" data-id="theo.state"><circle cx="190.0" cy="592.7" r="3.6" fill="#8f9aa6"/><text x="182.5" y="597.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(325.9 182.5 597.8)">theo.state</text></g>
+<g class="node" data-id="theo.store.__init__"><circle cx="181.5" cy="579.5" r="3.6" fill="#8f9aa6"/><text x="173.8" y="584.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(329.0 173.8 584.2)">theo.store.__init__</text></g>
+<g class="node" data-id="theo.store.database"><circle cx="173.8" cy="565.8" r="3.6" fill="#8f9aa6"/><text x="165.8" y="570.1" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(332.1 165.8 570.1)">theo.store.database</text></g>
+<g class="node" data-id="theo.store.databases"><circle cx="166.8" cy="551.8" r="3.6" fill="#8f9aa6"/><text x="158.6" y="555.5" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(335.2 158.6 555.5)">theo.store.databases</text></g>
+<g class="node" data-id="st.jev"><circle cx="160.6" cy="537.3" r="3.6" fill="#e06c75"/><text x="152.2" y="540.7" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(338.3 152.2 540.7)">st.jev</text></g>
+<g class="node" data-id="st.rerank"><circle cx="155.2" cy="522.6" r="3.6" fill="#e06c75"/><text x="146.7" y="525.5" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(341.4 146.7 525.5)">st.rerank</text></g>
+<g class="node" data-id="st.topic_cache"><circle cx="150.6" cy="507.6" r="3.6" fill="#e06c75"/><text x="141.9" y="510.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(344.5 141.9 510.0)">st.topic_cache</text></g>
+<g class="node" data-id="st.topics"><circle cx="146.8" cy="492.3" r="3.6" fill="#e06c75"/><text x="138.0" y="494.3" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(347.6 138.0 494.3)">st.topics</text></g>
+<g class="node" data-id="theo.llm.llmcache"><circle cx="143.8" cy="476.9" r="3.6" fill="#e06c75"/><text x="134.9" y="478.4" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(350.7 134.9 478.4)">theo.llm.llmcache</text></g>
+<g class="node" data-id="theo.llm.llmproxy"><circle cx="141.7" cy="461.4" r="3.6" fill="#e06c75"/><text x="132.8" y="462.3" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(353.8 132.8 462.3)">theo.llm.llmproxy</text></g>
+<g class="node" data-id="st.books"><circle cx="140.4" cy="445.7" r="3.6" fill="#5d6670"/><text x="131.4" y="446.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(356.9 131.4 446.2)">st.books</text></g>
+<g class="node" data-id="st.ccel_titles"><circle cx="140.0" cy="430.0" r="3.6" fill="#5d6670"/><text x="131.0" y="430.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(360.0 131.0 430.0)">st.ccel_titles</text></g>
+<g class="node" data-id="st.cli.__init__"><circle cx="140.4" cy="414.3" r="3.6" fill="#5d6670"/><text x="131.4" y="413.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(363.1 131.4 413.8)">st.cli.__init__</text></g>
+<g class="node" data-id="st.cli.app"><circle cx="141.7" cy="398.6" r="3.6" fill="#5d6670"/><text x="132.8" y="397.7" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(366.2 132.8 397.7)">st.cli.app</text></g>
+<g class="node" data-id="st.cli.build"><circle cx="143.8" cy="383.1" r="3.6" fill="#5d6670"/><text x="134.9" y="381.6" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(369.3 134.9 381.6)">st.cli.build</text></g>
+<g class="node" data-id="st.cli.gazetteer"><circle cx="146.8" cy="367.7" r="3.6" fill="#5d6670"/><text x="138.0" y="365.7" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(372.4 138.0 365.7)">st.cli.gazetteer</text></g>
+<g class="node" data-id="st.cli.library"><circle cx="150.6" cy="352.4" r="3.6" fill="#5d6670"/><text x="141.9" y="350.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(375.5 141.9 350.0)">st.cli.library</text></g>
+<g class="node" data-id="st.cli.scripture"><circle cx="155.2" cy="337.4" r="3.6" fill="#5d6670"/><text x="146.7" y="334.5" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(378.6 146.7 334.5)">st.cli.scripture</text></g>
+<g class="node" data-id="st.cli.service"><circle cx="160.6" cy="322.7" r="3.6" fill="#5d6670"/><text x="152.2" y="319.3" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(381.7 152.2 319.3)">st.cli.service</text></g>
+<g class="node" data-id="st.client"><circle cx="166.8" cy="308.2" r="3.6" fill="#5d6670"/><text x="158.6" y="304.5" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(384.8 158.6 304.5)">st.client</text></g>
+<g class="node" data-id="st.fetch"><circle cx="173.8" cy="294.2" r="3.6" fill="#5d6670"/><text x="165.8" y="289.9" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(387.9 165.8 289.9)">st.fetch</text></g>
+<g class="node" data-id="st.index.build"><circle cx="181.5" cy="280.5" r="3.6" fill="#5d6670"/><text x="173.8" y="275.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(391.0 173.8 275.8)">st.index.build</text></g>
+<g class="node" data-id="st.ingest.books.bavinck"><circle cx="190.0" cy="267.3" r="3.6" fill="#5d6670"/><text x="182.5" y="262.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(394.1 182.5 262.2)">st.ingest.books.bavinck</text></g>
+<g class="node" data-id="st.ingest.books.berkhof"><circle cx="199.1" cy="254.5" r="3.6" fill="#5d6670"/><text x="192.0" y="249.1" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(397.2 192.0 249.1)">st.ingest.books.berkhof</text></g>
+<g class="node" data-id="st.ingest.books.common"><circle cx="209.0" cy="242.3" r="3.6" fill="#5d6670"/><text x="202.1" y="236.4" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(400.3 202.1 236.4)">st.ingest.books.common</text></g>
+<g class="node" data-id="st.ingest.books.grudem"><circle cx="219.5" cy="230.6" r="3.6" fill="#5d6670"/><text x="212.9" y="224.4" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(403.4 212.9 224.4)">st.ingest.books.grudem</text></g>
+<g class="node" data-id="st.ingest.books.hodge"><circle cx="230.6" cy="219.5" r="3.6" fill="#5d6670"/><text x="224.4" y="212.9" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(406.6 224.4 212.9)">st.ingest.books.hodge</text></g>
+<g class="node" data-id="st.ingest.books.strong"><circle cx="242.3" cy="209.0" r="3.6" fill="#5d6670"/><text x="236.4" y="202.1" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(409.7 236.4 202.1)">st.ingest.books.strong</text></g>
+<g class="node" data-id="st.ingest.confessional.common"><circle cx="254.5" cy="199.1" r="3.6" fill="#5d6670"/><text x="249.1" y="192.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(412.8 249.1 192.0)">st.ingest.confessional.common</text></g>
+<g class="node" data-id="st.ingest.confessional.compendium"><circle cx="267.3" cy="190.0" r="3.6" fill="#5d6670"/><text x="262.2" y="182.5" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(415.9 262.2 182.5)">st.ingest.confessional.compendium</text></g>
+<g class="node" data-id="st.ingest.confessional.creeds_json"><circle cx="280.5" cy="181.5" r="3.6" fill="#5d6670"/><text x="275.8" y="173.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(419.0 275.8 173.8)">st.ingest.confessional.creeds_json</text></g>
+<g class="node" data-id="st.ingest.confessional.westminster"><circle cx="294.2" cy="173.8" r="3.6" fill="#5d6670"/><text x="289.9" y="165.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(422.1 289.9 165.8)">st.ingest.confessional.westminster</text></g>
+<g class="node" data-id="st.ingest.pdf"><circle cx="308.2" cy="166.8" r="3.6" fill="#5d6670"/><text x="304.5" y="158.6" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(425.2 304.5 158.6)">st.ingest.pdf</text></g>
+<g class="node" data-id="st.ingest.run"><circle cx="322.7" cy="160.6" r="3.6" fill="#5d6670"/><text x="319.3" y="152.2" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(428.3 319.3 152.2)">st.ingest.run</text></g>
+<g class="node" data-id="st.ingest.spurgeon"><circle cx="337.4" cy="155.2" r="3.6" fill="#5d6670"/><text x="334.5" y="146.7" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(431.4 334.5 146.7)">st.ingest.spurgeon</text></g>
+<g class="node" data-id="st.ingest.thml"><circle cx="352.4" cy="150.6" r="3.6" fill="#5d6670"/><text x="350.0" y="141.9" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(434.5 350.0 141.9)">st.ingest.thml</text></g>
+<g class="node" data-id="st.ingest.web_essay"><circle cx="367.7" cy="146.8" r="3.6" fill="#5d6670"/><text x="365.7" y="138.0" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(437.6 365.7 138.0)">st.ingest.web_essay</text></g>
+<g class="node" data-id="st.server"><circle cx="383.1" cy="143.8" r="3.6" fill="#5d6670"/><text x="381.6" y="134.9" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(440.7 381.6 134.9)">st.server</text></g>
+<g class="node" data-id="theo.bookqueue"><circle cx="398.6" cy="141.7" r="3.6" fill="#5d6670"/><text x="397.7" y="132.8" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(443.8 397.7 132.8)">theo.bookqueue</text></g>
+<g class="node" data-id="theo.cli"><circle cx="414.3" cy="140.4" r="3.6" fill="#5d6670"/><text x="413.8" y="131.4" font-size="7.2" text-anchor="end" dominant-baseline="middle" transform="rotate(446.9 413.8 131.4)">theo.cli</text></g>
+</g></svg></div>
+<div class="side"><h2>The new design: every part and every wire between parts</h2>
+<p class="big"><span><b>25</b>parts</span><span><b>4,688</b>lines</span><span><b>34</b>connections</span><span><b>2</b>loops</span></p>
+<p class="key"><span><i style="background:#4c9be8"></i>readers</span> <span><i style="background:#e8894c"></i>conversations</span> <span><i style="background:#5fbf77"></i>bible_reader</span> <span><i style="background:#c678dd"></i>browsing</span></p><svg viewBox="0 0 860 860" role="img">
+<g class="edges">
+<path d="M145.1,484.3 Q305.6,389.6 231.5,218.6" stroke="#5fbf77" data-a="bible_reader/book_introductions" data-b="bible_reader/writing"/>
+<path d="M140.6,411.8 Q289.4,363.8 231.5,218.6" stroke="#5fbf77" data-a="bible_reader/chapter_summaries" data-b="bible_reader/writing"/>
+<path d="M154.2,340.4 Q278.0,333.6 231.5,218.6" stroke="#5fbf77" data-a="bible_reader/passage_finder" data-b="bible_reader/writing"/>
+<path d="M185.1,274.6 Q273.2,300.3 231.5,218.6" stroke="#5fbf77" data-a="bible_reader/verse_explanations" data-b="bible_reader/writing"/>
+<path d="M231.5,218.6 Q305.6,389.6 145.1,484.3" stroke="#5fbf77" data-a="bible_reader/writing" data-b="bible_reader/book_introductions"/>
+<path d="M231.5,218.6 Q289.4,363.8 140.6,411.8" stroke="#5fbf77" data-a="bible_reader/writing" data-b="bible_reader/chapter_summaries"/>
+<path d="M231.5,218.6 Q278.0,333.6 154.2,340.4" stroke="#5fbf77" data-a="bible_reader/writing" data-b="bible_reader/passage_finder"/>
+<path d="M231.5,218.6 Q273.2,300.3 185.1,274.6" stroke="#5fbf77" data-a="bible_reader/writing" data-b="bible_reader/verse_explanations"/>
+<path d="M231.5,218.6 Q372.8,285.5 430.0,140.0" stroke="#5fbf77" data-a="bible_reader/writing" data-b="readers/costs"/>
+<path d="M692.4,553.5 Q568.7,544.7 600.5,664.6" stroke="#e8894c" data-a="conversations/answering/chats" data-b="conversations/answering/directing"/>
+<path d="M692.4,553.5 Q536.4,543.3 536.8,699.6" stroke="#e8894c" data-a="conversations/answering/chats" data-b="conversations/answering/questions"/>
+<path d="M692.4,553.5 Q446.5,494.3 259.5,664.6" stroke="#e8894c" data-a="conversations/answering/chats" data-b="conversations/saved/record"/>
+<path d="M600.5,664.6 Q568.7,544.7 692.4,553.5" stroke="#e8894c" data-a="conversations/answering/directing" data-b="conversations/answering/chats"/>
+<path d="M600.5,664.6 Q569.3,578.3 653.4,614.9" stroke="#e8894c" data-a="conversations/answering/directing" data-b="conversations/answering/delivery"/>
+<path d="M600.5,664.6 Q430.0,537.4 259.5,664.6" stroke="#e8894c" data-a="conversations/answering/directing" data-b="conversations/saved/record"/>
+<path d="M536.8,699.6 Q536.4,543.3 692.4,553.5" stroke="#e8894c" data-a="conversations/answering/questions" data-b="conversations/answering/chats"/>
+<path d="M536.8,699.6 Q530.8,513.4 714.9,484.3" stroke="#e8894c" data-a="conversations/answering/questions" data-b="readers/usage"/>
+<path d="M393.7,717.7 Q363.7,597.3 259.5,664.6" stroke="#e8894c" data-a="conversations/public_links" data-b="conversations/saved/record"/>
+<path d="M323.2,699.6 Q332.0,608.3 259.5,664.6" stroke="#e8894c" data-a="conversations/saved/export" data-b="conversations/saved/record"/>
+<path d="M259.5,664.6 Q446.5,494.3 692.4,553.5" stroke="#e8894c" data-a="conversations/saved/record" data-b="conversations/answering/chats"/>
+<path d="M259.5,664.6 Q363.7,597.3 393.7,717.7" stroke="#e8894c" data-a="conversations/saved/record" data-b="conversations/public_links"/>
+<path d="M259.5,664.6 Q332.0,608.3 323.2,699.6" stroke="#e8894c" data-a="conversations/saved/record" data-b="conversations/saved/export"/>
+<path d="M259.5,664.6 Q290.7,578.3 206.6,614.9" stroke="#e8894c" data-a="conversations/saved/record" data-b="conversations/saved/search"/>
+<path d="M206.6,614.9 Q290.7,578.3 259.5,664.6" stroke="#e8894c" data-a="conversations/saved/search" data-b="conversations/saved/record"/>
+<path d="M167.6,553.5 Q291.3,544.7 259.5,664.6" stroke="#e8894c" data-a="conversations/short_versions" data-b="conversations/saved/record"/>
+<path d="M167.6,553.5 Q388.1,403.4 430.0,140.0" stroke="#e8894c" data-a="conversations/short_versions" data-b="readers/costs"/>
+<path d="M569.7,175.9 Q549.6,265.4 628.5,218.6" stroke="#4c9be8" data-a="readers/membership/accounts" data-b="readers/membership/joining"/>
+<path d="M569.7,175.9 Q553.2,298.8 674.9,274.6" stroke="#4c9be8" data-a="readers/membership/accounts" data-b="readers/membership/preferences"/>
+<path d="M569.7,175.9 Q549.7,331.0 705.8,340.4" stroke="#4c9be8" data-a="readers/membership/accounts" data-b="readers/membership/sessions"/>
+<path d="M569.7,175.9 Q527.1,384.3 714.9,484.3" stroke="#4c9be8" data-a="readers/membership/accounts" data-b="readers/usage"/>
+<path d="M628.5,218.6 Q549.6,265.4 569.7,175.9" stroke="#4c9be8" data-a="readers/membership/joining" data-b="readers/membership/accounts"/>
+<path d="M705.8,340.4 Q549.7,331.0 569.7,175.9" stroke="#4c9be8" data-a="readers/membership/sessions" data-b="readers/membership/accounts"/>
+<path d="M714.9,484.3 Q530.8,513.4 536.8,699.6" stroke="#4c9be8" data-a="readers/usage" data-b="conversations/answering/questions"/>
+<path d="M714.9,484.3 Q481.1,387.7 430.0,140.0" stroke="#4c9be8" data-a="readers/usage" data-b="readers/costs"/>
+</g><g class="nodes">
+<g class="node" data-id="readers/costs"><circle cx="430.0" cy="140.0" r="3.6" fill="#4c9be8"/><text x="430.0" y="131.0" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-90.0 430.0 131.0)">costs</text></g>
+<g class="node" data-id="readers/log"><circle cx="502.1" cy="149.1" r="3.6" fill="#4c9be8"/><text x="504.4" y="140.4" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-75.6 504.4 140.4)">log</text></g>
+<g class="node" data-id="readers/membership/accounts"><circle cx="569.7" cy="175.9" r="3.6" fill="#4c9be8"/><text x="574.0" y="168.0" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-61.2 574.0 168.0)">membership/accounts</text></g>
+<g class="node" data-id="readers/membership/joining"><circle cx="628.5" cy="218.6" r="3.6" fill="#4c9be8"/><text x="634.7" y="212.0" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-46.8 634.7 212.0)">membership/joining</text></g>
+<g class="node" data-id="readers/membership/preferences"><circle cx="674.9" cy="274.6" r="3.6" fill="#4c9be8"/><text x="682.5" y="269.8" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-32.4 682.5 269.8)">membership/preferences</text></g>
+<g class="node" data-id="readers/membership/sessions"><circle cx="705.8" cy="340.4" r="3.6" fill="#4c9be8"/><text x="714.4" y="337.6" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-18.0 714.4 337.6)">membership/sessions</text></g>
+<g class="node" data-id="readers/site"><circle cx="719.4" cy="411.8" r="3.6" fill="#4c9be8"/><text x="728.4" y="411.2" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(-3.6 728.4 411.2)">site</text></g>
+<g class="node" data-id="readers/usage"><circle cx="714.9" cy="484.3" r="3.6" fill="#4c9be8"/><text x="723.7" y="486.0" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(10.8 723.7 486.0)">usage</text></g>
+<g class="node" data-id="conversations/answering/chats"><circle cx="692.4" cy="553.5" r="3.6" fill="#e8894c"/><text x="700.5" y="557.3" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(25.2 700.5 557.3)">answering/chats</text></g>
+<g class="node" data-id="conversations/answering/delivery"><circle cx="653.4" cy="614.9" r="3.6" fill="#e8894c"/><text x="660.4" y="620.6" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(39.6 660.4 620.6)">answering/delivery</text></g>
+<g class="node" data-id="conversations/answering/directing"><circle cx="600.5" cy="664.6" r="3.6" fill="#e8894c"/><text x="605.7" y="671.9" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(54.0 605.7 671.9)">answering/directing</text></g>
+<g class="node" data-id="conversations/answering/questions"><circle cx="536.8" cy="699.6" r="3.6" fill="#e8894c"/><text x="540.1" y="708.0" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(68.4 540.1 708.0)">answering/questions</text></g>
+<g class="node" data-id="conversations/feedback"><circle cx="466.3" cy="717.7" r="3.6" fill="#e8894c"/><text x="467.5" y="726.6" font-size="11" text-anchor="start" dominant-baseline="middle" transform="rotate(82.8 467.5 726.6)">feedback</text></g>
+<g class="node" data-id="conversations/public_links"><circle cx="393.7" cy="717.7" r="3.6" fill="#e8894c"/><text x="392.5" y="726.6" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(277.2 392.5 726.6)">public_links</text></g>
+<g class="node" data-id="conversations/saved/export"><circle cx="323.2" cy="699.6" r="3.6" fill="#e8894c"/><text x="319.9" y="708.0" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(291.6 319.9 708.0)">saved/export</text></g>
+<g class="node" data-id="conversations/saved/record"><circle cx="259.5" cy="664.6" r="3.6" fill="#e8894c"/><text x="254.3" y="671.9" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(306.0 254.3 671.9)">saved/record</text></g>
+<g class="node" data-id="conversations/saved/search"><circle cx="206.6" cy="614.9" r="3.6" fill="#e8894c"/><text x="199.6" y="620.6" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(320.4 199.6 620.6)">saved/search</text></g>
+<g class="node" data-id="conversations/short_versions"><circle cx="167.6" cy="553.5" r="3.6" fill="#e8894c"/><text x="159.5" y="557.3" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(334.8 159.5 557.3)">short_versions</text></g>
+<g class="node" data-id="bible_reader/book_introductions"><circle cx="145.1" cy="484.3" r="3.6" fill="#5fbf77"/><text x="136.3" y="486.0" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(349.2 136.3 486.0)">book_introductions</text></g>
+<g class="node" data-id="bible_reader/chapter_summaries"><circle cx="140.6" cy="411.8" r="3.6" fill="#5fbf77"/><text x="131.6" y="411.2" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(363.6 131.6 411.2)">chapter_summaries</text></g>
+<g class="node" data-id="bible_reader/passage_finder"><circle cx="154.2" cy="340.4" r="3.6" fill="#5fbf77"/><text x="145.6" y="337.6" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(378.0 145.6 337.6)">passage_finder</text></g>
+<g class="node" data-id="bible_reader/verse_explanations"><circle cx="185.1" cy="274.6" r="3.6" fill="#5fbf77"/><text x="177.5" y="269.8" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(392.4 177.5 269.8)">verse_explanations</text></g>
+<g class="node" data-id="bible_reader/writing"><circle cx="231.5" cy="218.6" r="3.6" fill="#5fbf77"/><text x="225.3" y="212.0" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(406.8 225.3 212.0)">writing</text></g>
+<g class="node" data-id="browsing/reading"><circle cx="290.3" cy="175.9" r="3.6" fill="#c678dd"/><text x="286.0" y="168.0" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(421.2 286.0 168.0)">reading</text></g>
+<g class="node" data-id="browsing/search"><circle cx="357.9" cy="149.1" r="3.6" fill="#c678dd"/><text x="355.6" y="140.4" font-size="11" text-anchor="end" dominant-baseline="middle" transform="rotate(435.6 355.6 140.4)">search</text></g>
+</g></svg></div>
+</div>
+<p class="muted">A loop is counted ignoring direction: connected pairs, minus pieces, plus separate clusters. A tree scores 0.</p>
+<p class="muted">What the two sides leave out, so that they are measured alike. Left: the outside libraries each file uses (the database, the web server, the AI). Right: the wires to and from the outside, and each part's reading of the library; the adapters outside the frame are not drawn. The right-hand side is also never read this way: a person looks at one box at a time, in the diagram page.</p>
+<script>
+for (const svg of document.querySelectorAll('svg')) {
+  const paths = [...svg.querySelectorAll('.edges path')], nodes = [...svg.querySelectorAll('.node')];
+  for (const node of nodes) {
+    node.addEventListener('mouseenter', () => {
+      const id = node.dataset.id, near = new Set([id]);
+      for (const p of paths) { const on = p.dataset.a === id || p.dataset.b === id; p.classList.toggle('on', on); if (on) { near.add(p.dataset.a); near.add(p.dataset.b); } }
+      for (const n of nodes) n.classList.toggle('on', near.has(n.dataset.id));
+      svg.classList.add('lit');
+    });
+    node.addEventListener('mouseleave', () => svg.classList.remove('lit'));
+  }
+}
+</script>

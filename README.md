@@ -12,6 +12,7 @@ This is an experiment in progress.
 - `examples/`: two small systems.
 - `systems/theo/`: a whole application, designed and written in Rust. Start with its diagram.
 - `systems/readers/`: an earlier slice, now also inside `systems/theo/`.
+- `figures/`: pictures setting the original application beside the rewrite. Start with `figures/README.md`.
 - `repos/theo/`: a snapshot of the application being rewritten. It has its own licence.
 
 ## What you need
