@@ -20,6 +20,14 @@ This is an experiment in progress.
 - **Python 3.11 or later.** The tool reads its files with `tomllib`, which arrived in 3.11. Developed with 3.15. It uses only the standard library.
 - Nothing else. The Rust code depends on no outside libraries, so there is nothing to download and every build can run with `--offline`.
 
+If the machine has no Rust, install it for your own user with the official installer (no `sudo`; it also needs a C compiler such as `gcc` for linking):
+
+```
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o rustup-init.sh
+sh rustup-init.sh -y --profile minimal
+. "$HOME/.cargo/env"                       # puts cargo and rustc on the path in this shell
+```
+
 To check that everything works after cloning (the first build takes a few minutes):
 
 ```
