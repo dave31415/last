@@ -331,8 +331,13 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
                 "daily": [], "quota": quota,
             })))
         }
-        // How long answers usually take: not kept by the new Theo yet; the pages do without.
-        ["typical-times"] if get => Ok(ok(json!({}))),
+        // How long answers usually take. Theo keeps no record of that yet, so these are the
+        // original's starting values. The chat page reads both entries while an answer is
+        // being written, and breaks without them.
+        ["typical-times"] if get => Ok(ok(json!({
+            "answer": { "usual": 75, "long": 180, "answers": 0 },
+            "deeper": { "usual": 150, "long": 300, "answers": 0 },
+        }))),
         // The links a reader has made to their answers. Making one, and the page it leads to,
         // are not in the door yet.
         ["public", "mine"] if get => match other(theo, |id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: Some(reader), op: LinkOp::Mine }))? {

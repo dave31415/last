@@ -152,6 +152,9 @@ fn the_originals_addresses_carry_a_reader_from_setting_up_to_a_saved_answer_and_
     assert_eq!(host.post("/api/summarize", json!({ "text": "Grace is unmerited favour, freely given.", "audience": "" })).1["text"], "Favour.");
     assert!(!host.get("/api/shelves").1.as_array().unwrap().is_empty());
     assert!(!host.get("/api/library").1["shelves"].as_array().unwrap().is_empty());
+    // The chat page reads both of these while an answer is written, and goes blank without them.
+    let usual = host.get("/api/typical-times").1;
+    assert!(usual["answer"]["long"].as_f64().unwrap() > 0.0 && usual["deeper"]["usual"].as_f64().unwrap() > 0.0);
     let (_, chapter) = host.get("/api/bible?ref=John+3:16");
     assert_eq!((&chapter["book"], &chapter["highlight"], &chapter["next"]), (&json!("John"), &json!([16]), &json!("John 4")));
     assert_eq!(host.get("/api/search?q=John+3:16").1, json!({ "kind": "reference", "query": "John 3:16", "ref": "John 3:16" }));
