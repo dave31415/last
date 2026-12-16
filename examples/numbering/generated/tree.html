@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbering demo · whole tree</title>
+<style>
+:root { --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2933; --muted:#66727f; --line:#d5dbe1; --faint:#e8ecf0;
+  --blue:#2f6fb3; --bluefill:#e6f0fb; --out:#c2571a; --hi:#111827; --state:#c2571a; --ref:#2c7a62; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181d; --panel:#1b2128; --ink:#e6eaee; --muted:#98a4b0; --line:#343d47; --faint:#252c35;
+  --blue:#6aa9e8; --bluefill:#1d2f44; --out:#e39a63; --hi:#ffffff; --state:#e39a63; --ref:#63c2a3; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 17px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+header h1 { font-size: 20px; margin: 0; }
+header a { color: var(--blue); cursor: pointer; text-decoration: none; font-size: 16px; } header a:hover { text-decoration: underline; }
+header .muted { color: var(--muted); font-size: 16px; }
+main { flex: 1; display: flex; min-height: 0; }
+#canvas { flex: 1; min-width: 0; overflow: auto; padding: 10px 6px; }
+aside { width: 420px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 16px; }
+aside h2 { font-size: 19px; margin: 0 0 6px; }
+aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
+aside dl { margin: 0; } aside dt { font-weight: 600; margin-top: 7px; } aside dd { margin: 0; }
+aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
+.muted { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.legend b.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--state); margin-right: 5px; }
+.legend b.dia { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); background: var(--ref); margin: 0 7px 0 2px; }
+.legend b.bar { display: inline-block; width: 22px; height: 4px; background: var(--state); vertical-align: middle; margin-right: 5px; }
+svg text { fill: var(--ink); font-size: 17px; }
+svg .sub { fill: var(--muted); font-size: 14px; font-weight: 400; }
+svg text.group { font-weight: 600; }
+svg text.outside { fill: var(--out); font-size: 14px; }
+.branch { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.band { fill: var(--faint); }
+.dotnode { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.dotnode.group { fill: var(--blue); stroke: var(--blue); }
+.arc { fill: none; stroke-width: 1.6; opacity: .75; }
+.arc.inside { stroke: var(--blue); }
+.arc.across { stroke: var(--out); stroke-dasharray: 6 4; }
+.arc-hit { fill: none; stroke: transparent; stroke-width: 9; cursor: pointer; }
+.state { fill: var(--state); } .reads { fill: var(--ref); } .storebar { fill: var(--state); }
+.row { cursor: pointer; }
+svg.focus .arc { opacity: .08; } svg.focus .arc.on { opacity: 1; stroke-width: 2.4; }
+svg.focus .row { opacity: .3; } svg.focus .row.on { opacity: 1; }
+svg.focus .branch { opacity: .35; } svg.focus .branch.on { opacity: 1; stroke: var(--ink); }
+svg.focus .dotnode { opacity: .35; } svg.focus .dotnode.on { opacity: 1; }
+svg.focus text.group { opacity: .35; } svg.focus text.group.on { opacity: 1; }
+#tip { position: fixed; z-index: 10; max-width: 480px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
+  box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 16px; pointer-events: none; display: none; }
+#tip p { margin: 5px 0 0; } #tip b.t { font-size: 17px; }
+@media (max-width: 760px) { main { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><h1>Numbering demo · the whole tree</h1><span class="muted" id="count"></span><a href="view.html">Open the step-by-step viewer</a></header>
+<main><div id="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div><aside id="panel"></aside></main>
+<div id="tip"></div>
+<script>const DATA = {"title": "Numbering demo", "source": "wires", "nodes": [{"id": "#make_invoice", "name": "make_invoice", "parent": "", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make an invoice with this name", "lines": 0, "many": false, "bundle": "#making", "senders": ["outside"], "receivers": ["invoices"], "replyTo": []}, {"id": "#make_order", "name": "make_order", "parent": "", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make an order with this name", "lines": 0, "many": false, "bundle": "#making", "senders": ["outside"], "receivers": ["orders"], "replyTo": []}, {"id": "#documents", "name": "documents", "parent": "", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "Each finished document", "lines": 0, "many": false, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["outside"], "replyTo": []}, {"id": "#clock", "name": "clock", "parent": "", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock, which is outside, to say what time it is", "lines": 0, "many": true, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["outside"], "replyTo": ["invoices", "orders"]}, {"id": "#making", "name": "making", "parent": "", "children": [], "kind": "port", "isBundle": true, "members": ["#make_invoice", "#make_order"], "dir": "in", "purpose": "The two kinds of document that can be requested", "lines": 0}, {"id": "", "name": "Numbering demo", "parent": null, "children": ["invoices", "orders", "counter", "#make_invoice", "#make_order", "#documents", "#clock", "#making"], "kind": "group", "purpose": "Makes numbered, dated invoices and orders. One counter gives out the numbers, so no two documents share one.", "role": "", "reads": [], "store": "store", "ports": [{"name": "make_invoice", "dir": "in", "type": "Label", "about": "Make an invoice with this name"}, {"name": "make_order", "dir": "in", "type": "Label", "about": "Make an order with this name"}, {"name": "documents", "dir": "out", "type": "Document", "about": "Each finished document"}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock, which is outside, to say what time it is", "many": true}], "promises": []}, {"id": "invoices.#make", "name": "make", "parent": "invoices", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make a document with this name", "lines": 0, "many": false, "bundle": null, "senders": ["outside"], "receivers": ["invoices"], "replyTo": []}, {"id": "invoices.#numbers", "name": "numbers", "parent": "invoices", "children": [], "kind": "port", "dir": "requires", "type": "NumberRequest", "reply": "Number", "purpose": "Requires the counter to give the next number", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["counter"], "replyTo": ["invoices"]}, {"id": "invoices.#clock", "name": "clock", "parent": "invoices", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock to say what time it is", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["outside"], "replyTo": ["invoices"]}, {"id": "invoices.#made", "name": "made", "parent": "invoices", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "The finished document", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["outside"], "replyTo": []}, {"id": "invoices", "name": "invoices", "parent": "", "children": ["invoices.#make", "invoices.#numbers", "invoices.#clock", "invoices.#made"], "kind": "leaf", "purpose": "Makes one invoice at a time: gets a number, gets the time, and sends out the finished document.", "role": "One of the two document makers. It shares the counter and the clock with the other and never talks to it.", "reads": ["letterhead"], "store": "store", "ports": [{"name": "make", "dir": "in", "type": "Label", "about": "Make a document with this name"}, {"name": "numbers", "dir": "requires", "request": "NumberRequest", "reply": "Number", "about": "Requires the counter to give the next number", "many": false}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock to say what time it is", "many": false}, {"name": "made", "dir": "out", "type": "Document", "about": "The finished document"}], "promises": ["A document is sent out only once it has both a number and a time."], "lines": 35, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}, {"id": "orders.#make", "name": "make", "parent": "orders", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make a document with this name", "lines": 0, "many": false, "bundle": null, "senders": ["outside"], "receivers": ["orders"], "replyTo": []}, {"id": "orders.#numbers", "name": "numbers", "parent": "orders", "children": [], "kind": "port", "dir": "requires", "type": "NumberRequest", "reply": "Number", "purpose": "Requires the counter to give the next number", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["counter"], "replyTo": ["orders"]}, {"id": "orders.#clock", "name": "clock", "parent": "orders", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock to say what time it is", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["outside"], "replyTo": ["orders"]}, {"id": "orders.#made", "name": "made", "parent": "orders", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "The finished document", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["outside"], "replyTo": []}, {"id": "orders", "name": "orders", "parent": "", "children": ["orders.#make", "orders.#numbers", "orders.#clock", "orders.#made"], "kind": "leaf", "purpose": "Makes one order at a time: gets a number, gets the time, and sends out the finished document.", "role": "One of the two document makers. It shares the counter and the clock with the other and never talks to it.", "reads": ["letterhead"], "store": "store", "ports": [{"name": "make", "dir": "in", "type": "Label", "about": "Make a document with this name"}, {"name": "numbers", "dir": "requires", "request": "NumberRequest", "reply": "Number", "about": "Requires the counter to give the next number", "many": false}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock to say what time it is", "many": false}, {"name": "made", "dir": "out", "type": "Document", "about": "The finished document"}], "promises": ["A document is sent out only once it has both a number and a time."], "lines": 35, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}, {"id": "counter.#next", "name": "next", "parent": "counter", "children": [], "kind": "port", "dir": "provides", "type": "NumberRequest", "reply": "Number", "purpose": "Gives the next unused number to whoever asks", "lines": 0, "many": true, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["counter"], "replyTo": ["invoices", "orders"]}, {"id": "counter", "name": "counter", "parent": "", "children": ["counter.#next"], "kind": "leaf", "purpose": "Gives out document numbers: 1, 2, 3 and so on, never the same one twice.", "role": "The one thing the two document makers share. Each asks it for a number and gets its own reply.", "reads": [], "store": "store", "ports": [{"name": "next", "dir": "provides", "request": "NumberRequest", "reply": "Number", "about": "Gives the next unused number to whoever asks", "many": true}], "promises": ["No number is given out twice.", "Each reply goes back to the one who asked."], "lines": 27, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}], "edges": [{"from": "#make_invoice", "to": "invoices", "fromPort": "make_invoice", "toPort": "make", "twoWay": false, "label": "make_invoice -> make (Label)", "why": "Invoices makes invoices."}, {"from": "#make_order", "to": "orders", "fromPort": "make_order", "toPort": "make", "twoWay": false, "label": "make_order -> make (Label)", "why": "Orders makes orders."}, {"from": "invoices", "to": "counter", "fromPort": "numbers", "toPort": "next", "twoWay": true, "label": "numbers requires next: request NumberRequest, reply Number", "why": "Every invoice needs a number nobody else has."}, {"from": "orders", "to": "counter", "fromPort": "numbers", "toPort": "next", "twoWay": true, "label": "numbers requires next: request NumberRequest, reply Number", "why": "Every order needs a number nobody else has, from the same sequence as invoices."}, {"from": "invoices", "to": "#clock", "fromPort": "clock", "toPort": "clock", "twoWay": true, "label": "clock requires clock: request TimeRequest, reply Time", "why": "An invoice is dated, and the time comes from outside."}, {"from": "orders", "to": "#clock", "fromPort": "clock", "toPort": "clock", "twoWay": true, "label": "clock requires clock: request TimeRequest, reply Time", "why": "An order is dated, and the time comes from outside."}, {"from": "invoices", "to": "#documents", "fromPort": "made", "toPort": "documents", "twoWay": false, "label": "made -> documents (Document)", "why": "Finished invoices leave the system here."}, {"from": "orders", "to": "#documents", "fromPort": "made", "toPort": "documents", "twoWay": false, "label": "made -> documents (Document)", "why": "Finished orders leave the system here."}], "glossary": {"types": {"Label": "The name to put on a new document.", "NumberRequest": "A request for the next unused document number.", "Number": "A document number.", "TimeRequest": "A request for the current time.", "Time": "The current time, as a count of seconds.", "Document": "A finished document: its kind, its name, its number and when it was made."}, "terms": {}}, "reference": {"letterhead": "The fixed wording printed at the top of every document. Nothing in the system changes it."}, "stores": {"store": {"branch": "", "about": "Where what the parts hold is kept across a stop and a start. Each part's state is kept under its own place in the tree, and no part can reach another's."}}};</script>
+<script>
+const N = new Map(DATA.nodes.map(n => [n.id, n]));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = n => n.toLocaleString('en-US');
+const parts = id => N.get(id).children.filter(c => N.get(c).kind !== 'port');
+const parentOf = id => N.get(id).parent;
+const ancestors = id => { const a = []; let x = id; while (x !== null && x !== undefined) { a.push(x); x = parentOf(x); } return a; };
+const fromPath = p => p.replace(/\//g, '.');
+const STORES = DATA.stores || {};
+const storeAt = id => Object.keys(STORES).find(k => STORES[k].branch === id) || null;
+
+// Lines, leaves, state and reads for a branch and everything below it.
+const agg = id => { const n = N.get(id); if (n.kind === 'leaf') return { lines: n.lines || 0, leaves: 1, state: (n.state || []).length > 0, reads: n.reads || [] };
+  const a = { lines: 0, leaves: 0, state: false, reads: [] }; for (const c of parts(id)) { const b = agg(c); a.lines += b.lines; a.leaves += b.leaves; a.state ||= b.state; a.reads.push(...b.reads); } a.reads = [...new Set(a.reads)]; return a; };
+
+// The tree in order: every part gets one row; a branch sits at the middle of the rows of its parts.
+const leaves = [], depth = new Map();
+(function walk(id, d) { depth.set(id, d); const n = N.get(id); if (n.kind === 'leaf') leaves.push(id); else parts(id).forEach(c => walk(c, d + 1)); })('', 0);
+const row = new Map(leaves.map((l, i) => [l, i]));
+const maxDepth = Math.max(...[...depth.values()]);
+
+// Every message path between two parts, end to end. Wires are drawn one level at a time in the
+// step-by-step viewer; here each path is followed through the ports to the parts at its two ends.
+const links = new Map(), outside = new Map(leaves.map(l => [l, { from: [], to: [] }]));
+for (const p of DATA.nodes) {
+  if (p.kind !== 'port' || p.isBundle || N.get(p.parent).kind !== 'leaf') continue;
+  const me = p.parent;
+  if (p.dir === 'in' || p.dir === 'provides') {
+    for (const s of p.senders || []) {
+      if (s === 'outside') { outside.get(me).from.push(p); continue; }
+      const from = fromPath(s); if (!N.has(from) || from === me) continue;
+      const [a, b] = row.get(from) < row.get(me) ? [from, me] : [me, from], k = a + '|' + b;
+      if (!links.has(k)) links.set(k, { a, b, items: [] });
+      links.get(k).items.push({ from, to: me, port: p, twoWay: p.dir === 'provides' });
+    }
+  } else if ((p.receivers || []).includes('outside')) outside.get(me).to.push(p);
+}
+const lca = (a, b) => { const s = new Set(ancestors(a)); return ancestors(b).find(x => s.has(x)); };
+const across = l => parentOf(l.a) !== parentOf(l.b);
+
+// ---------------------------------------------------------------- drawing
+const svg = document.getElementById('svg'), NS = 'http://www.w3.org/2000/svg';
+const S = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+const ROW = 46, TOP = 40, COL = 210, X0 = 16;
+const LEAFX = X0 + maxDepth * COL + 12, LABELW = 300, ARCX = LEAFX + LABELW;
+const y = id => { const n = N.get(id); if (n.kind === 'leaf') return TOP + row.get(id) * ROW; const ys = parts(id).map(y); return (Math.min(...ys) + Math.max(...ys)) / 2; };
+const x = id => N.get(id).kind === 'leaf' ? LEAFX : X0 + depth.get(id) * COL;
+const els = { rows: new Map(), arcs: [], branches: new Map(), groupDots: new Map(), groupText: new Map() };
+
+function draw() {
+  svg.innerHTML = '';
+  const defs = S('defs', {});
+  for (const [k, c] of [['in', 'var(--blue)'], ['out', 'var(--out)']]) {
+    const m = S('marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+    S('path', { d: 'M0,1 L10,5 L0,9 z', style: `fill:${c}` }, m);
+  }
+  // Light bands mark the parts of each branch one level down from the root.
+  parts('').forEach((g, i) => { if (i % 2) return; const ls = leaves.filter(l => ancestors(l).includes(g)); if (!ls.length) return;
+    S('rect', { class: 'band', x: X0 + COL - 10, y: y(ls[0]) - ROW / 2, width: 99999, height: ls.length * ROW, rx: 0 }); });
+
+  // Tree lines.
+  for (const n of DATA.nodes) {
+    if (n.kind === 'port' || n.parent === null) continue;
+    const p = n.parent, x1 = x(p), y1 = y(p), x2 = x(n.id), y2 = y(n.id), mx = x1 + COL - 24;
+    const path = n.kind === 'leaf' && x2 > x1 + COL ? `M${x1},${y1} H${mx} V${y2} H${x2}` : `M${x1},${y1} H${mx} V${y2} H${x2}`;
+    els.branches.set(n.id, S('path', { class: 'branch', d: path }));
+  }
+  // Branches: a dot with the name above it.
+  for (const n of DATA.nodes) {
+    if (n.kind !== 'group') continue;
+    const a = agg(n.id), cx = x(n.id), cy = y(n.id);
+    els.groupDots.set(n.id, S('circle', { class: 'dotnode group', cx, cy, r: 6 }));
+    const t = S('text', { class: 'group', x: cx + 2, y: cy - 11 }); t.textContent = n.id === '' ? n.name : n.name;
+    const sub = S('tspan', { class: 'sub', x: cx + 2, dy: 31 }, t); sub.textContent = `${a.leaves} parts · ${num(a.lines)} lines`;
+    els.groupText.set(n.id, t);
+    if (storeAt(n.id)) { const b = S('rect', { class: 'storebar', x: cx - 3, y: cy + 24, width: 90, height: 5 }); S('title', {}, b).textContent = `The store ${storeAt(n.id)} belongs to this branch`; }
+    const hit = S('circle', { cx, cy, r: 12, style: 'fill:transparent;cursor:pointer' });
+    hit.addEventListener('mouseenter', ev => { focus(n.id); tip(tipNode(n.id), ev); }); hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { focus(); hideTip(); }); hit.addEventListener('click', () => showNode(n.id));
+  }
+  // Parts: one row each.
+  for (const l of leaves) {
+    const n = N.get(l), cy = y(l), g = S('g', { class: 'row', transform: `translate(${LEAFX},${cy})` });
+    S('rect', { x: -6, y: -ROW / 2 + 2, width: LABELW - 4, height: ROW - 4, style: 'fill:transparent' }, g);
+    S('circle', { class: 'dotnode', cx: 0, cy: 0, r: 4 }, g);
+    let tx = 10;
+    const t = S('text', { x: tx, y: -3 }, g); t.textContent = n.name;
+    const o = outside.get(l), bits = [`${num(n.lines || 0)} lines`];
+    const sub = S('text', { class: 'sub', x: tx, y: 15 }, g); sub.textContent = bits.join(' · ');
+    if (o.from.length || o.to.length) { const s = S('tspan', { class: 'outside' }, sub); s.textContent = '  · ' + [o.from.length ? `${o.from.length} from outside` : '', o.to.length ? `${o.to.length} to outside` : ''].filter(Boolean).join(', '); }
+    const w = n.name.length * 9.6 + tx + 10;
+    if ((n.state || []).length) { const c = S('circle', { class: 'state', cx: w, cy: -6, r: 4 }, g); S('title', {}, c).textContent = 'Keeps state between calls'; }
+    if ((n.reads || []).length) { const d = S('path', { class: 'reads', d: `M${w + 14},-11 L${w + 19},-6 L${w + 14},-1 L${w + 9},-6 z` }, g); S('title', {}, d).textContent = 'Reads the ' + n.reads.join(', '); }
+    g.addEventListener('mouseenter', ev => { focus(l); tip(tipNode(l), ev); }); g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', () => { focus(); hideTip(); }); g.addEventListener('click', () => showNode(l));
+    els.rows.set(l, g);
+  }
+  // Message paths: an arc from row to row, to the right of the names. Long arcs reach further out.
+  const sorted = [...links.values()].sort((p, q) => (row.get(q.b) - row.get(q.a)) - (row.get(p.b) - row.get(p.a)));
+  let widest = 0;
+  for (const l of sorted) {
+    const y1 = y(l.a), y2 = y(l.b), span = y2 - y1, r = span / 2, bulge = Math.min(r, 40 + span * 0.3); widest = Math.max(widest, bulge);
+    const d = `M${ARCX},${y1} C${ARCX + bulge * 1.33},${y1} ${ARCX + bulge * 1.33},${y2} ${ARCX},${y2}`;
+    const toB = l.items.some(i => i.to === l.b || i.twoWay), toA = l.items.some(i => i.to === l.a || i.twoWay), cls = across(l) ? 'across' : 'inside', mk = across(l) ? 'out' : 'in';
+    const p = S('path', { class: 'arc ' + cls, d, ...(toB ? { 'marker-end': `url(#ah-${mk})` } : {}), ...(toA ? { 'marker-start': `url(#ah-${mk})` } : {}) });
+    const hit = S('path', { class: 'arc-hit', d });
+    hit.addEventListener('mouseenter', ev => { focusLink(l); tip(tipLink(l), ev); }); hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { focus(); hideTip(); }); hit.addEventListener('click', () => showLink(l));
+    els.arcs.push({ l, el: p });
+  }
+  const W = ARCX + widest * 1.05 + 30, H = TOP + leaves.length * ROW;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+// ---------------------------------------------------------------- highlighting
+function focus(id) {
+  svg.classList.toggle('focus', id !== undefined);
+  const all = [...els.rows.values(), ...els.branches.values(), ...els.groupDots.values(), ...els.groupText.values(), ...els.arcs.map(a => a.el)];
+  all.forEach(e => e.classList.remove('on'));
+  if (id === undefined) return;
+  const inside = l => ancestors(l).includes(id);
+  const mine = new Set(leaves.filter(inside));
+  for (const { l, el } of els.arcs) if (mine.has(l.a) || mine.has(l.b)) { el.classList.add('on'); [l.a, l.b].forEach(on); }
+  mine.forEach(on); ancestors(id).forEach(on);
+  for (const [k, e] of els.branches) if (ancestors(k).includes(id) || ancestors(id).includes(k)) e.classList.add('on');
+}
+function on(id) { for (const m of [els.rows, els.groupDots, els.groupText]) m.get(id)?.classList.add('on'); }
+function focusLink(l) { focus(null); svg.classList.add('focus'); [...els.rows.values(), ...els.arcs.map(a => a.el)].forEach(e => e.classList.remove('on'));
+  els.arcs.find(a => a.l === l).el.classList.add('on'); [l.a, l.b].forEach(on); ancestors(lca(l.a, l.b)).forEach(on); }
+
+// ---------------------------------------------------------------- words
+const tipEl = document.getElementById('tip');
+function tip(html, ev) { tipEl.innerHTML = html; tipEl.style.display = 'block'; moveTip(ev); }
+function moveTip(ev) { const r = tipEl.getBoundingClientRect(); let tx = ev.clientX + 16, ty = ev.clientY + 14;
+  if (tx + r.width > innerWidth - 8) tx = ev.clientX - r.width - 16; if (ty + r.height > innerHeight - 8) ty = innerHeight - r.height - 8; tipEl.style.left = tx + 'px'; tipEl.style.top = ty + 'px'; }
+function hideTip() { tipEl.style.display = 'none'; }
+const name = id => N.get(id).name;
+const pathName = id => ancestors(id).reverse().slice(1).map(name).join(' / ') || name(id);
+const kindOf = id => N.get(id).kind === 'leaf' ? 'part' : 'branch';
+function tipNode(id) { const n = N.get(id); return `<b class="t">${esc(n.name)}</b> <span class="muted">· ${kindOf(id)}</span>` + (n.role ? `<p>${esc(n.role)}</p>` : '') + (n.purpose ? `<p class="muted">${esc(n.purpose)}</p>` : ''); }
+const itemWords = i => `${esc(name(i.from))} ${i.twoWay ? 'asks' : 'tells'} ${esc(name(i.to))}: <span class="muted">${esc(i.port.purpose || i.port.name)}</span>`;
+function tipLink(l) { const two = l.items.some(i => i.twoWay); return `<b class="t">${esc(name(l.a))} — ${esc(name(l.b))}</b>` +
+  `<p class="muted">${across(l) ? 'Crosses from one branch to another; it meets in ' + esc(name(lca(l.a, l.b))) + '.' : 'Both parts are in ' + esc(name(parentOf(l.a))) + '.'}</p>` + l.items.map(i => `<p>${itemWords(i)}</p>`).join(''); }
+
+const panel = document.getElementById('panel');
+function linksOf(id) { const ins = l => ancestors(l).includes(id); return [...links.values()].filter(l => ins(l.a) !== ins(l.b)); }
+function showNode(id) {
+  const n = N.get(id), a = agg(id), crossing = linksOf(id), o = { from: [], to: [] };
+  leaves.filter(l => ancestors(l).includes(id)).forEach(l => { o.from.push(...outside.get(l).from); o.to.push(...outside.get(l).to); });
+  panel.innerHTML = `<h2>${esc(n.name)}</h2><div class="muted">${esc(pathName(id))} · ${kindOf(id)} · ${n.kind === 'group' ? a.leaves + ' parts · ' : ''}${num(a.lines)} lines</div>` +
+    (n.role ? `<p class="role">${esc(n.role)}</p>` : '') + (n.purpose ? `<p>${esc(n.purpose)}</p>` : '') +
+    (crossing.length ? `<h3>Talks to, elsewhere in the tree</h3><dl>` + crossing.map(l => { const other = ancestors(l.a).includes(id) ? l.b : l.a;
+      return `<dt>${esc(pathName(other))}</dt>` + l.items.map(i => `<dd>${itemWords(i)}</dd>`).join(''); }).join('') + '</dl>' : `<h3>Talks to, elsewhere in the tree</h3><p class="muted">Nothing: ${n.kind === 'leaf' ? 'it' : 'its parts'} talk only to each other and to outside.</p>`) +
+    (o.from.length ? '<h3>Asked from outside</h3><dl>' + o.from.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${esc(name(p.parent))}</span></dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    (o.to.length ? '<h3>Reaches outside</h3><dl>' + o.to.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${esc(name(p.parent))}</span></dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    `<p class="muted"><a href="#" onclick="showKey();return false">Back to the key</a></p>`;
+}
+function showLink(l) { panel.innerHTML = `<h2>${esc(name(l.a))} — ${esc(name(l.b))}</h2><div class="muted">${esc(pathName(l.a))}<br>${esc(pathName(l.b))}</div>` +
+  `<p>${across(l) ? 'This path crosses from one branch to another. The two branches meet in <b>' + esc(name(lca(l.a, l.b))) + '</b>, which wires them together.' : 'Both parts are in <b>' + esc(name(parentOf(l.a))) + '</b>, which wires them together directly.'}</p>` +
+  '<h3>What travels along it</h3><dl>' + l.items.map(i => `<dt>${esc(name(i.from))} → ${esc(name(i.to))} <span class="muted" style="font-weight:400">· ${i.twoWay ? 'request and reply' : 'message'}</span></dt><dd>${esc(i.port.purpose || '')}</dd><dd class="muted">${esc(i.port.type || '')}${i.port.reply ? ' → ' + esc(i.port.reply) : ''}</dd>`).join('') + '</dl>' +
+  `<p class="muted"><a href="#" onclick="showKey();return false">Back to the key</a></p>`; }
+function showKey() {
+  const all = [...links.values()], ac = all.filter(across).length, root = N.get('');
+  panel.innerHTML = `<h2>${esc(root.name)}</h2>` + (root.purpose ? `<p>${esc(root.purpose)}</p>` : '') +
+    `<h3>Key</h3><div class="legend"><span><i style="border-color:var(--blue)"></i>between parts of the same branch</span><span><i style="border-color:var(--out);border-top-style:dashed"></i>from one branch to another</span></div>
+     <div class="legend"><span><b class="dot"></b>keeps state between calls</span><span><b class="bar"></b>a store belongs to this branch</span><span><b class="dia"></b>reads fixed reference material</span></div>
+     <p class="muted">Every part is one row, in the order of the tree; the lines on the left are the tree. Each arc on the right joins two parts that send messages to each other, followed through the ports at every level to the parts at its ends. An arrowhead shows which way messages go; a request and its reply have heads at both ends. Hover a row, a branch or an arc to pick it out; click for more.</p>
+     <h3>Counts</h3><p>${leaves.length} parts in ${DATA.nodes.filter(n => n.kind === 'group').length} branches. ${all.length} pairs of parts talk to each other: ${all.length - ac} inside one branch, ${ac} from one branch to another.</p>`;
+}
+document.getElementById('count').textContent = `${leaves.length} parts · ${links.size} paths between them`;
+draw(); showKey();
+</script>
+</body>
+</html>

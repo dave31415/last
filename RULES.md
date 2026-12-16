@@ -88,6 +88,17 @@ In every view, the parts and ports should form a tree when arrow direction is ig
 - Give each piece of state to the one part that uses it, so nothing has to be announced to several parts.
 - When several parts need the same facts, have them all connect to the one part that owns those facts, and not to each other.
 
+### The Copy Principle
+
+(David's name for it, 2026-12-15.) Take a shared resource and give each part that uses it an independent copy of its own. If that changes nothing about what the system does, the sharing is an ignorable shared dependence. Drawn as a graph it is a loop, but no signal travels around it: nothing one user does through the resource can reach another user. The sharing is merely a convenience, such as one client, one process or one bill, and it does not count as coupling.
+
+The test is the copying, not the kind of resource. Whether two AI parts use the same client class does not matter, because two clients would answer the same. A database that one part writes and another reads fails the test: if each had a copy, the reader would stop seeing the writes, so the sharing carries a signal and must be drawn as a wire. The same test explains three things already in these rules:
+- **Reference data** passes it, because nothing can change it, so a copy for each reader is the same. That is why it is not drawn as a wire.
+- **A store** passes it, because each part reaches only its own state there. Giving each part its own store would change nothing.
+- **An outside service** such as the hasher or a model passes it when it keeps nothing between calls. That is why separate root ports are the honest drawing (see "A port with several callers"). Sharing one port is a convenience, and it shows up in the view as a loop that does not mean anything.
+
+When the test fails, because a copy would change what the system does, the resource is carrying something between its users, and the design must show that.
+
 ## Leaf code
 
 ```rust

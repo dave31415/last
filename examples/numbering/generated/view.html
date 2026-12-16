@@ -11,24 +11,24 @@
   --blue:#6aa9e8; --bluefill:#1d2f44; --leaf:#222a33; --out:#e39a63; --outfill:#2e251d; --hi:#ffffff; --state:#e39a63; --ref:#63c2a3; } }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { font: 14px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+body { font: 17px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
 header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
-#crumbs { font-size: 16px; font-weight: 600; }
+#crumbs { font-size: 20px; font-weight: 600; }
 #crumbs a { color: var(--blue); text-decoration: none; cursor: pointer; }
 #crumbs a:hover { text-decoration: underline; }
 #crumbs span.sep { color: var(--muted); margin: 0 6px; font-weight: 400; }
-#load { color: var(--muted); font-size: 13px; }
+#load { color: var(--muted); font-size: 16px; }
 #load b { color: var(--ink); }
 main { flex: 1; display: flex; min-height: 0; }
-#canvas { flex: 1; min-width: 0; padding: 10px; display: flex; }
-#svg { width: 100%; height: 100%; }
-aside { width: 340px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 13px; }
-aside h2 { font-size: 15px; margin: 0 0 6px; word-break: break-all; }
-aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
+#canvas { flex: 1; min-width: 0; padding: 10px; display: flex; overflow: auto; }
+#svg { flex: none; margin: auto; }
+aside { width: 420px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 16px; }
+aside h2 { font-size: 19px; margin: 0 0 6px; word-break: break-all; }
+aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
 aside ul { margin: 0; padding-left: 16px; }
 aside li { margin-bottom: 2px; word-break: break-word; }
 aside .muted, .muted { color: var(--muted); }
-aside code { font: 12px Menlo, monospace; }
+aside code { font: 14px Menlo, monospace; }
 table.kv { border-collapse: collapse; width: 100%; }
 table.kv td { padding: 2px 0; vertical-align: top; }
 table.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -56,7 +56,7 @@ table.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; 
 .frame-label { fill: var(--out); font-size: 16px; font-weight: 600; }
 .node.port rect.main { fill: var(--panel); stroke: var(--muted); }
 .node.port rect.back { fill: var(--panel); stroke: var(--muted); opacity: .6; }
-#groupbtn { color: var(--blue); cursor: pointer; font-size: 13px; }
+#groupbtn { color: var(--blue); cursor: pointer; font-size: 16px; }
 .node.port text { font-size: 12px; }
 .node { cursor: pointer; }
 .edge { fill: none; stroke: var(--blue); opacity: .75; cursor: pointer; }
@@ -67,27 +67,27 @@ svg.dim .node { opacity: .28; }
 svg.dim .edge.on { opacity: 1; stroke: var(--hi); }
 svg.dim .node.on { opacity: 1; }
 .node.sel rect.main { stroke: var(--hi); stroke-width: 2.4; }
-#tip { position: fixed; z-index: 10; max-width: 380px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
-  font-size: 13px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.35); pointer-events: none; display: none; }
-#tip b.t { font-size: 14px; } #tip p { margin: 5px 0 0; } #tip .hint { color: var(--muted); font-size: 12px; margin-top: 7px; }
+#tip { position: fixed; z-index: 10; max-width: 460px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
+  font-size: 16px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.35); pointer-events: none; display: none; }
+#tip b.t { font-size: 17px; } #tip p { margin: 5px 0 0; } #tip .hint { color: var(--muted); font-size: 14px; margin-top: 7px; }
 .term { border-bottom: 1px dotted var(--muted); cursor: help; }
 aside dl { margin: 0; } aside dt { font-weight: 600; margin-top: 7px; } aside dd { margin: 0; }
-aside details { margin-top: 14px; } aside summary { cursor: pointer; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+aside details { margin-top: 14px; } aside summary { cursor: pointer; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
 aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
-#groupbtn { margin-left: auto; } #groupbtn[hidden] + #glossbtn { margin-left: auto; } #glossbtn { color: var(--blue); cursor: pointer; font-size: 13px; }
+#groupbtn { margin-left: auto; } #groupbtn[hidden] + #glossbtn { margin-left: auto; } #glossbtn { color: var(--blue); cursor: pointer; font-size: 16px; }
+#treelink { color: var(--blue); font-size: 16px; text-decoration: none; } #treelink:hover { text-decoration: underline; }
 /* On a phone: the diagram on top, wide enough to read and scrolled sideways; the text below it. */
 @media (max-width: 760px) {
   html, body { height: auto; }
   main { flex-direction: column; }
   #canvas { flex: none; height: 62vh; padding: 6px; overflow: auto; -webkit-overflow-scrolling: touch; }
-  #svg { min-width: 700px; }
   aside { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
   #tip { max-width: calc(100vw - 24px); }
 }
 </style>
 </head>
 <body>
-<header><div id="crumbs"></div><div id="load"></div><a id="groupbtn" hidden>Gather ports into bundles</a><a id="glossbtn" hidden>Glossary</a></header>
+<header><div id="crumbs"></div><div id="load"></div><a id="groupbtn" hidden>Gather ports into bundles</a><a id="glossbtn" hidden>Glossary</a><a id="treelink" href="tree.html">The whole tree</a></header>
 <main><div id="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div><aside id="panel"></aside></main>
 <div id="tip"></div>
 <script>const DATA = {"title": "Numbering demo", "source": "wires", "nodes": [{"id": "#make_invoice", "name": "make_invoice", "parent": "", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make an invoice with this name", "lines": 0, "many": false, "bundle": "#making", "senders": ["outside"], "receivers": ["invoices"], "replyTo": []}, {"id": "#make_order", "name": "make_order", "parent": "", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make an order with this name", "lines": 0, "many": false, "bundle": "#making", "senders": ["outside"], "receivers": ["orders"], "replyTo": []}, {"id": "#documents", "name": "documents", "parent": "", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "Each finished document", "lines": 0, "many": false, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["outside"], "replyTo": []}, {"id": "#clock", "name": "clock", "parent": "", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock, which is outside, to say what time it is", "lines": 0, "many": true, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["outside"], "replyTo": ["invoices", "orders"]}, {"id": "#making", "name": "making", "parent": "", "children": [], "kind": "port", "isBundle": true, "members": ["#make_invoice", "#make_order"], "dir": "in", "purpose": "The two kinds of document that can be requested", "lines": 0}, {"id": "", "name": "Numbering demo", "parent": null, "children": ["invoices", "orders", "counter", "#make_invoice", "#make_order", "#documents", "#clock", "#making"], "kind": "group", "purpose": "Makes numbered, dated invoices and orders. One counter gives out the numbers, so no two documents share one.", "role": "", "reads": [], "store": "store", "ports": [{"name": "make_invoice", "dir": "in", "type": "Label", "about": "Make an invoice with this name"}, {"name": "make_order", "dir": "in", "type": "Label", "about": "Make an order with this name"}, {"name": "documents", "dir": "out", "type": "Document", "about": "Each finished document"}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock, which is outside, to say what time it is", "many": true}], "promises": []}, {"id": "invoices.#make", "name": "make", "parent": "invoices", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make a document with this name", "lines": 0, "many": false, "bundle": null, "senders": ["outside"], "receivers": ["invoices"], "replyTo": []}, {"id": "invoices.#numbers", "name": "numbers", "parent": "invoices", "children": [], "kind": "port", "dir": "requires", "type": "NumberRequest", "reply": "Number", "purpose": "Requires the counter to give the next number", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["counter"], "replyTo": ["invoices"]}, {"id": "invoices.#clock", "name": "clock", "parent": "invoices", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock to say what time it is", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["outside"], "replyTo": ["invoices"]}, {"id": "invoices.#made", "name": "made", "parent": "invoices", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "The finished document", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["outside"], "replyTo": []}, {"id": "invoices", "name": "invoices", "parent": "", "children": ["invoices.#make", "invoices.#numbers", "invoices.#clock", "invoices.#made"], "kind": "leaf", "purpose": "Makes one invoice at a time: gets a number, gets the time, and sends out the finished document.", "role": "One of the two document makers. It shares the counter and the clock with the other and never talks to it.", "reads": ["letterhead"], "store": "store", "ports": [{"name": "make", "dir": "in", "type": "Label", "about": "Make a document with this name"}, {"name": "numbers", "dir": "requires", "request": "NumberRequest", "reply": "Number", "about": "Requires the counter to give the next number", "many": false}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock to say what time it is", "many": false}, {"name": "made", "dir": "out", "type": "Document", "about": "The finished document"}], "promises": ["A document is sent out only once it has both a number and a time."], "lines": 35, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}, {"id": "orders.#make", "name": "make", "parent": "orders", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make a document with this name", "lines": 0, "many": false, "bundle": null, "senders": ["outside"], "receivers": ["orders"], "replyTo": []}, {"id": "orders.#numbers", "name": "numbers", "parent": "orders", "children": [], "kind": "port", "dir": "requires", "type": "NumberRequest", "reply": "Number", "purpose": "Requires the counter to give the next number", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["counter"], "replyTo": ["orders"]}, {"id": "orders.#clock", "name": "clock", "parent": "orders", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock to say what time it is", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["outside"], "replyTo": ["orders"]}, {"id": "orders.#made", "name": "made", "parent": "orders", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "The finished document", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["outside"], "replyTo": []}, {"id": "orders", "name": "orders", "parent": "", "children": ["orders.#make", "orders.#numbers", "orders.#clock", "orders.#made"], "kind": "leaf", "purpose": "Makes one order at a time: gets a number, gets the time, and sends out the finished document.", "role": "One of the two document makers. It shares the counter and the clock with the other and never talks to it.", "reads": ["letterhead"], "store": "store", "ports": [{"name": "make", "dir": "in", "type": "Label", "about": "Make a document with this name"}, {"name": "numbers", "dir": "requires", "request": "NumberRequest", "reply": "Number", "about": "Requires the counter to give the next number", "many": false}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock to say what time it is", "many": false}, {"name": "made", "dir": "out", "type": "Document", "about": "The finished document"}], "promises": ["A document is sent out only once it has both a number and a time."], "lines": 35, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}, {"id": "counter.#next", "name": "next", "parent": "counter", "children": [], "kind": "port", "dir": "provides", "type": "NumberRequest", "reply": "Number", "purpose": "Gives the next unused number to whoever asks", "lines": 0, "many": true, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["counter"], "replyTo": ["invoices", "orders"]}, {"id": "counter", "name": "counter", "parent": "", "children": ["counter.#next"], "kind": "leaf", "purpose": "Gives out document numbers: 1, 2, 3 and so on, never the same one twice.", "role": "The one thing the two document makers share. Each asks it for a number and gets its own reply.", "reads": [], "store": "store", "ports": [{"name": "next", "dir": "provides", "request": "NumberRequest", "reply": "Number", "about": "Gives the next unused number to whoever asks", "many": true}], "promises": ["No number is given out twice.", "Each reply goes back to the one who asked."], "lines": 27, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}], "edges": [{"from": "#make_invoice", "to": "invoices", "fromPort": "make_invoice", "toPort": "make", "twoWay": false, "label": "make_invoice -> make (Label)", "why": "Invoices makes invoices."}, {"from": "#make_order", "to": "orders", "fromPort": "make_order", "toPort": "make", "twoWay": false, "label": "make_order -> make (Label)", "why": "Orders makes orders."}, {"from": "invoices", "to": "counter", "fromPort": "numbers", "toPort": "next", "twoWay": true, "label": "numbers requires next: request NumberRequest, reply Number", "why": "Every invoice needs a number nobody else has."}, {"from": "orders", "to": "counter", "fromPort": "numbers", "toPort": "next", "twoWay": true, "label": "numbers requires next: request NumberRequest, reply Number", "why": "Every order needs a number nobody else has, from the same sequence as invoices."}, {"from": "invoices", "to": "#clock", "fromPort": "clock", "toPort": "clock", "twoWay": true, "label": "clock requires clock: request TimeRequest, reply Time", "why": "An invoice is dated, and the time comes from outside."}, {"from": "orders", "to": "#clock", "fromPort": "clock", "toPort": "clock", "twoWay": true, "label": "clock requires clock: request TimeRequest, reply Time", "why": "An order is dated, and the time comes from outside."}, {"from": "invoices", "to": "#documents", "fromPort": "made", "toPort": "documents", "twoWay": false, "label": "made -> documents (Document)", "why": "Finished invoices leave the system here."}, {"from": "orders", "to": "#documents", "fromPort": "made", "toPort": "documents", "twoWay": false, "label": "made -> documents (Document)", "why": "Finished orders leave the system here."}], "glossary": {"types": {"Label": "The name to put on a new document.", "NumberRequest": "A request for the next unused document number.", "Number": "A document number.", "TimeRequest": "A request for the current time.", "Time": "The current time, as a count of seconds.", "Document": "A finished document: its kind, its name, its number and when it was made."}, "terms": {}}, "reference": {"letterhead": "The fixed wording printed at the top of every document. Nothing in the system changes it."}, "stores": {"store": {"branch": "", "about": "Where what the parts hold is kept across a stop and a start. Each part's state is kept under its own place in the tree, and no part can reach another's."}}};</script>
@@ -295,11 +295,26 @@ let cur = '', selected = null, view = null;
 const svg = document.getElementById('svg'), panel = document.getElementById('panel');
 const S = (tag, attrs, parent) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
 
+// The diagram fills the window when it fits, but is never drawn smaller than READ times its own size,
+// so its words stay readable; a diagram too big for that scrolls.
+const READ = 1.3;
+let lastSize = null;
+function sizeSvg(width, height) {
+  lastSize = [width, height];
+  const c = document.getElementById('canvas'), cw = c.clientWidth - 20, ch = c.clientHeight - 20;
+  // As before, a small diagram is not blown up past the size that a 900 by 540 one would fill.
+  const k = Math.max(Math.min(cw / Math.max(width, 900), ch / Math.max(height, 540)), READ);
+  const pw = Math.max(width * k, cw), ph = Math.max(height * k, ch), vw = pw / k, vh = ph / k;
+  svg.setAttribute('viewBox', `${(width - vw) / 2} ${(height - vh) / 2} ${vw} ${vh}`);
+  svg.style.width = pw + 'px'; svg.style.height = ph + 'px';
+}
+addEventListener('resize', () => lastSize && sizeSvg(...lastSize));
+
 function render() {
   view = buildView(cur); selected = null;
   const { geo, width, height, frame } = layout(view);
-  const vw = Math.max(width, 900), vh = Math.max(height, 540);
-  svg.innerHTML = ''; svg.setAttribute('viewBox', `${(width - vw) / 2} ${(height - vh) / 2} ${vw} ${vh}`); svg.classList.remove('dim');
+  svg.innerHTML = ''; svg.classList.remove('dim');
+  sizeSvg(width, height);
   const defs = S('defs', {}, svg);
   for (const [id, color] of [['in', 'var(--blue)'], ['out', 'var(--out)'], ['hi', 'var(--hi)']]) {
     const m = S('marker', { id: 'arr-' + id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);

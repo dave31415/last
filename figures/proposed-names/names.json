@@ -1,0 +1,11 @@
+{"readers": "users", "readers.membership": "account_management", "readers.membership.accounts": "identity_and_access",
+ "readers.membership.sessions": "active_sign_ins", "readers.membership.preferences": "answer_preferences",
+ "readers.usage": "question_allowance", "readers.log": "sign_in_log",
+ "bible_reader": "ai_study_aids", "bible_reader.writing": "paid_writing",
+ "browsing": "library_browsing",
+ "conversations.answering": "ai_answering", "conversations.answering.questions": "question_gate",
+ "conversations.answering.chats": "open_chats", "conversations.answering.directing": "agent_dialogue",
+ "conversations.answering.delivery": "streaming",
+ "conversations.short_versions": "ai_short_versions",
+ "conversations.saved": "history", "conversations.saved.record": "transcripts",
+ "conversations.public_links.showing": "page_wording", "conversations.public_links.lookups": "picture_lookups"}

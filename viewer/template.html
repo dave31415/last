@@ -11,24 +11,24 @@
   --blue:#6aa9e8; --bluefill:#1d2f44; --leaf:#222a33; --out:#e39a63; --outfill:#2e251d; --hi:#ffffff; --state:#e39a63; --ref:#63c2a3; } }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { font: 14px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+body { font: 17px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
 header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
-#crumbs { font-size: 16px; font-weight: 600; }
+#crumbs { font-size: 20px; font-weight: 600; }
 #crumbs a { color: var(--blue); text-decoration: none; cursor: pointer; }
 #crumbs a:hover { text-decoration: underline; }
 #crumbs span.sep { color: var(--muted); margin: 0 6px; font-weight: 400; }
-#load { color: var(--muted); font-size: 13px; }
+#load { color: var(--muted); font-size: 16px; }
 #load b { color: var(--ink); }
 main { flex: 1; display: flex; min-height: 0; }
-#canvas { flex: 1; min-width: 0; padding: 10px; display: flex; }
-#svg { width: 100%; height: 100%; }
-aside { width: 340px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 13px; }
-aside h2 { font-size: 15px; margin: 0 0 6px; word-break: break-all; }
-aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
+#canvas { flex: 1; min-width: 0; padding: 10px; display: flex; overflow: auto; }
+#svg { flex: none; margin: auto; }
+aside { width: 420px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 16px; }
+aside h2 { font-size: 19px; margin: 0 0 6px; word-break: break-all; }
+aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
 aside ul { margin: 0; padding-left: 16px; }
 aside li { margin-bottom: 2px; word-break: break-word; }
 aside .muted, .muted { color: var(--muted); }
-aside code { font: 12px Menlo, monospace; }
+aside code { font: 14px Menlo, monospace; }
 table.kv { border-collapse: collapse; width: 100%; }
 table.kv td { padding: 2px 0; vertical-align: top; }
 table.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -56,7 +56,7 @@ table.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; 
 .frame-label { fill: var(--out); font-size: 16px; font-weight: 600; }
 .node.port rect.main { fill: var(--panel); stroke: var(--muted); }
 .node.port rect.back { fill: var(--panel); stroke: var(--muted); opacity: .6; }
-#groupbtn { color: var(--blue); cursor: pointer; font-size: 13px; }
+#groupbtn { color: var(--blue); cursor: pointer; font-size: 16px; }
 .node.port text { font-size: 12px; }
 .node { cursor: pointer; }
 .edge { fill: none; stroke: var(--blue); opacity: .75; cursor: pointer; }
@@ -67,27 +67,27 @@ svg.dim .node { opacity: .28; }
 svg.dim .edge.on { opacity: 1; stroke: var(--hi); }
 svg.dim .node.on { opacity: 1; }
 .node.sel rect.main { stroke: var(--hi); stroke-width: 2.4; }
-#tip { position: fixed; z-index: 10; max-width: 380px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
-  font-size: 13px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.35); pointer-events: none; display: none; }
-#tip b.t { font-size: 14px; } #tip p { margin: 5px 0 0; } #tip .hint { color: var(--muted); font-size: 12px; margin-top: 7px; }
+#tip { position: fixed; z-index: 10; max-width: 460px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
+  font-size: 16px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.35); pointer-events: none; display: none; }
+#tip b.t { font-size: 17px; } #tip p { margin: 5px 0 0; } #tip .hint { color: var(--muted); font-size: 14px; margin-top: 7px; }
 .term { border-bottom: 1px dotted var(--muted); cursor: help; }
 aside dl { margin: 0; } aside dt { font-weight: 600; margin-top: 7px; } aside dd { margin: 0; }
-aside details { margin-top: 14px; } aside summary { cursor: pointer; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+aside details { margin-top: 14px; } aside summary { cursor: pointer; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
 aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
-#groupbtn { margin-left: auto; } #groupbtn[hidden] + #glossbtn { margin-left: auto; } #glossbtn { color: var(--blue); cursor: pointer; font-size: 13px; }
+#groupbtn { margin-left: auto; } #groupbtn[hidden] + #glossbtn { margin-left: auto; } #glossbtn { color: var(--blue); cursor: pointer; font-size: 16px; }
+#treelink { color: var(--blue); font-size: 16px; text-decoration: none; } #treelink:hover { text-decoration: underline; }
 /* On a phone: the diagram on top, wide enough to read and scrolled sideways; the text below it. */
 @media (max-width: 760px) {
   html, body { height: auto; }
   main { flex-direction: column; }
   #canvas { flex: none; height: 62vh; padding: 6px; overflow: auto; -webkit-overflow-scrolling: touch; }
-  #svg { min-width: 700px; }
   aside { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
   #tip { max-width: calc(100vw - 24px); }
 }
 </style>
 </head>
 <body>
-<header><div id="crumbs"></div><div id="load"></div><a id="groupbtn" hidden>Gather ports into bundles</a><a id="glossbtn" hidden>Glossary</a></header>
+<header><div id="crumbs"></div><div id="load"></div><a id="groupbtn" hidden>Gather ports into bundles</a><a id="glossbtn" hidden>Glossary</a><a id="treelink" href="tree.html">The whole tree</a></header>
 <main><div id="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div><aside id="panel"></aside></main>
 <div id="tip"></div>
 <script>const DATA = /*DATA*/null;</script>
@@ -295,11 +295,26 @@ let cur = '', selected = null, view = null;
 const svg = document.getElementById('svg'), panel = document.getElementById('panel');
 const S = (tag, attrs, parent) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
 
+// The diagram fills the window when it fits, but is never drawn smaller than READ times its own size,
+// so its words stay readable; a diagram too big for that scrolls.
+const READ = 1.3;
+let lastSize = null;
+function sizeSvg(width, height) {
+  lastSize = [width, height];
+  const c = document.getElementById('canvas'), cw = c.clientWidth - 20, ch = c.clientHeight - 20;
+  // As before, a small diagram is not blown up past the size that a 900 by 540 one would fill.
+  const k = Math.max(Math.min(cw / Math.max(width, 900), ch / Math.max(height, 540)), READ);
+  const pw = Math.max(width * k, cw), ph = Math.max(height * k, ch), vw = pw / k, vh = ph / k;
+  svg.setAttribute('viewBox', `${(width - vw) / 2} ${(height - vh) / 2} ${vw} ${vh}`);
+  svg.style.width = pw + 'px'; svg.style.height = ph + 'px';
+}
+addEventListener('resize', () => lastSize && sizeSvg(...lastSize));
+
 function render() {
   view = buildView(cur); selected = null;
   const { geo, width, height, frame } = layout(view);
-  const vw = Math.max(width, 900), vh = Math.max(height, 540);
-  svg.innerHTML = ''; svg.setAttribute('viewBox', `${(width - vw) / 2} ${(height - vh) / 2} ${vw} ${vh}`); svg.classList.remove('dim');
+  svg.innerHTML = ''; svg.classList.remove('dim');
+  sizeSvg(width, height);
   const defs = S('defs', {}, svg);
   for (const [id, color] of [['in', 'var(--blue)'], ['out', 'var(--out)'], ['hi', 'var(--hi)']]) {
     const m = S('marker', { id: 'arr-' + id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
