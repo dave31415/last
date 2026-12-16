@@ -329,3 +329,25 @@ fn what_cannot_be_summarised() {
     let (_, out) = step(state, ask(3, T, ann(), ChapterSummaryOp::Look { book: "Romans".into(), chapter: 99 }), &Shelf);
     assert_eq!(refusal(&out), "Not a Bible chapter: 'Romans 99'");
 }
+
+#[test]
+fn the_limit_read_is_the_one_enforced() {
+    let read = |state, reader| {
+        let (state, out) = step(state, ask(5, T, reader, ChapterSummaryOp::DailyLimit), &Shelf);
+        let result = replies(&out)[0].result.clone();
+        (state, result)
+    };
+    let (state, result) = read(State::default(), owner());
+    let Ok(Answer::Limit(l)) = result else { panic!("{result:?}") };
+    assert_eq!((l.key.as_str(), l.label.as_str(), l.value, l.default, l.min, l.max), ("summaries_per_day", "New summaries a day", 10, 10, 0, 1000));
+    assert!(l.help.starts_with("AI summaries of a chapter's commentaries"));
+    let (state, result) = read(state, ann());
+    assert_eq!(result, Err("Only the owner can do that.".into()));
+    let (state, out) = step(state, ask(6, T, owner(), ChapterSummaryOp::SetDailyLimit(-1)), &Shelf);
+    assert_eq!(refusal(&out), "New summaries a day must be between 0 and 1000.");
+    // Set to three: three is read back, and three is what is enforced.
+    let (state, _) = step(state, ask(7, T, owner(), ChapterSummaryOp::SetDailyLimit(3)), &Shelf);
+    assert_eq!(state.daily_limit(), 3);
+    let (_, result) = read(state, owner());
+    assert!(matches!(result, Ok(Answer::Limit(LimitValue { value: 3, .. }))), "{result:?}");
+}

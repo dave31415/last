@@ -37,10 +37,14 @@ pub fn day(seconds: u64) -> String {
     let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
     format!("{:04}-{:02}-{:02}", yoe + era * 400 + i64::from(m <= 2), m, d)
 }
-/// `2026-12-15T14:03:09` from seconds since 1970.
+/// `2026-12-15T14:03:09+00:00` from seconds since 1970: a time as the original gives every time it
+/// sends (Python's `datetime.now(timezone.utc).isoformat()`), with the offset from UTC written out,
+/// so that a browser does not take it for its own local time. Every address that gives a time
+/// writes it with this. The original's microseconds are not kept here, and Python leaves them out
+/// when they are nought, so this is the form it gives then.
 pub fn moment(seconds: u64) -> String {
     let s = seconds % 86_400;
-    format!("{}T{:02}:{:02}:{:02}", day(seconds), s / 3600, s % 3600 / 60, s % 60)
+    format!("{}T{:02}:{:02}:{:02}+00:00", day(seconds), s / 3600, s % 3600 / 60, s % 60)
 }
 fn dollars(micros: u64) -> f64 {
     micros as f64 / 1_000_000.0
@@ -400,7 +404,11 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             let print = asked.param("format").is_some_and(|f| f == "print");
             let (question, whole, extended) = (asked.param("question"), asked.param("whole").is_some_and(|w| w == "true"), asked.param("extended").is_some_and(|e| e == "true"));
             let (conversation, form) = (name.to_string(), if print { DocumentForm::Print } else { DocumentForm::Markdown });
-            match other(theo, |id, now| RootIn::ExportRequests(ExportRequest { id, now, reader, conversation, question, whole, extended, form }))? {
+            // The byline names the site's address as the owner set it (none: no address), as the
+            // original's export reads it from the owner's settings. It is kept by another part, so
+            // the door brings it.
+            let site = match theo.people(|id, now| RootIn::SettingsRequests(SiteRequest { id, now, op: SiteOp::SiteUrl })) { Ok(PeopleAnswer::Text(url)) => url, _ => String::new() };
+            match other(theo, |id, now| RootIn::ExportRequests(ExportRequest { id, now, reader, conversation, question, whole, extended, form, site }))? {
                 Answer::Saved(SavedAnswer::Document { filename, text }) if print => Ok(ok(json!({ "filename": filename, "markdown": text }))),
                 Answer::Saved(SavedAnswer::Document { filename, text }) => Ok(Out::Download { body: text, filename }),
                 _ => Err(wrong()),
@@ -433,7 +441,7 @@ mod tests {
     fn days_and_moments() {
         assert_eq!(day(0), "1970-01-01");
         assert_eq!(day(1_797_351_471), "2026-12-15");
-        assert_eq!(moment(1_797_351_471), "2026-12-15T16:17:51");
+        assert_eq!(moment(1_797_351_471), "2026-12-15T16:17:51+00:00");
         assert_eq!(seconds_of("1970-01-01"), Some(0));
         assert_eq!(seconds_of(&day(1_797_351_471)).map(day), Some("2026-12-15".to_string()));
         assert_eq!(seconds_of("2024-02-29").map(day), Some("2024-02-29".to_string()));

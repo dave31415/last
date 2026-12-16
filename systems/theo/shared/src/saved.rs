@@ -54,6 +54,10 @@ pub struct ExportRequest {
     /// Use that answer's go-deeper version, if it has one.
     pub extended: bool,
     pub form: DocumentForm,
+    /// The site's address as the owner set it (`https://theo.example`), for the document's byline;
+    /// empty when none is set. Brought by the door from the owner's settings, as the original's
+    /// export reads it from them.
+    pub site: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

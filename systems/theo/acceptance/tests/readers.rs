@@ -248,7 +248,7 @@ fn messages_travel_only_along_the_drawn_wires() {
     w.create("ann", Role::Friend, Status::Approved);
     let mark = w.sys.trace.len();
     w.log(LogOp::Record { kind: EventKind::SignUp, address: "1.2.3.4".into(), who: "ann".into(), detail: String::new() }).unwrap();
-    w.site(SiteOp::SetLimits(vec![("max_active".into(), 9)])).unwrap();
+    w.site(SiteOp::SetLimits(vec![("signups_per_day".into(), 9)])).unwrap();
     let lines = &w.sys.trace[mark..];
     assert_eq!(lines.len(), 4, "each request went to one part and its reply came straight back: {lines:#?}");
     assert!(lines.iter().all(|l| l.contains("log.") || l.contains("site.")));

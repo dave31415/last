@@ -3,7 +3,7 @@ role = "The gate in front of the chats. Nothing is asked of the agent unless it 
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
+requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now, and read or set how many answers may be written at once" }
 allowance = { dir = "requires", request = "AllowanceRequest", reply = "AllowanceReply", about = "Requires readers to say whether this reader may ask, and to record the question, its cost and how its answer ended" }
 chats = { dir = "requires", request = "PutRequest", reply = "PutReply", about = "Requires chats to put an allowed question to the agent in the reader's chat, to stop an answer, or to start a chat over for a fresh answer" }
 ended = { dir = "in", type = "AnswerEnded", about = "News that an answer has ended, how it ended and what it cost" }
@@ -19,6 +19,10 @@ test = "chats_refusals_come_first"
 [[contract]]
 text = "No more answers are being written at once than the owner allows."
 test = "answers_at_once_is_enforced"
+
+[[contract]]
+text = "The limit on answers at once is kept here, where it is enforced: the owner reads it here, with its words and range, sets it here, and the value read is the value enforced. A value outside 1 to 50 is refused in the original's words and changes nothing."
+test = "the_limit_enforced_is_the_one_reported"
 
 [[contract]]
 text = "A question that is refused, here or by chats, is not counted against the reader."

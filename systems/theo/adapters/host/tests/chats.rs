@@ -5,6 +5,8 @@
 //! started and what it was asked, so the test can see what the agent was told. Skipped when the
 //! library's data is not on this machine (see the README, "The real library").
 
+mod times;
+
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -67,7 +69,9 @@ impl Host {
     }
     fn call(&mut self, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
         let (status, _, text) = self.raw(method, path, body);
-        (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+        let reply: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+        times::check(path, &reply);
+        (status, reply)
     }
     fn get(&mut self, path: &str) -> (u16, Value) { self.call("GET", path, None) }
     fn post(&mut self, path: &str, body: Value) -> (u16, Value) { self.call("POST", path, Some(body)) }
@@ -253,10 +257,13 @@ fn a_chat_answers_refuses_and_is_kept_as_the_originals_routes_do() {
     assert_eq!(print["filename"], json!(format!("Theo - What is grace - {today}")));
     assert_eq!(host.get(&format!("/api/export/{conversation}?question=Never+asked")), (404, json!({ "detail": "This answer can't be found in the conversation." })));
     assert_eq!(host.get("/api/export/nosuch"), (404, json!({ "detail": "No such conversation." })));
+    // With the site's address set by the owner, the byline names it, as the original's.
+    assert_eq!(host.call("PUT", "/api/admin/settings", Some(json!({ "site_url": "https://theo.example/" }))).0, 200);
+    let (_, _, text) = host.raw("GET", &format!("/api/export/{conversation}?format=md&question=What+is+grace%3F"), None);
+    assert!(text.starts_with("# What is grace?\n\n*From Theo (theo.example), "), "{text}");
 
     // ---- the limits come after a chat that is not there, as in the original. Five answers at once
-    // is the original's default. (The owner's "Answers at once" setting is kept, but nothing tells
-    // the part that counts them, so the default is what is tested here.)
+    // is the original's default; the owner's setting is tested below.
     let busy: Vec<_> = (0..5).map(|_| {
         let chat = host.post("/api/sessions", json!({})).1["id"].as_str().unwrap().to_string();
         let (port, cookie) = (host.port, host.cookie.clone());
@@ -274,6 +281,24 @@ fn a_chat_answers_refuses_and_is_kept_as_the_originals_routes_do() {
     for answer in busy {
         assert_eq!(answer.join().unwrap().last().unwrap()["type"], "done");
     }
+
+    // ---- the owner's "Answers at once" is the limit enforced: set to one, a second answer while
+    // one is being written is refused; set back to two, it is taken.
+    let (status, set) = host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "max_active": 1 } })));
+    assert_eq!((status, set["limits"].as_array().unwrap().iter().find(|l| l["key"] == "max_active").unwrap()["value"].clone()), (200, json!(1)), "{set}");
+    let first = host.post("/api/sessions", json!({})).1["id"].as_str().unwrap().to_string();
+    let (port, cookie) = (host.port, host.cookie.clone());
+    let slow = std::thread::spawn(move || read_stream(port, &cookie, "POST", &format!("/api/sessions/{first}/messages"), json!({ "text": "Alone, very slowly?" })));
+    for _ in 0..200 {
+        if calls().contains("Alone, very slowly?") { break; }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let second = host.post("/api/sessions", json!({})).1["id"].as_str().unwrap().to_string();
+    assert_eq!(host.post(&format!("/api/sessions/{second}/messages"), json!({ "text": "Why?" })), (503, json!({ "detail": "Theo is busy answering other questions. Please try again in a minute." })));
+    assert_eq!(host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "max_active": 2 } }))).0, 200);
+    let taken = read_stream(host.port, &host.cookie, "POST", &format!("/api/sessions/{second}/messages"), json!({ "text": "Why?" }));
+    assert_eq!(taken.last().unwrap()["type"], "done", "{taken:?}");
+    assert_eq!(slow.join().unwrap().last().unwrap()["type"], "done");
 
     drop(host);
     let _ = std::fs::remove_dir_all(&state);

@@ -24,8 +24,9 @@ struct Waiting {
     whole: bool,
     extended: bool,
     form: DocumentForm,
+    site: String,
 }
-shared::stored!(struct Waiting { request, now, conversation, question, whole, extended, form });
+shared::stored!(struct Waiting { request, now, conversation, question, whole, extended, form, site });
 
 /// Nothing is kept but the requests the record has not yet answered.
 #[derive(Default)]
@@ -48,7 +49,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             state.last_request += 1;
             let wanted = TurnsWanted::One { conversation: req.conversation.clone(), up_to: None };
             let ask = TurnsRequest { id: state.last_request, reader: req.reader, wanted };
-            state.waiting.insert(state.last_request, Waiting { request: req.id, now: req.now, conversation: req.conversation, question: req.question, whole: req.whole, extended: req.extended, form: req.form });
+            state.waiting.insert(state.last_request, Waiting { request: req.id, now: req.now, conversation: req.conversation, question: req.question, whole: req.whole, extended: req.extended, form: req.form, site: req.site });
             (state, vec![Out::Turns(ask)])
         }
         In::TurnsReply(reply) => {
@@ -64,7 +65,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                     DocumentForm::Markdown => (false, Some("md")),
                     DocumentForm::Print => (true, None),
                 };
-                let (filename, text) = layout::export(&conversation, w.question.as_deref(), w.whole, w.extended, pictures, w.now, ext).ok_or_else(|| NO_ANSWER.to_string())?;
+                let (filename, text) = layout::export(&conversation, w.question.as_deref(), w.whole, w.extended, pictures, w.now, ext, &w.site).ok_or_else(|| NO_ANSWER.to_string())?;
                 Ok(Answer::Saved(SavedAnswer::Document { filename, text }))
             });
             (state, vec![Out::RequestsReply(Reply { id: w.request, result })])

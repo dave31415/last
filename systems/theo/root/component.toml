@@ -12,7 +12,7 @@ log_requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply"
 cost_requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", about = "The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids" }
 overview_requests = { dir = "provides", request = "OverviewRequest", reply = "PeopleReply", about = "The owner asks what is waiting for them, who is using Theo now, or for every public link with who made it" }
 chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
-ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
+ask_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now, and read or set how many answers may be written at once" }
 missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
 saved_requests = { dir = "provides", request = "SavedRequest", reply = "Reply", about = "List, open, continue or delete a reader's saved conversations" }
 search_requests = { dir = "provides", request = "SearchRequest", reply = "Reply", about = "Find a word or phrase in a reader's own saved conversations" }

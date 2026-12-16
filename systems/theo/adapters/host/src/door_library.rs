@@ -145,6 +145,9 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
             }
         }
 
-        _ => Err(refused(501, "This part of Theo is not in the new version yet.")),
+        // The original's addresses not built here (its index has tables that ours lacks): said
+        // plainly, not taken for an address the original does not have.
+        ["crossrefs"] | ["harmony", ..] if get => Err(refused(501, "This part of Theo is not in the new version yet.")),
+        _ => Err(crate::http::no_such_address(get)),
     }
 }

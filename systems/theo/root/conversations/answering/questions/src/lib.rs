@@ -9,10 +9,13 @@ use alloc::collections::{BTreeMap, VecDeque};
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{AllowanceOp, AllowanceRequest, Answer, AnswerInProgress, AskAnswer, AskKind, AskOp, ChatId, Outcome, Put, PutOp, PutRequest, Reader, Reply};
+use shared::{check_limit, LimitSpec, AllowanceOp, AllowanceRequest, Answer, AnswerInProgress, AskAnswer, AskKind, AskOp, ChatId, Outcome, Put, PutOp, PutRequest, Reader, Reply};
 
 /// How many answers may be written at once unless the owner says otherwise.
 pub const ANSWERS_AT_ONCE: u32 = 5;
+/// The owner's limit on answers at once, in the original's words for the settings page. It is
+/// kept here, by the part that enforces it, so the value the owner sets is the value enforced.
+pub const LIMIT: LimitSpec = LimitSpec { key: "max_active", default: ANSWERS_AT_ONCE as i64, min: 1, max: 50, label: "Answers at once", help: "Answers written at the same moment; more get \"Theo is busy\". Each takes up to about 0.5 GB of memory: about 4 on a 4 GB server, 8 on 8 GB." };
 const BUSY: &str = "Theo is busy answering other questions. Please try again in a minute.";
 
 /// An outside request on its way through readers and chats.
@@ -108,17 +111,21 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         In::Requests(req) => {
             let owner = req.reader.owner;
             let op = match req.op {
-                AskOp::BeingAnswered | AskOp::SetAnswersAtOnce(_) if !owner => return (state, reply(req.id, Err("Only the owner can do that.".to_string()))),
+                AskOp::BeingAnswered | AskOp::AnswersAtOnce | AskOp::SetAnswersAtOnce(_) if !owner => return (state, reply(req.id, Err("Only the owner can do that.".to_string()))),
                 AskOp::BeingAnswered => {
                     let mut all: Vec<AnswerInProgress> = state.running.values().map(|r| AnswerInProgress { reader: r.reader.id, question: r.question.clone(), seconds: req.now.saturating_sub(r.since) }).collect();
                     all.sort_by(|a, b| b.seconds.cmp(&a.seconds));
                     return (state, reply(req.id, Ok(AskAnswer::BeingAnswered(all))));
                 }
+                AskOp::AnswersAtOnce => {
+                    let value = LIMIT.at(i64::from(state.at_once.unwrap_or(ANSWERS_AT_ONCE)));
+                    return (state, vec![Out::RequestsReply(Reply { id: req.id, result: Ok(Answer::Limit(value)) })]);
+                }
                 AskOp::SetAnswersAtOnce(n) => {
-                    if !(1..=50).contains(&n) {
-                        return (state, reply(req.id, Err("Answers at once must be between 1 and 50.".to_string())));
+                    if let Err(why) = check_limit(&LIMIT, n) {
+                        return (state, reply(req.id, Err(why)));
                     }
-                    state.at_once = Some(n);
+                    state.at_once = Some(n as u32); // 1 to 50, checked above
                     return (state, vec![Out::RequestsReply(Reply { id: req.id, result: Ok(Answer::Done) })]);
                 }
                 AskOp::Stop { chat } => {

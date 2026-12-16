@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Find the passage a reader describes; and (the owner) set the daily limit
+    /// Find the passage a reader describes; and (the owner) read or set the daily limit
     Requests(shared::FindPassageRequest),
     /// The reply to writing
     WritingReply(shared::WritingResult),

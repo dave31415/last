@@ -4,7 +4,7 @@ leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them, and follow the explanation as it is written; and (the owner) set the daily limit" }
+requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them, and follow the explanation as it is written; and (the owner) read or set the daily limit" }
 writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have a new explanation written" }
 words = { dir = "in", type = "WritingWords", about = "The words of an explanation as the model writes them, before it is finished" }
 
@@ -39,3 +39,7 @@ test = "only_from_what_every_reader_may_see"
 [[contract]]
 text = "The writer is told who the reader is only in the original's fixed words, chosen by the reader's settings (as the original, without the note on their Bible); a choice that is not known is the default, and nothing the reader typed in their settings reaches the writer."
 test = "the_writer_is_told_of_the_reader_in_fixed_words"
+
+[[contract]]
+text = "The daily limit is kept here, where it is enforced: the owner (and nobody else) reads it here, with the original's words and range for the settings page, and the value read is the value enforced. A value out of range is refused in the original's words and changes nothing."
+test = "the_limit_read_is_the_one_enforced"

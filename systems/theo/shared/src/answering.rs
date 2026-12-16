@@ -54,8 +54,10 @@ pub enum AskOp {
     Stop { chat: ChatId },
     /// The owner only: who is being answered now.
     BeingAnswered,
+    /// The owner only: how many answers may be written at once, with the limit's words.
+    AnswersAtOnce,
     /// The owner only.
-    SetAnswersAtOnce(u32),
+    SetAnswersAtOnce(i64),
 }
 
 /// A browser's request for the pieces of an answer it did not receive.

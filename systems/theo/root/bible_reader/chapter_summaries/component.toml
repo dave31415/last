@@ -4,7 +4,7 @@ leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of a chapter, and follow one as it is written; and (the owner) withdraw one, have it written again, or set the daily limit" }
+requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of a chapter, and follow one as it is written; and (the owner) withdraw one, have it written again, or read or set the daily limit" }
 writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have a new summary written" }
 words = { dir = "in", type = "WritingWords", about = "The words of a summary as the model writes them, before it is finished" }
 
@@ -35,3 +35,7 @@ test = "withdrawn_and_forgotten"
 [[contract]]
 text = "A summary is kept for everyone, so whoever asks, it is written only from commentaries every reader may see and an AI model may be given. Sermons are not used."
 test = "only_from_what_every_reader_may_see"
+
+[[contract]]
+text = "The daily limit is kept here, where it is enforced: the owner (and nobody else) reads it here, with the original's words and range for the settings page, and the value read is the value enforced. A value out of range is refused in the original's words and changes nothing."
+test = "the_limit_read_is_the_one_enforced"

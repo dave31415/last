@@ -27,8 +27,10 @@ pub enum ChapterSummaryOp {
     Withdraw { book: String, chapter: u32, withdrawn: bool },
     /// The owner only: drop it, so the next reader to ask has it written again.
     Forget { book: String, chapter: u32 },
+    /// The owner only: the daily limit, with its words.
+    DailyLimit,
     /// The owner only.
-    SetDailyLimit(u32),
+    SetDailyLimit(i64),
 }
 
 /// Verses to explain, optionally with the reader's short question about them.
@@ -48,8 +50,10 @@ pub enum ExplanationOp {
     Explain { verses: String, question: String, settings: Settings },
     /// What a writing has so far, after the first `after` characters, which the asker has.
     Follow { writing: u64, after: u32 },
+    /// The owner only: the daily limit, with its words.
+    DailyLimit,
     /// The owner only.
-    SetDailyLimit(u32),
+    SetDailyLimit(i64),
 }
 
 /// A request about the introduction to a book of the Bible.
@@ -84,8 +88,10 @@ pub struct FindPassageRequest {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FindPassageOp {
     Find { description: String },
+    /// The owner only: the daily limit, with its words.
+    DailyLimit,
     /// The owner only.
-    SetDailyLimit(u32),
+    SetDailyLimit(i64),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

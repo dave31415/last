@@ -2,6 +2,8 @@
 //! real state file, with a stand-in for the Claude program so that no AI model is called.
 //! Skipped when the library's data is not on this machine.
 
+mod times;
+
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -70,7 +72,9 @@ impl Host {
     }
     fn call(&mut self, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
         let (status, _, text) = self.raw(method, path, body, true);
-        (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+        let reply: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+        times::check(path, &reply);
+        (status, reply)
     }
     fn get(&mut self, path: &str) -> (u16, Value) { self.call("GET", path, None) }
     fn post(&mut self, path: &str, body: Value) -> (u16, Value) { self.call("POST", path, Some(body)) }

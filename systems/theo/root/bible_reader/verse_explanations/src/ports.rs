@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Explain these verses, or answer a short question about them, and follow the explanation as it is written; and (the owner) set the daily limit
+    /// Explain these verses, or answer a short question about them, and follow the explanation as it is written; and (the owner) read or set the daily limit
     Requests(shared::ExplanationRequest),
     /// The reply to writing
     WritingReply(shared::WritingResult),

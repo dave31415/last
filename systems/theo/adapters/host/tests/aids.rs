@@ -5,6 +5,8 @@
 //! between, so the test can see the words arrive before the piece is finished. Skipped when the
 //! library's data is not on this machine (see the README, "The real library").
 
+mod times;
+
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -70,7 +72,9 @@ impl Host {
         if let Some(set) = head.lines().find_map(|l| l.strip_prefix("Set-Cookie: ")) {
             self.cookie = set.split(';').next().unwrap().to_string();
         }
-        (head[9..12].parse().unwrap(), serde_json::from_str(text).unwrap_or(Value::Null))
+        let reply: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        times::check(path, &reply);
+        (head[9..12].parse().unwrap(), reply)
     }
     fn get(&mut self, path: &str) -> (u16, Value) { self.call("GET", path, None) }
     fn post(&mut self, path: &str, body: Value) -> (u16, Value) { self.call("POST", path, Some(body)) }
@@ -155,7 +159,7 @@ fn a_study_aid_is_shown_as_it_is_written_and_then_kept() {
     // Now it is kept: the page is told so, and asking again gives it whole and at once.
     let (status, kept) = host.get("/api/summary?ref=Rom+8");
     assert_eq!((status, &kept["status"], &kept["text"], &kept["hidden"]), (200, &json!("saved"), &json!("Paul writes of life in the Spirit."), &json!(false)));
-    assert_eq!((&kept["book"], &kept["chapter"], &kept["sources"], kept["model"].is_string(), kept["created"].as_str().unwrap().len()), (&json!("Rom"), &json!(8), &done["sources"], true, 19));
+    assert_eq!((&kept["book"], &kept["chapter"], &kept["sources"], kept["model"].is_string(), kept["created"].as_str().unwrap().len()), (&json!("Rom"), &json!(8), &done["sources"], true, 25));
     let again = host.stream("/api/summary", json!({ "ref": "Romans 8" }));
     assert_eq!(again.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>(), [json!({ "type": "text", "text": "Paul writes of life in the Spirit." }), done.clone()]);
     assert!(again.last().unwrap().0 < Duration::from_millis(250), "a kept summary is not written again");
@@ -278,7 +282,7 @@ fn an_introduction_written_ahead_of_time_is_given_as_the_original_gives_it() {
     keys.sort();
     assert_eq!(keys, ["book", "created", "model", "sources", "text", "title"]);
     assert_eq!((&intro["book"], &intro["title"], &intro["text"]), (&json!("Romans"), &json!("Romans"), &json!("Paul writes of life in the Spirit.")));
-    assert!(intro["model"].is_string() && intro["created"].as_str().unwrap().len() == 19, "{intro}");
+    assert!(intro["model"].is_string() && intro["created"].as_str().unwrap().len() == 25, "{intro}");
     let sources = intro["sources"].as_array().unwrap();
     assert!(!sources.is_empty());
     for s in sources {

@@ -4,6 +4,8 @@
 //!
 //! The helpers are those of `door.rs`, copied so that the two files can change apart.
 
+mod times;
+
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -62,7 +64,9 @@ impl Host {
         if let Some(set) = head.lines().find_map(|l| l.strip_prefix("Set-Cookie: ")) {
             self.cookie = set.split(';').next().unwrap().to_string();
         }
-        (head[9..12].parse().unwrap(), serde_json::from_str(text).unwrap_or(Value::Null))
+        let reply: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        times::check(path, &reply);
+        (head[9..12].parse().unwrap(), reply)
     }
     fn get(&mut self, path: &str) -> (u16, Value) { self.call("GET", path, None) }
     fn post(&mut self, path: &str, body: Value) -> (u16, Value) { self.call("POST", path, Some(body)) }

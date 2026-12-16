@@ -140,18 +140,14 @@ fn all_feedback(theo: &Arc<Theo>, reader: &Reader, days: u32) -> Result<Out, Out
 
 // ---------------------------------------------------------------- public links
 
-/// A time as the original keeps it for a public link: with the offset from UTC written out.
-fn stamp(seconds: u64) -> String {
-    format!("{}+00:00", moment(seconds))
-}
 
 fn public_links(theo: &Arc<Theo>, reader: &Reader) -> Result<Out, Out> {
     let PeopleAnswer::PublicLinks(links) = overview(theo, reader, OverviewOp::PublicLinks)? else { return Err(wrong()) };
     let pages: Vec<Value> = (links.iter())
         .map(|l| json!({
-            "key": l.key, "question": l.title, "questions": l.questions, "last": l.last, "created": stamp(l.made), "views": l.views, "user_id": l.maker, "name": l.name,
+            "key": l.key, "question": l.title, "questions": l.questions, "last": l.last, "created": moment(l.made), "views": l.views, "user_id": l.maker, "name": l.name,
             "featured": l.example,
-            "deleted": l.deleted.map(stamp),
+            "deleted": l.deleted.map(moment),
         }))
         .collect();
     Ok(ok(json!({ "pages": pages })))

@@ -21,3 +21,7 @@ test = "sources_are_listed_once"
 [[contract]]
 text = "The answer is found by its question, as the original finds it: its latest asking, or the last answer when none is named; a question not in the conversation is refused, even for the whole of it. Go deeper's version is used only for the answer asked for."
 test = "the_answer_is_found_by_its_question_as_the_original_finds_it"
+
+[[contract]]
+text = "The byline names the site's address as the owner set it, without its scheme, before the date (\"From Theo (theo.example), 2 December 2026.\"), as the original's does; with none set, it names none."
+test = "the_byline_names_the_site_as_the_original_does"

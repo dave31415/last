@@ -10,11 +10,13 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, FindPassageOp, Library, ReaderId, Reply, StudyAnswer, WritingKind, WritingRequest, DAY};
+use shared::{check_limit, Answer, FindPassageOp, LimitSpec, Library, ReaderId, Reply, StudyAnswer, WritingKind, WritingRequest, DAY};
 
 /// How many passages a reader may have found from a description in a day, unless the owner says otherwise.
 pub const DEFAULT_LIMIT: u32 = 50;
 pub const MAX_LIMIT: u32 = 10_000;
+/// The daily limit as the owner's settings page shows it, in the original's words.
+pub const LIMIT: LimitSpec = LimitSpec { key: "lookups_per_day", default: DEFAULT_LIMIT as i64, min: 0, max: MAX_LIMIT as i64, label: "Bible-reader lookups a day", help: "Passages found from a description (\"the prodigal son\"), for each reader. Cheap, not free." };
 /// How much of what was typed is used, and how much of the model's reply.
 const TYPED_MOST: usize = 200;
 const SUGGESTION_MOST: usize = 80;
@@ -84,12 +86,12 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
         In::Requests(req) => req,
     };
     let result = match req.op {
-        FindPassageOp::SetDailyLimit(_) if !req.reader.owner => Err("Only the owner can do that.".to_string()),
-        FindPassageOp::SetDailyLimit(limit) if limit > MAX_LIMIT => Err(format!("Bible-reader lookups a day must be between 0 and {MAX_LIMIT}.")),
-        FindPassageOp::SetDailyLimit(limit) => {
-            state.limit = Some(limit);
-            Ok(Answer::Done)
-        }
+        FindPassageOp::SetDailyLimit(_) | FindPassageOp::DailyLimit if !req.reader.owner => Err("Only the owner can do that.".to_string()),
+        FindPassageOp::DailyLimit => Ok(Answer::Limit(LIMIT.at(i64::from(state.limit.unwrap_or(DEFAULT_LIMIT))))),
+        FindPassageOp::SetDailyLimit(limit) => check_limit(&LIMIT, limit).map(|()| {
+            state.limit = Some(limit as u32); // within 0 to MAX_LIMIT, checked
+            Answer::Done
+        }),
         FindPassageOp::Find { description } => {
             let description: String = description.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(TYPED_MOST).collect();
             if description.is_empty() {

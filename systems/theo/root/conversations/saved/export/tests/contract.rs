@@ -34,7 +34,7 @@ fn conversation() -> Conversation {
 /// Question `turn` (from 0), or the whole conversation (named by its last answer).
 fn request(id: u64, turn: Option<u32>, extended: bool, form: DocumentForm) -> ExportRequest {
     let question = turn.map(|n| conversation().turns.get(n as usize).map_or("A question never asked".to_string(), |t| t.question.clone()));
-    ExportRequest { id, now: DEC_10, reader: Reader { id: 4242, owner: false }, conversation: "c1".into(), question, whole: turn.is_none(), extended, form }
+    ExportRequest { id, now: DEC_10, reader: Reader { id: 4242, owner: false }, conversation: "c1".into(), question, whole: turn.is_none(), extended, form, site: String::new() }
 }
 
 /// Sends the request, answers for the record, and gives back the reply.
@@ -169,4 +169,18 @@ fn the_answer_is_found_by_its_question_as_the_original_finds_it() {
     // The whole conversation, extended: only the answer asked for (each asking of its question) is the deeper version.
     let whole = text(ask(Some("And is it ever finished?"), true, true));
     assert!(whole.contains("The thorough version, read more widely.") && whole.contains("Asked again: a verdict.") && !whole.contains("Deeper again."), "{whole}");
+}
+
+#[test]
+fn the_byline_names_the_site_as_the_original_does() {
+    let byline = |site: &str| {
+        let req = ExportRequest { site: site.into(), ..request(3, Some(0), false, DocumentForm::Markdown) };
+        let text = match export_with(req, Ok(vec![conversation()])).result { Ok(Answer::Saved(SavedAnswer::Document { text, .. })) => text, other => panic!("{other:?}") };
+        text.lines().find(|l| l.starts_with("*From Theo")).unwrap().to_string()
+    };
+    let plain = byline("");
+    assert!(plain.starts_with("*From Theo ") && !plain.contains('('), "{plain}");
+    let with = |host: &str| plain.replacen("*From Theo ", &format!("*From Theo ({host}), "), 1);
+    assert_eq!(byline("https://theo.example/"), with("theo.example"));
+    assert_eq!(byline("http://localhost:8088"), with("localhost:8088"));
 }

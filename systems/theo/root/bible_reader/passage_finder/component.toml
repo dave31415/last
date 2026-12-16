@@ -4,7 +4,7 @@ leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "FindPassageRequest", reply = "Reply", about = "Find the passage a reader describes; and (the owner) set the daily limit" }
+requests = { dir = "provides", request = "FindPassageRequest", reply = "Reply", about = "Find the passage a reader describes; and (the owner) read or set the daily limit" }
 writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have the small AI model suggest a passage" }
 
 [[contract]]
@@ -18,3 +18,7 @@ test = "daily_limit_is_enforced"
 [[contract]]
 text = "Nothing a reader typed is kept after the reply."
 test = "descriptions_are_not_kept"
+
+[[contract]]
+text = "The daily limit is kept here, where it is enforced: the owner (and nobody else) reads it here, with the original's words and range for the settings page, and the value read is the value enforced. A value out of range is refused in the original's words and changes nothing."
+test = "the_limit_read_is_the_one_enforced"

@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Read or ask for the summary of a chapter, and follow one as it is written; and (the owner) withdraw one, have it written again, or set the daily limit
+    /// Read or ask for the summary of a chapter, and follow one as it is written; and (the owner) withdraw one, have it written again, or read or set the daily limit
     Requests(shared::ChapterSummaryRequest),
     /// The reply to writing
     WritingReply(shared::WritingResult),

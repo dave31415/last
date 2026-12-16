@@ -348,3 +348,25 @@ fn only_from_what_every_reader_may_see() {
     assert!(!asked[0].passages.contains("Owner only") && !asked[0].passages.contains("A sermon"), "{}", asked[0].passages);
     let _ = state;
 }
+
+#[test]
+fn the_limit_read_is_the_one_enforced() {
+    let read = |state, reader| {
+        let (state, out) = go(state, In::Requests(ExplanationRequest { id: 5, now: T, reader, op: ExplanationOp::DailyLimit }));
+        (state, reply(&out).result.clone())
+    };
+    let (state, result) = read(State::default(), owner());
+    let Ok(Answer::Limit(l)) = result else { panic!("{result:?}") };
+    assert_eq!((l.key.as_str(), l.label.as_str(), l.value, l.default, l.min, l.max), ("explains_per_day", "Quick explanations a day", 20, 20, 0, 1000));
+    assert!(l.help.starts_with("Ask Theo on verses chosen in the Bible reader"));
+    let (state, result) = read(state, ann());
+    assert_eq!(result, Err("Only the owner can do that.".into()));
+    let (state, out) = go(state, In::Requests(ExplanationRequest { id: 6, now: T, reader: owner(), op: ExplanationOp::SetDailyLimit(-1) }));
+    assert_eq!(reply(&out).result, Err("Quick explanations a day must be between 0 and 1000.".into()));
+    // Set to none: none is read back, and none is what a reader is allowed.
+    let (state, _) = go(state, In::Requests(ExplanationRequest { id: 7, now: T, reader: owner(), op: ExplanationOp::SetDailyLimit(0) }));
+    let (state, result) = read(state, owner());
+    assert!(matches!(result, Ok(Answer::Limit(LimitValue { value: 0, .. }))), "{result:?}");
+    let (_, out) = go(state, explain(8, T, ann(), "John 3:16", "", plain()));
+    assert!(reply(&out).result.is_err());
+}

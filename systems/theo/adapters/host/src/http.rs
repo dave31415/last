@@ -67,6 +67,12 @@ pub fn refused(status: u16, why: impl Into<String>) -> Out {
     Out::Json { status, body: json!({ "detail": why.into() }), cookie: None }
 }
 
+/// An address under `/api/` the original has no route for: as the original's server answers it,
+/// 404 to a GET (its pages' catch-all refuses `/api/` paths) and 405 to anything else.
+pub fn no_such_address(get: bool) -> Out {
+    if get { refused(404, "Not Found") } else { refused(405, "Method Not Allowed") }
+}
+
 /// A refusal passed on from one of Theo's parts, with the status the original gives that
 /// sentence (see `status.rs`). Only these are looked up: a sentence the door words itself keeps
 /// the status it is given, whatever it begins with.

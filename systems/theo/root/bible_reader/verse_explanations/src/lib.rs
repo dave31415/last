@@ -11,12 +11,14 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use shared::stored::Table;
-use shared::{AidSource, Answer, ExplanationOp, Library, ReaderId, Reply, SoFar, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
+use shared::{check_limit, AidSource, Answer, ExplanationOp, LimitSpec, Library, ReaderId, Reply, SoFar, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
 
 /// New explanations a reader may have in a day unless the owner says otherwise, and the most
 /// the owner may allow.
 pub const DEFAULT_LIMIT: u32 = 20;
 pub const MOST_LIMIT: u32 = 1000;
+/// The daily limit as the owner's settings page shows it, in the original's words.
+pub const LIMIT: LimitSpec = LimitSpec { key: "explains_per_day", default: DEFAULT_LIMIT as i64, min: 0, max: MOST_LIMIT as i64, label: "Quick explanations a day", help: "Ask Theo on verses chosen in the Bible reader: a short explanation from the commentaries (a few cents each). Separate from the questions a day; ones already written for the same verses are free." };
 /// The words of commentary given to the model in all, and the least each commentary gets.
 pub const TOTAL_WORDS: usize = 12_000;
 pub const MIN_SHARE: usize = 1_500;
@@ -132,15 +134,16 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
     state.writings.retain(|_, job| job.asked + FOLLOWED_FOR > now);
     let refuse = |state: State, why: String| (state, vec![Out::RequestsReply(Reply { id: req.id, result: Err(why) })]);
     let (verses, question, settings) = match req.op {
+        ExplanationOp::SetDailyLimit(_) | ExplanationOp::DailyLimit if !reader.owner => return refuse(state, "Only the owner can do that.".to_string()),
+        ExplanationOp::DailyLimit => {
+            let result = Ok(Answer::Limit(LIMIT.at(i64::from(state.limit.unwrap_or(DEFAULT_LIMIT)))));
+            return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
+        }
         ExplanationOp::SetDailyLimit(limit) => {
-            let result = if !reader.owner {
-                Err("Only the owner can do that.".to_string())
-            } else if limit > MOST_LIMIT {
-                Err(format!("Quick explanations a day must be between 0 and {MOST_LIMIT}."))
-            } else {
-                state.limit = Some(limit);
-                Ok(Answer::Done)
-            };
+            let result = check_limit(&LIMIT, limit).map(|()| {
+                state.limit = Some(limit as u32); // within 0 to MOST_LIMIT, checked
+                Answer::Done
+            });
             return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
         }
         ExplanationOp::Follow { writing, after } => {

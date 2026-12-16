@@ -30,13 +30,53 @@ fn joining(theo: &Arc<Theo>, op: JoinOp) -> Result<PeopleAnswer, Out> {
     people(theo, |id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: vec![], op }))
 }
 
-/// The limits the owner sets: those on questions (kept by the usage part), then those on
-/// sign-ups and on answers at once (kept by the site part).
-fn limits(theo: &Arc<Theo>) -> Result<(Vec<LimitValue>, Vec<LimitValue>), Out> {
-    match (usage(theo, UsageOp::Limits)?, site(theo, SiteOp::Limits)?) {
-        (PeopleAnswer::Limits(questions), PeopleAnswer::Limits(others)) => Ok((questions, others)),
-        _ => Err(wrong()),
+/// The parts that keep a limit the owner sets, in the order the original's settings page lists
+/// the limits. Each limit is kept by the part that enforces it; the door only asks each part for
+/// its own and lays them out.
+#[derive(Clone, Copy, PartialEq)]
+enum Keeper { Usage, Finder, Explanations, Summaries, Site, Questions }
+const KEEPERS: [Keeper; 6] = [Keeper::Usage, Keeper::Finder, Keeper::Explanations, Keeper::Summaries, Keeper::Site, Keeper::Questions];
+
+fn other(theo: &Arc<Theo>, make: impl FnOnce(u64, u64) -> RootIn) -> Result<Answer, Out> {
+    theo.other(make).map_err(theo_refused)
+}
+
+impl Keeper {
+    /// The limits this part keeps, as they stand.
+    fn limits(self, theo: &Arc<Theo>, reader: &Reader) -> Result<Vec<LimitValue>, Out> {
+        let r = reader.clone();
+        let one = |answer: Answer| match answer { Answer::Limit(l) => Ok(vec![l]), _ => Err(wrong()) };
+        match self {
+            Keeper::Usage => match usage(theo, UsageOp::Limits)? { PeopleAnswer::Limits(all) => Ok(all), _ => Err(wrong()) },
+            Keeper::Site => match site(theo, SiteOp::Limits)? { PeopleAnswer::Limits(all) => Ok(all), _ => Err(wrong()) },
+            Keeper::Finder => one(other(theo, |id, now| RootIn::FinderRequests(FindPassageRequest { id, now, reader: r, op: FindPassageOp::DailyLimit }))?),
+            Keeper::Explanations => one(other(theo, |id, now| RootIn::ExplanationRequests(ExplanationRequest { id, now, reader: r, op: ExplanationOp::DailyLimit }))?),
+            Keeper::Summaries => one(other(theo, |id, now| RootIn::ChapterSummaryRequests(ChapterSummaryRequest { id, now, reader: r, op: ChapterSummaryOp::DailyLimit }))?),
+            Keeper::Questions => one(other(theo, |id, now| RootIn::AskRequests(AskRequest { id, now, reader: r, op: AskOp::AnswersAtOnce }))?),
+        }
     }
+    /// Give this part new values for its limits; it checks them and refuses in its own words.
+    fn set(self, theo: &Arc<Theo>, reader: &Reader, values: Vec<(String, i64)>) -> Result<(), Out> {
+        let r = reader.clone();
+        let value = values.first().map_or(0, |(_, v)| *v);
+        match self {
+            Keeper::Usage => usage(theo, UsageOp::SetLimits(values)).map(drop),
+            Keeper::Site => site(theo, SiteOp::SetLimits(values)).map(drop),
+            Keeper::Finder => other(theo, |id, now| RootIn::FinderRequests(FindPassageRequest { id, now, reader: r, op: FindPassageOp::SetDailyLimit(value) })).map(drop),
+            Keeper::Explanations => other(theo, |id, now| RootIn::ExplanationRequests(ExplanationRequest { id, now, reader: r, op: ExplanationOp::SetDailyLimit(value) })).map(drop),
+            Keeper::Summaries => other(theo, |id, now| RootIn::ChapterSummaryRequests(ChapterSummaryRequest { id, now, reader: r, op: ChapterSummaryOp::SetDailyLimit(value) })).map(drop),
+            Keeper::Questions => other(theo, |id, now| RootIn::AskRequests(AskRequest { id, now, reader: r, op: AskOp::SetAnswersAtOnce(value) })).map(drop),
+        }
+    }
+}
+
+/// Every limit the owner sets, each with the part that keeps it, in the original's order.
+fn limits(theo: &Arc<Theo>, reader: &Reader) -> Result<Vec<(Keeper, LimitValue)>, Out> {
+    let mut all = Vec::new();
+    for keeper in KEEPERS {
+        all.extend(keeper.limits(theo, reader)?.into_iter().map(|l| (keeper, l)));
+    }
+    Ok(all)
 }
 
 /// The short name the original's pages know a kind of sign-in event by.
@@ -44,9 +84,8 @@ fn kind_name(kind: EventKind) -> &'static str {
     match kind { EventKind::SignUp => "signup", EventKind::SignUpFailed => "signup_failed", EventKind::LoginFailed => "login_failed", EventKind::InviteFailed => "invite_failed", EventKind::Blocked => "blocked" }
 }
 
-fn settings(theo: &Arc<Theo>) -> Result<Out, Out> {
-    let (mut limits, others) = limits(theo)?;
-    limits.extend(others);
+fn settings(theo: &Arc<Theo>, reader: &Reader) -> Result<Out, Out> {
+    let limits: Vec<LimitValue> = limits(theo, reader)?.into_iter().map(|(_, l)| l).collect();
     let url = match site(theo, SiteOp::SiteUrl)? { PeopleAnswer::Text(url) => url, _ => String::new() };
     Ok(ok(json!({
         "limits": limits.iter().map(|l| json!({ "key": l.key, "label": l.label, "help": l.help, "value": l.value, "default": l.default, "min": l.min, "max": l.max })).collect::<Vec<_>>(),
@@ -123,30 +162,43 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
                 _ => Err(wrong()),
             }
         }
-        ["settings"] if get => settings(theo),
+        ["settings"] if get => settings(theo, reader),
         ["settings"] if put => {
             if let Some(wanted) = asked.body["limits"].as_object() {
-                // Each limit goes to the part that keeps it.
-                let (questions, others) = limits(theo)?;
-                let of = |kept: &[LimitValue]| wanted.iter().filter(|(key, _)| kept.iter().any(|l| l.key == **key)).filter_map(|(key, value)| Some((key.clone(), value.as_i64()?))).collect::<Vec<_>>();
-                let (for_usage, for_site) = (of(&questions), of(&others));
-                if !for_usage.is_empty() {
-                    usage(theo, UsageOp::SetLimits(for_usage))?;
+                // Each limit goes to the part that keeps it. One no part keeps goes to the site
+                // part, which keeps what belongs to no single part and refuses it in the original's
+                // words; it is asked first, so such a refusal changes nothing.
+                let kept = limits(theo, reader)?;
+                let keeper_of = |key: &str| kept.iter().find(|(_, l)| l.key == key).map(|(k, _)| *k);
+                let unknown: Vec<(String, i64)> = wanted.iter().filter(|(key, _)| keeper_of(key).is_none()).map(|(key, v)| (key.clone(), v.as_i64().unwrap_or(0))).collect();
+                if !unknown.is_empty() {
+                    site(theo, SiteOp::SetLimits(unknown))?;
                 }
-                if !for_site.is_empty() {
-                    site(theo, SiteOp::SetLimits(for_site))?;
+                for keeper in KEEPERS {
+                    let values: Vec<(String, i64)> = wanted.iter().filter(|(key, _)| keeper_of(key) == Some(keeper)).filter_map(|(key, value)| Some((key.clone(), value.as_i64()?))).collect();
+                    if values.is_empty() {
+                        continue;
+                    }
+                    // The study aids and answers at once keep one limit each.
+                    if matches!(keeper, Keeper::Usage | Keeper::Site) {
+                        keeper.set(theo, reader, values)?;
+                    } else {
+                        for one in values {
+                            keeper.set(theo, reader, vec![one])?;
+                        }
+                    }
                 }
             }
             if let Some(url) = asked.body["site_url"].as_str() {
                 site(theo, SiteOp::SetSetting("site_url".into(), url.trim().to_string()))?;
             }
-            settings(theo)
+            settings(theo, reader)
         }
         ["signup"] if get => signup(theo),
         ["signup"] if put => {
             joining(theo, JoinOp::SetQuestion { question: asked.text("question"), answer: asked.text("answer") })?;
             signup(theo)
         }
-        _ => Err(refused(501, "This part of Theo is not in the new version yet.")),
+        _ => Err(crate::http::no_such_address(get)),
     }
 }

@@ -84,5 +84,7 @@ pub enum Answer {
     Feedback(FeedbackAnswer),
     Study(StudyAnswer),
     Browse(BrowseAnswer),
+    /// A limit the owner sets, as the part that keeps and enforces it says it stands.
+    Limit(LimitValue),
 }
-crate::stored!(enum Answer { Done, Asking(a), Saved(a), Link(a), Summary(a), Feedback(a), Study(a), Browse(a) });
+crate::stored!(enum Answer { Done, Asking(a), Saved(a), Link(a), Summary(a), Feedback(a), Study(a), Browse(a), Limit(a) });

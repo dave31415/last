@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once
+    /// Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now, and read or set how many answers may be written at once
     Requests(shared::AskRequest),
     /// The reply to allowance
     AllowanceReply(shared::AllowanceReply),

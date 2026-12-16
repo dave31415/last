@@ -1,4 +1,4 @@
-purpose = "What the owner sets that belongs to no single part: the site's address, how many people may sign up in a day (from one place, and in all), and how many answers may be written at once."
+purpose = "What the owner sets that belongs to no single part: the site's address, and how many people may sign up in a day (from one place, and in all)."
 role = "It holds the owner's general settings. The outside reads and changes them; membership asks it for the limits on sign-ups."
 leaf = true
 

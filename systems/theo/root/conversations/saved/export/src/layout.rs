@@ -218,7 +218,7 @@ fn list(out: &mut Vec<String>, heading: &str, items: &[String], numbered: bool) 
 /// is named), or for the whole conversation it is in. None if that question has no answer here.
 /// `extended`: that answer's go-deeper version, where it has one. `pictures`: keep the map, family
 /// and timeline blocks for the page to draw.
-pub fn export(c: &Conversation, question: Option<&str>, whole: bool, extended: bool, pictures: bool, now: u64, ext: Option<&str>) -> Option<(String, String)> {
+pub fn export(c: &Conversation, question: Option<&str>, whole: bool, extended: bool, pictures: bool, now: u64, ext: Option<&str>, site: &str) -> Option<(String, String)> {
     let i = match question {
         Some(q) => c.turns.iter().rposition(|t| t.question == q.trim())?,
         None => c.turns.len().checked_sub(1)?,
@@ -234,7 +234,10 @@ pub fn export(c: &Conversation, question: Option<&str>, whole: bool, extended: b
     };
     let setting = |name: &str| last.settings.0.iter().find(|(n, v)| n == name && !v.is_empty()).map(|(_, v)| v.as_str());
     let (y, m, d) = date(last.asked_at);
-    let mut line = format!("*From Theo {d} {} {y}.", MONTHS[(m as usize - 1) % 12]);
+    // The site's address without its scheme, as the original writes it: "From Theo (theo.example), 10 December 2026."
+    let host = site.strip_prefix("https://").or_else(|| site.strip_prefix("http://")).unwrap_or(site).trim_end_matches('/');
+    let at = if host.is_empty() { String::new() } else { format!("({host}), ") };
+    let mut line = format!("*From Theo {at}{d} {} {y}.", MONTHS[(m as usize - 1) % 12]);
     for name in SHOWN {
         if let Some(value) = setting(name) {
             line.push_str(&format!(" {name}: {value}."));

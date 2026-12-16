@@ -12,11 +12,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 use shared::{check_limit, PeopleAnswer, LimitSpec, LimitValue, PeopleReply, SiteOp};
 
-/// The limits kept here: the ones that belong to no single part.
-pub const LIMITS: [LimitSpec; 3] = [
+/// The limits kept here: the ones that belong to no single part. (Answers at once is kept by the
+/// part that enforces it, `conversations/answering/questions`, as each study aid's daily limit is
+/// kept by its own part.)
+pub const LIMITS: [LimitSpec; 2] = [
     LimitSpec { key: "signups_per_address", default: 3, min: 1, max: 1000, label: "Sign-ups a day from one place", help: "New accounts in 24 hours from one internet address: a household, or everyone on the church's Wi-Fi. Raise it before several people sign up together. Invitations aren't counted." },
     LimitSpec { key: "signups_per_day", default: 20, min: 1, max: 1000, label: "Sign-ups a day in all", help: "New accounts in 24 hours from everywhere. Invitations aren't counted." },
-    LimitSpec { key: "max_active", default: 5, min: 1, max: 50, label: "Answers at once", help: "Answers written at the same moment; more get \"Theo is busy\". Each takes up to about 0.5 GB of memory: about 4 on a 4 GB server, 8 on 8 GB." },
 ];
 
 #[derive(Default)]

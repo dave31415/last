@@ -5,6 +5,8 @@
 //! original's code (`routes/auth.py`, `routes/admin.py`, `routes/feedback.py`, `api.py`).
 //! Skipped when the library's data is not on this machine.
 
+mod times;
+
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -84,6 +86,7 @@ impl Host {
         let reply = String::from_utf8_lossy(&reply).into_owned();
         let (head, text) = reply.split_once("\r\n\r\n").unwrap();
         let r = Reply { status: head[9..12].parse().unwrap(), head: head.to_string(), body: serde_json::from_str(text).unwrap_or(Value::Null), text: text.to_string() };
+        times::check(path, &r.body);
         if let Some(set) = r.header("Set-Cookie") {
             self.cookie = set.split(';').next().unwrap().to_string();
         }
@@ -357,14 +360,31 @@ fn the_owners_people_and_settings() {
     host.cookie = david;
     assert_eq!(host.post("/api/admin/people/99/password", json!({})), (400, json!({ "detail": "No user 99" })));
 
-    // The settings: each limit with its words, in the original's order (those it has).
+    // The settings: the original's eight limits, each with its words, in the original's order.
     let (status, settings) = host.get("/api/admin/settings");
     assert_eq!(status, 200);
     let keys: Vec<&str> = settings["limits"].as_array().unwrap().iter().map(|l| l["key"].as_str().unwrap()).collect();
-    assert_eq!(keys, ["daily_questions", "trial_questions", "signups_per_address", "signups_per_day", "max_active"]);
+    assert_eq!(keys, ["daily_questions", "trial_questions", "lookups_per_day", "explains_per_day", "summaries_per_day", "signups_per_address", "signups_per_day", "max_active"]);
     assert_eq!(settings["limits"][0], json!({ "key": "daily_questions", "label": "Questions a day", "help": "For each approved reader, unless set for them under People. You have no limit.", "value": 10, "default": 10, "min": 0, "max": 1000 }));
-    assert_eq!(settings["limits"][4]["help"], json!("Answers written at the same moment; more get \"Theo is busy\". Each takes up to about 0.5 GB of memory: about 4 on a 4 GB server, 8 on 8 GB."));
+    assert_eq!(settings["limits"][2], json!({ "key": "lookups_per_day", "label": "Bible-reader lookups a day", "help": "Passages found from a description (\"the prodigal son\"), for each reader. Cheap, not free.", "value": 50, "default": 50, "min": 0, "max": 10000 }));
+    assert_eq!(settings["limits"][3], json!({ "key": "explains_per_day", "label": "Quick explanations a day", "help": "Ask Theo on verses chosen in the Bible reader: a short explanation from the commentaries (a few cents each). Separate from the questions a day; ones already written for the same verses are free.", "value": 20, "default": 20, "min": 0, "max": 1000 }));
+    assert_eq!(settings["limits"][4], json!({ "key": "summaries_per_day", "label": "New summaries a day", "help": "AI summaries of a chapter's commentaries each reader may have written (about 10–15 cents each). Ones already written are free for everyone to read.", "value": 10, "default": 10, "min": 0, "max": 1000 }));
+    assert_eq!(settings["limits"][7], json!({ "key": "max_active", "label": "Answers at once", "help": "Answers written at the same moment; more get \"Theo is busy\". Each takes up to about 0.5 GB of memory: about 4 on a 4 GB server, 8 on 8 GB.", "value": 5, "default": 5, "min": 1, "max": 50 }));
     assert_eq!(settings["site_url"], json!(""));
+
+    // Changed: each goes to the part that keeps it, and the reply is the settings as they now stand.
+    let (status, changed) = host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "lookups_per_day": 7, "explains_per_day": 0, "summaries_per_day": 3, "max_active": 2 } })));
+    let values: Vec<i64> = changed["limits"].as_array().unwrap().iter().map(|l| l["value"].as_i64().unwrap()).collect();
+    assert_eq!((status, values), (200, vec![10, 10, 7, 0, 3, 3, 20, 2]), "{changed}");
+    assert_eq!(host.get("/api/admin/settings").1, changed);
+    // Refused in the original's words: out of range, and a limit there is not.
+    assert_eq!(host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "summaries_per_day": 1001 } }))), (400, json!({ "detail": "New summaries a day must be between 0 and 1000." })));
+    assert_eq!(host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "max_active": 0 } }))), (400, json!({ "detail": "Answers at once must be between 1 and 50." })));
+    assert_eq!(host.call("PUT", "/api/admin/settings", Some(json!({ "limits": { "lookups_per_day": 5, "no_such": 1 } }))), (400, json!({ "detail": "There's no setting 'no_such'." })));
+    assert_eq!(host.get("/api/admin/settings").1, changed, "nothing was changed by a refusal");
+    // A reader may not see them.
+    host.cookie.clear();
+    assert_eq!(host.get("/api/admin/settings").0, 401);
 }
 
 #[test]

@@ -2,6 +2,8 @@
 //! a stand-in for the Claude program so that no AI model is called. Skipped when the library's
 //! data is not on this machine (see the README, "The real library").
 
+mod times;
+
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -60,7 +62,9 @@ impl Host {
         if let Some(set) = head.lines().find_map(|l| l.strip_prefix("Set-Cookie: ")) {
             self.cookie = set.split(';').next().unwrap().to_string();
         }
-        (head[9..12].parse().unwrap(), serde_json::from_str(text).unwrap_or(Value::Null))
+        let reply: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        times::check(path, &reply);
+        (head[9..12].parse().unwrap(), reply)
     }
     fn get(&mut self, path: &str) -> (u16, Value) { self.call("GET", path, None) }
     fn post(&mut self, path: &str, body: Value) -> (u16, Value) { self.call("POST", path, Some(body)) }
@@ -166,8 +170,13 @@ fn the_originals_addresses_carry_a_reader_from_setting_up_to_a_saved_answer_and_
     let value = |key: &str| changed["limits"].as_array().unwrap().iter().find(|l| l["key"] == key).unwrap()["value"].clone();
     assert_eq!((value("daily_questions"), value("max_active")), (json!(12), json!(4)));
 
-    // The front end's addresses that are not the door's get no JSON; an unknown door address says so.
-    assert_eq!(host.get("/api/no-such-thing").0, 501);
+    // An address the original does not have is answered as the original's server answers it; one
+    // it has that is not built here says so.
+    assert_eq!(host.get("/api/no-such-thing"), (404, json!({ "detail": "Not Found" })));
+    assert_eq!(host.post("/api/no-such-thing", json!({})), (405, json!({ "detail": "Method Not Allowed" })));
+    assert_eq!(host.get("/api/admin/no-such-thing"), (404, json!({ "detail": "Not Found" })));
+    assert_eq!(host.call("DELETE", "/api/shelves", None), (405, json!({ "detail": "Method Not Allowed" })));
+    assert_eq!(host.get("/api/crossrefs?ref=John+3:16").0, 501);
 
     // The program stops and starts from its file. The browser's token still stands for David, and
     // his conversation is still saved.

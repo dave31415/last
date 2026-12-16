@@ -101,6 +101,14 @@ pub struct LimitValue {
     pub value: i64,
     pub help: String,
 }
+crate::stored!(struct LimitValue { key, label, default, min, max, value, help });
+
+impl LimitSpec {
+    /// This limit as it stands, set to `value`, for the owner's page.
+    pub fn at(&self, value: i64) -> LimitValue {
+        LimitValue { key: self.key.into(), label: self.label.into(), default: self.default, min: self.min, max: self.max, value, help: self.help.into() }
+    }
+}
 
 /// Checks a proposed value against a limit's range; the message is what the owner is shown.
 pub fn check_limit(spec: &LimitSpec, value: i64) -> Result<(), String> {

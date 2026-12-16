@@ -40,10 +40,6 @@ fn site(theo: &Arc<Theo>, asked: &Asked) -> String {
     if !set.is_empty() { set.to_string() } else if asked.host.is_empty() { String::new() } else { format!("http://{}", asked.host) }
 }
 
-/// `2026-12-15T14:03:09+00:00`, as the original writes a time.
-fn stamp(seconds: u64) -> String {
-    format!("{}+00:00", moment(seconds))
-}
 
 fn featured_json(lines: &[LinkLine]) -> Value {
     json!({ "pages": lines.iter().map(|l| json!({ "key": l.key, "question": l.title, "questions": l.questions })).collect::<Vec<_>>() })
@@ -53,8 +49,8 @@ fn featured_json(lines: &[LinkLine]) -> Value {
 /// is the one asking.
 fn mine_json(lines: &[LinkLine], account: &Account, site: &str) -> Value {
     json!({ "pages": lines.iter().map(|l| json!({
-        "key": l.key, "question": l.title, "created": stamp(l.made), "views": l.views, "user_id": account.id, "conversation": l.conversation,
-        "featured": l.example, "deleted": l.deleted.map(stamp), "name": account.name, "questions": l.questions, "last": l.last,
+        "key": l.key, "question": l.title, "created": moment(l.made), "views": l.views, "user_id": account.id, "conversation": l.conversation,
+        "featured": l.example, "deleted": l.deleted.map(moment), "name": account.name, "questions": l.questions, "last": l.last,
         "url": format!("{site}/pub/{}", l.key),
     })).collect::<Vec<_>>() })
 }
@@ -105,7 +101,7 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
             link(theo, Some(reader), LinkOp::TakeDown { key: key.to_string() }).map_err(|why| refused(404, why))?;
             Ok(ok(json!({ "ok": true })))
         }
-        _ => Err(refused(501, "This part of Theo is not in the new version yet.")),
+        _ => Err(crate::http::no_such_address(get)),
     }
 }
 

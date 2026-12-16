@@ -339,3 +339,36 @@ fn chats_refusals_come_first() {
     let (_, out) = run(state, ask(10, 4, "mine", "Why?"));
     assert_eq!(reply(&out).result, Err("Theo is busy answering other questions. Please try again in a minute.".into()));
 }
+
+#[test]
+fn the_limit_enforced_is_the_one_reported() {
+    let limit = |state, id| {
+        let (state, out) = run(state, owner(id, 100, AskOp::AnswersAtOnce));
+        match reply(&out).result {
+            Ok(Answer::Limit(l)) => (state, l),
+            other => panic!("{other:?}"),
+        }
+    };
+    // Unset, it is the original's default, with the original's words and range.
+    let (state, l) = limit(State::default(), 1);
+    assert_eq!((l.key.as_str(), l.label.as_str(), l.value, l.default, l.min, l.max), ("max_active", "Answers at once", 5, 5, 1, 50));
+    assert!(l.help.starts_with("Answers written at the same moment"));
+    // Only the owner may read it, as only the owner may set it.
+    let (state, out) = run(state, In::Requests(AskRequest { id: 2, now: 100, reader: reader(4), op: AskOp::AnswersAtOnce }));
+    assert_eq!(reply(&out).result, Err("Only the owner can do that.".into()));
+    // Out of range, in the original's words, and nothing changes.
+    for wrong in [0, 51, -3] {
+        let (s, out) = run(State::default(), owner(3, 100, AskOp::SetAnswersAtOnce(wrong)));
+        assert_eq!(reply(&out).result, Err("Answers at once must be between 1 and 50.".into()));
+        assert_eq!(limit(s, 4).1.value, 5);
+    }
+    // Set to two: two is what is reported, and two is what is enforced.
+    let (state, _) = run(state, owner(5, 100, AskOp::SetAnswersAtOnce(2)));
+    let (mut state, l) = limit(state, 6);
+    assert_eq!(l.value, 2);
+    for i in 0..2 {
+        state = start(state, 10 + i, 10 + i, &format!("c{i}"), "Why?");
+    }
+    let (_, out) = run(state, ask(20, 3, "x", "Why?"));
+    assert_eq!(reply(&out).result, Err("Theo is busy answering other questions. Please try again in a minute.".into()));
+}

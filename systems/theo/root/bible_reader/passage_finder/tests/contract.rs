@@ -23,7 +23,7 @@ fn owner() -> Reader { Reader { id: 9, owner: true } }
 fn find(id: u64, now: u64, reader: Reader, description: &str) -> In {
     In::Requests(FindPassageRequest { id, now, reader, op: FindPassageOp::Find { description: description.into() } })
 }
-fn set_limit(state: State, reader: Reader, limit: u32) -> (State, Result<Answer, String>) {
+fn set_limit(state: State, reader: Reader, limit: i64) -> (State, Result<Answer, String>) {
     let (state, out) = step(state, In::Requests(FindPassageRequest { id: 77, now: T, reader, op: FindPassageOp::SetDailyLimit(limit) }), &Bible);
     (state, reply(&out).result.clone())
 }
@@ -143,4 +143,31 @@ fn descriptions_are_not_kept() {
     let (state, out) = step(state, find(4, T, ann(), "the prodigal son"), &Bible);
     assert!(reply(&out).result.is_err());
     assert!(state.typed_kept().is_empty());
+}
+
+#[test]
+fn the_limit_read_is_the_one_enforced() {
+    let read = |state, reader| {
+        let (state, out) = step(state, In::Requests(FindPassageRequest { id: 78, now: T, reader, op: FindPassageOp::DailyLimit }), &Bible);
+        (state, reply(&out).result.clone())
+    };
+    // Unset: the original's default, key, words and range.
+    let (state, result) = read(State::default(), owner());
+    let Ok(Answer::Limit(l)) = result else { panic!("{result:?}") };
+    assert_eq!((l.key.as_str(), l.label.as_str(), l.value, l.default, l.min, l.max), ("lookups_per_day", "Bible-reader lookups a day", 50, 50, 0, 10_000));
+    assert!(l.help.starts_with("Passages found from a description"));
+    // The owner's only, as setting it is.
+    let (state, result) = read(state, ann());
+    assert_eq!(result, Err("Only the owner can do that.".to_string()));
+    // Out of range either way, in the original's words, and nothing changes.
+    let (state, result) = set_limit(state, owner(), -1);
+    assert_eq!(result, Err("Bible-reader lookups a day must be between 0 and 10000.".to_string()));
+    // Set to one: one is read back, and one is what a reader is allowed.
+    let (state, _) = set_limit(state, owner(), 1);
+    let (state, result) = read(state, owner());
+    assert!(matches!(result, Ok(Answer::Limit(LimitValue { value: 1, .. }))), "{result:?}");
+    let (state, first) = found(state, 1, T, ann(), "Luke 15:11-32");
+    assert!(first.is_ok());
+    let (_, second) = found(state, 2, T + 1, ann(), "Luke 15:11-32");
+    assert!(second.is_err());
 }

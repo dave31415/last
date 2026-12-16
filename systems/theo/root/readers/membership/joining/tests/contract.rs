@@ -35,7 +35,7 @@ fn ask_needing_account(state: State, id: u64, now: u64, op: JoinOp) -> (State, N
 fn site_says(state: State, asked: &SiteRequest, per_address: i64, per_day: i64) -> (State, Vec<Out>) {
     assert_eq!(asked.op, SiteOp::Limits);
     let limit = |key: &str, value| LimitValue { key: key.into(), label: String::new(), default: 0, min: 1, max: 1000, value, help: String::new() };
-    let limits = vec![limit("signups_per_address", per_address), limit("signups_per_day", per_day), limit("max_active", 5)];
+    let limits = vec![limit("signups_per_address", per_address), limit("signups_per_day", per_day)];
     step(state, In::SiteReply(PeopleReply { id: asked.id, result: Ok(PeopleAnswer::Limits(limits)) }))
 }
 

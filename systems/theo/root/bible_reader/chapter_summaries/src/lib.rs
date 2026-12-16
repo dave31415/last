@@ -10,7 +10,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use shared::stored::Table;
-use shared::{AidSource, Answer, ChapterSummaryOp, Library, Reader, ReaderId, Reference, Reply, SoFar, Standing, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
+use shared::{check_limit, AidSource, Answer, ChapterSummaryOp, LimitSpec, Library, Reader, ReaderId, Reference, Reply, SoFar, Standing, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
 
 /// How much commentary one summary reads. Each commentator gets a share of it, so that a long
 /// one cannot crowd out the rest.
@@ -19,6 +19,8 @@ pub const MIN_SHARE: usize = 3_000;
 /// New summaries a reader may have written in a day, unless the owner says otherwise.
 pub const DEFAULT_PER_DAY: u32 = 10;
 pub const MOST_PER_DAY: u32 = 1000;
+/// The daily limit as the owner's settings page shows it, in the original's words.
+pub const LIMIT: LimitSpec = LimitSpec { key: "summaries_per_day", default: DEFAULT_PER_DAY as i64, min: 0, max: MOST_PER_DAY as i64, label: "New summaries a day", help: "AI summaries of a chapter's commentaries each reader may have written (about 10–15 cents each). Ones already written are free for everyone to read." };
 /// How long a writing can be followed after it was asked for, and how long one is waited for
 /// before it is taken to be lost.
 pub const FOLLOWED_FOR: u64 = 3600;
@@ -145,15 +147,16 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
     let reply = |result| vec![Out::RequestsReply(Reply { id, result })];
     let study = |answer| Ok(Answer::Study(answer));
     let (book, chapter) = match &req.op {
+        ChapterSummaryOp::SetDailyLimit(_) | ChapterSummaryOp::DailyLimit if !owner => return (state, reply(Err("Only the owner can do that.".to_string()))),
+        ChapterSummaryOp::DailyLimit => {
+            let result = Ok(Answer::Limit(LIMIT.at(i64::from(state.daily_limit()))));
+            return (state, reply(result));
+        }
         ChapterSummaryOp::SetDailyLimit(n) => {
-            let result = if !owner {
-                Err("Only the owner can do that.".to_string())
-            } else if *n > MOST_PER_DAY {
-                Err(format!("New summaries a day must be between 0 and {MOST_PER_DAY}."))
-            } else {
-                state.per_day = Some(*n);
-                Ok(Answer::Done)
-            };
+            let result = check_limit(&LIMIT, *n).map(|()| {
+                state.per_day = Some(*n as u32); // within 0 to MOST_PER_DAY, checked
+                Answer::Done
+            });
             return (state, reply(result));
         }
         ChapterSummaryOp::Follow { writing, after } => {
@@ -218,7 +221,7 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
                 return (state, out);
             }
         },
-        ChapterSummaryOp::SetDailyLimit(_) | ChapterSummaryOp::Follow { .. } => Ok(Answer::Done), // answered above
+        ChapterSummaryOp::SetDailyLimit(_) | ChapterSummaryOp::DailyLimit | ChapterSummaryOp::Follow { .. } => Ok(Answer::Done), // answered above
     };
     (state, reply(result))
 }
