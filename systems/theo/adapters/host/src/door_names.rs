@@ -8,7 +8,7 @@
 //! crate, the same for every page that shows them.
 
 use crate::core::Theo;
-use crate::http::{Asked, Out, ok, refused};
+use crate::http::{Asked, Out, ok, refused, theo_refused};
 use serde_json::{Map, Value, json};
 use shared::*;
 use std::sync::Arc;
@@ -74,7 +74,7 @@ fn cited(theo: &Arc<Theo>, asked: &Asked, reader: &Reader) -> Result<Out, Out> {
     let shelves = asked.param("category").unwrap_or_default().split(',').map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect();
     let op = BibleOp::CitedBy { reference: asked.param("ref").unwrap_or_default(), kind: asked.param("kind").unwrap_or_else(|| "all".into()), shelves, per_work };
     let reader = reader.clone();
-    match theo.other(|id, now| RootIn::BibleRequests(BibleRequest { id, now, reader, op })).map_err(|why| refused(400, why))? {
+    match theo.other(|id, now| RootIn::BibleRequests(BibleRequest { id, now, reader, op })).map_err(theo_refused)? {
         Answer::Browse(BrowseAnswer::Cited(works)) => Ok(ok(json!(works.iter().map(|w| json!({
             "work_id": w.work, "author": w.author, "work": w.title, "year": w.year, "category": w.shelf, "more": w.more,
             "nodes": w.places.iter().map(|p| json!({ "id": p.place, "kind": if p.proof { "proof" } else { "text" }, "marker": p.marker, "cite": p.citation, "span": p.span, "words": p.words, "times": p.times, "cites": p.cites })).collect::<Vec<_>>(),

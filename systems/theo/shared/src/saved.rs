@@ -47,9 +47,11 @@ pub struct ExportRequest {
     pub now: u64,
     pub reader: Reader,
     pub conversation: ConversationId,
-    /// One question (from 0), or the whole conversation.
-    pub turn: Option<u32>,
-    /// Use the go-deeper answer where there is one.
+    /// The answer to this question (its latest asking), or, when none is named, the last answer.
+    pub question: Option<String>,
+    /// The whole conversation that answer is in.
+    pub whole: bool,
+    /// Use that answer's go-deeper version, if it has one.
     pub extended: bool,
     pub form: DocumentForm,
 }
@@ -95,8 +97,11 @@ pub struct SearchMatch {
     pub question: String,
     /// A few words around the match, with the match marked.
     pub snippet: String,
+    /// The words that matched, in small letters, each once and in order: those marked in the
+    /// snippet and those found in the question.
+    pub marks: Vec<String>,
 }
-crate::stored!(struct SearchMatch { conversation, title, started, turn, question, snippet });
+crate::stored!(struct SearchMatch { conversation, title, started, turn, question, snippet, marks });
 
 /// A request for questions and answers on behalf of a named reader.
 #[derive(Debug, Clone, PartialEq, Eq)]

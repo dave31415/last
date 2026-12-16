@@ -11,6 +11,14 @@ answer_ended = { dir = "in", type = "AnswerEnded", about = "News from directing 
 ended = { dir = "out", type = "AnswerEnded", about = "The same news, passed to questions once the chat has been marked free" }
 
 [[contract]]
+text = "A chat keeps its answer settings in the Settings page's own words, as the original shows them under each answer: about you, church background, what answers centre on, the Bible, and the shelves wanted more of. A choice that is not known is the default."
+test = "settings_are_kept_in_the_settings_pages_words"
+
+[[contract]]
+text = "Asked whether it would refuse a question, it gives the answer the question itself would get, in the original's order (not the reader's chat, no words, still answering, answered on another device; for a fresh answer: continued, still answering, changed), and does nothing. Go deeper counts as a question of the chat, as in the original."
+test = "a_check_refuses_as_the_question_would_and_changes_nothing"
+
+[[contract]]
 text = "A chat can be used only by the reader who opened it."
 test = "chats_are_private"
 

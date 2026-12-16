@@ -10,6 +10,7 @@ extern crate alloc;
 //   answering.rs, saved.rs, links.rs, short_versions.rs, feedback.rs   the parts of conversations
 //   bible_reader.rs, browsing.rs, readers.rs                           the other three boxes
 //   library.rs       the library: reference data, and what a part may look up in it
+//   reader_wording.rs  the original's fixed wording about a reader, which the settings choose among
 //   stored.rs        how a part's state is kept as bytes and brought back (written by the tool)
 //
 // Conventions (the same as in systems/readers):
@@ -32,6 +33,8 @@ mod outside;
 mod people;
 mod readers;
 mod readers_text;
+/// The fixed wording a reader's settings choose among (copied from the original; see the file).
+pub mod reader_wording;
 mod saved;
 mod short_versions;
 pub mod stored;

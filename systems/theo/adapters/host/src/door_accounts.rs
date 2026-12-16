@@ -9,14 +9,14 @@
 
 use crate::core::{Theo, random};
 use crate::door_guard::{attempt, not_a_failure};
-use crate::http::{Asked, COOKIE, Out, ok, refused};
+use crate::http::{Asked, COOKIE, Out, ok, refused, theo_refused};
 use serde_json::{Value, json};
 use shared::*;
 use std::sync::Arc;
 use system::RootIn;
 
 fn people(theo: &Arc<Theo>, make: impl FnOnce(u64, u64) -> RootIn) -> Result<PeopleAnswer, Out> {
-    theo.people(make).map_err(|why| refused(400, why))
+    theo.people(make).map_err(theo_refused)
 }
 fn wrong() -> Out {
     refused(500, "Theo gave the wrong kind of reply.")
@@ -99,7 +99,7 @@ pub fn before(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: b
                     let _ = theo.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Record { kind: EventKind::SignUp, address, who, detail: String::new() } }));
                     Ok(sign_in(theo, asked, &account))
                 }
-                PeopleAnswer::Refused(r) => Err(refuse(theo, asked, &who, r, 400)),
+                PeopleAnswer::Refused(r) => { let status = crate::status::of(&r.why); Err(refuse(theo, asked, &who, r, status)) }
                 _ => Err(wrong()),
             }
         })(),
@@ -128,7 +128,7 @@ pub fn before(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: b
                     not_a_failure(theo, asked, "");
                     Ok(sign_in(theo, asked, &account))
                 }
-                PeopleAnswer::Refused(r) => Err(refuse(theo, asked, &username, r, 400)),
+                PeopleAnswer::Refused(r) => { let status = crate::status::of(&r.why); Err(refuse(theo, asked, &username, r, status)) }
                 _ => Err(wrong()),
             }
         })(),

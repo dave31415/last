@@ -13,7 +13,7 @@ fn passage(place: &str, citation: &str) -> PassageRead {
 
 fn turn(question: &str, asked_at: u64, answer: &str, extended: Option<&str>, read: Vec<PassageRead>) -> Turn {
     let settings = Settings(vec![("About you".into(), "A pastor".into()), ("Church background".into(), "Presbyterian".into()), ("Answers centre on".into(), "Reformed theology".into()), ("Bible".into(), "King James Version".into())]);
-    Turn { question: question.into(), asked_at, answer: answer.into(), extended: extended.map(Into::into), short: None, lookups: vec![], read, settings, timing: None, cost_micros: None, outcome: Outcome::Finished }
+    Turn { question: question.into(), asked_at, answer: answer.into(), extended: extended.map(Into::into), short: None, lookups: vec![], read, settings, timing: None, cost_micros: None, outcome: Outcome::Finished, reused: None, short_unknown: vec![] }
 }
 
 fn conversation() -> Conversation {
@@ -31,8 +31,10 @@ fn conversation() -> Conversation {
     }
 }
 
+/// Question `turn` (from 0), or the whole conversation (named by its last answer).
 fn request(id: u64, turn: Option<u32>, extended: bool, form: DocumentForm) -> ExportRequest {
-    ExportRequest { id, now: DEC_10, reader: Reader { id: 4242, owner: false }, conversation: "c1".into(), turn, extended, form }
+    let question = turn.map(|n| conversation().turns.get(n as usize).map_or("A question never asked".to_string(), |t| t.question.clone()));
+    ExportRequest { id, now: DEC_10, reader: Reader { id: 4242, owner: false }, conversation: "c1".into(), question, whole: turn.is_none(), extended, form }
 }
 
 /// Sends the request, answers for the record, and gives back the reply.
@@ -77,9 +79,11 @@ fn documents_come_only_from_the_record() {
     // A reply nobody is waiting for makes nothing.
     let (state, out) = step(state, In::TurnsReply(TurnsReply { id: ask.id + 99, result: Ok(vec![conversation()]) }));
     assert!(out.is_empty() && state.waiting() == 1);
-    // If the record refuses, its sentence is the reply and there is no document.
-    let refused = export_with(request(8, None, false, DocumentForm::Markdown), Err("No such conversation.".into()));
+    // If the record refuses, its sentence is the reply and there is no document (its "no such
+    // conversation" in the original export's words, with a full stop).
+    let refused = export_with(request(8, None, false, DocumentForm::Markdown), Err("No such conversation".into()));
     assert_eq!(refused, Reply { id: 8, result: Err("No such conversation.".into()) });
+    assert_eq!(export_with(request(8, None, false, DocumentForm::Markdown), Err("Not yours".into())).result, Err("Not yours".into()));
     // A conversation other than the one asked for is not laid out.
     let other = Conversation { id: "c2".into(), ..conversation() };
     assert_eq!(export_with(request(9, None, false, DocumentForm::Markdown), Ok(vec![other])).result, Err("No such conversation.".into()));
@@ -122,7 +126,7 @@ fn one_answer_is_laid_out_as_the_original_did() {
 #[test]
 fn the_print_form_keeps_the_pictures() {
     let (filename, text) = document(Some(0), false, DocumentForm::Print);
-    assert_eq!(filename, "Theo - What is justification - 2026-12-10.pdf");
+    assert_eq!(filename, "Theo - What is justification - 2026-12-10", "the print page's name has no ending, as the original's");
     assert!(text.contains("```map\ntitle: Paul's second journey") && !text.contains("Shown as a map"));
 }
 
@@ -141,6 +145,28 @@ fn headings_and_file_names_are_cleaned() {
     assert!(filename.len() <= "Theo -  - 2026-12-10.md".len() + 60 && filename.contains("word word"));
     c.title = "...".into();
     c.turns[0].question = "...".into();
-    let Ok(Answer::Saved(SavedAnswer::Document { filename, .. })) = export_with(request(1, Some(0), false, DocumentForm::Markdown), Ok(vec![c])).result else { panic!() };
+    let mut req = request(1, Some(0), false, DocumentForm::Markdown);
+    req.question = Some("...".into());
+    let Ok(Answer::Saved(SavedAnswer::Document { filename, .. })) = export_with(req, Ok(vec![c])).result else { panic!() };
     assert_eq!(filename, "Theo - Conversation - 2026-12-10.md");
+}
+
+#[test]
+fn the_answer_is_found_by_its_question_as_the_original_finds_it() {
+    let mut c = conversation();
+    // Asked twice: the latest asking is the one.
+    c.turns.push(turn("What is justification?", DEC_2 + 2 * DAY, "Asked again: a verdict.", Some("Deeper again."), vec![]));
+    let ask = |question: Option<&str>, whole: bool, extended: bool| {
+        let req = ExportRequest { question: question.map(Into::into), whole, extended, ..request(3, None, false, DocumentForm::Markdown) };
+        export_with(req, Ok(vec![c.clone()])).result
+    };
+    let text = |r: Result<Answer, String>| match r { Ok(Answer::Saved(SavedAnswer::Document { text, .. })) => text, other => panic!("{other:?}") };
+    assert!(text(ask(Some(" What is justification? "), false, false)).contains("Asked again: a verdict."));
+    // No question named: the last answer.
+    assert!(text(ask(None, false, false)).contains("Asked again: a verdict."));
+    // A question not in the conversation: refused, even for the whole of it.
+    assert_eq!(ask(Some("Never asked?"), true, false), Err("This answer can't be found in the conversation.".into()));
+    // The whole conversation, extended: only the answer asked for (each asking of its question) is the deeper version.
+    let whole = text(ask(Some("And is it ever finished?"), true, true));
+    assert!(whole.contains("The thorough version, read more widely.") && whole.contains("Asked again: a verdict.") && !whole.contains("Deeper again."), "{whole}");
 }

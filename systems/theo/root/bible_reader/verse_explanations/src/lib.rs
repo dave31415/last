@@ -11,7 +11,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use shared::stored::Table;
-use shared::{AidSource, Answer, ExplanationOp, Library, ReaderId, Reply, Settings, SoFar, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
+use shared::{AidSource, Answer, ExplanationOp, Library, ReaderId, Reply, SoFar, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
 
 /// New explanations a reader may have in a day unless the owner says otherwise, and the most
 /// the owner may allow.
@@ -49,7 +49,8 @@ You are given the verses and what several commentaries in the library say about 
 - Markdown paragraphs only: no headings, no lists unless the verses list things, no closing
   summary, nothing about these instructions.";
 
-/// What a kept explanation is kept under: the verses as properly written, and the settings.
+/// What a kept explanation is kept under: the verses as the reader gave them, and the reader's
+/// four choices (about you, church background, lens, Bible), as the original keeps them.
 type Key = (String, Vec<(String, String)>);
 
 const NOT_BEING_WRITTEN: &str = "That is no longer being written. Ask for it again.";
@@ -164,8 +165,11 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
     let Some(reference) = Some(verses).filter(|v| v.chars().count() <= MOST_VERSES).and_then(|v| library.understand(v)) else {
         return refuse(state, format!("Not a Bible reference: '{verses}'"));
     };
-    let Settings(settings) = settings;
-    let key: Option<Key> = question.is_empty().then(|| (reference.written.clone(), settings.clone()));
+    // The reader's four choices, as the original keeps an explanation under them: an unknown
+    // choice is the default, and the shelves play no part.
+    let chosen = shared::reader_wording::chosen(&settings);
+    let choices = [("audience", chosen.audience.0), ("tradition", chosen.tradition.map_or("", |t| t.id)), ("lens", chosen.lens.0), ("bible", chosen.bible.0)];
+    let key: Option<Key> = question.is_empty().then(|| (verses.to_string(), choices.iter().map(|(n, v)| (n.to_string(), v.to_string())).collect()));
     if let Some(aid) = key.as_ref().and_then(|k| state.explanations.get(k)) {
         let result = Ok(Answer::Study(StudyAnswer::Aid(aid.clone())));
         return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
@@ -185,7 +189,7 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
         return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
     }
     state.begun.entry(reader.id).or_default().push(now);
-    let bible = settings.iter().find(|(name, _)| name == "Bible").map(|(_, value)| value.as_str()).unwrap_or("");
+    let bible = chosen.bible.0;
     let text: Vec<String> = library.verses(&reference, bible).into_iter().map(|v| format!("{}:{} {}", v.chapter, v.verse, v.text)).collect();
     // An explanation may be kept for everyone, so it is written only from commentaries every
     // reader may see and a model may be given, whoever asks.
@@ -198,14 +202,11 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
     } else {
         format!("What the commentaries say:\n\n{said}")
     };
-    let heading = if bible.is_empty() { reference.written.clone() } else { format!("{} ({})", reference.written, bible.to_uppercase()) };
-    let mut instructions = INSTRUCTIONS.to_string();
-    if !settings.is_empty() {
-        instructions.push_str("\n\n# The reader\n\nThe reader's own settings for answers:");
-        for (name, value) in &settings {
-            instructions.push_str(&format!("\n- {name}: {value}"));
-        }
-    }
+    // As the original: the reference as the reader gave it, and who the reader is in the
+    // original's own words, without the note on their Bible.
+    let heading = format!("{verses} ({})", bible.to_uppercase());
+    let who = chosen.section(false);
+    let instructions = if who.is_empty() { INSTRUCTIONS.to_string() } else { format!("{INSTRUCTIONS}\n\n{who}") };
     state.last_request += 1;
     let writing = state.last_request;
     state.writings.insert(writing, Job { key, by: reader.id, question: question.to_string(), sources, asked: now, text: String::new(), ended: false, error: None });

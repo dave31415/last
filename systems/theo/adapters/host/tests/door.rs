@@ -134,7 +134,7 @@ fn the_originals_addresses_carry_a_reader_from_setting_up_to_a_saved_answer_and_
     let events = host.ask(&chat, "What is grace?");
     let done = events.last().unwrap();
     assert_eq!((&done["type"], &done["answer"], &done["error"], &done["cost_usd"]), (&json!("done"), &json!("Grace is unmerited favour."), &Value::Null, &json!(0.02)));
-    assert_eq!(done["settings"], json!([["About you", "student"]]));
+    assert_eq!(done["settings"], json!([["About you", "A student of theology, or a serious reader"], ["Church background", "Not set"], ["Answers centre on", "Reformed theology"], ["Bible", "King James Version"]]));
     let conversation = done["conversation"].as_str().unwrap().to_string();
 
     // A second question in the same chat: its stream holds its own answer only, not the first again.

@@ -9,11 +9,13 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, AskKind, Conversation, ConversationId, ConversationLine, ConversationRemoved, FinishedAnswer, LiveChat, LiveChatOp, LiveChatRequest, Reader, ReaderId, Reply, SavedAnswer, SavedOp, ShortVersion, Turn, TurnsReply, TurnsWanted};
+use shared::{Answer, AskKind, Conversation, Outcome, ConversationId, ConversationLine, ConversationRemoved, FinishedAnswer, LiveChat, LiveChatOp, LiveChatRequest, Reader, ReaderId, Reply, SavedAnswer, SavedOp, ShortVersion, Turn, TurnsReply, TurnsWanted};
 
 const NO_SUCH: &str = "No such conversation";
 const CANNOT_CONTINUE: &str = "That conversation can't be continued (its transcript is missing).";
 const OWNER_ONLY: &str = "Only the owner can do that.";
+const STOPPED: &str = "The answer was stopped.";
+const NO_ANSWER: &str = "No answer was written to this question.";
 const BEYOND: &str = "Beyond your library";
 /// A title is at most this many characters.
 const TITLE: usize = 50;
@@ -119,7 +121,7 @@ fn keep(state: &mut State, f: FinishedAnswer) {
         }
         return;
     }
-    kept.conversation.turns.push(Turn { question: f.question, asked_at: f.asked_at, answer: f.answer, extended: None, short: None, lookups: f.lookups, read: f.read, settings: f.settings, timing: Some(f.timing), cost_micros: f.cost_micros, outcome: f.outcome });
+    kept.conversation.turns.push(Turn { question: f.question, asked_at: f.asked_at, answer: f.answer, extended: None, short: None, lookups: f.lookups, read: f.read, settings: f.settings, timing: Some(f.timing), cost_micros: f.cost_micros, outcome: f.outcome, reused: Some(f.reused), short_unknown: vec![] });
 }
 
 fn keep_short(state: &mut State, s: ShortVersion) {
@@ -129,6 +131,7 @@ fn keep_short(state: &mut State, s: ShortVersion) {
     }
     for turn in kept.conversation.turns.iter_mut().filter(|t| t.question.trim() == s.question.trim()) {
         turn.short = Some(s.text.clone());
+        turn.short_unknown = s.unknown_citations.clone();
     }
 }
 
@@ -142,6 +145,25 @@ fn own(state: &State, reader: ReaderId) -> Vec<&Conversation> {
 /// The conversation, only if it is this reader's. Missing and someone else's look the same.
 fn mine<'a>(state: &'a State, reader: &Reader, id: &str) -> Result<&'a Conversation, String> {
     state.kept.get(id).filter(|k| k.owner == reader.id).map(|k| &k.conversation).ok_or_else(|| NO_SUCH.to_string())
+}
+
+/// When the conversation's last answer ended, in seconds.
+fn last_answered(c: &Conversation) -> u64 {
+    c.turns.iter().map(|t| t.asked_at + t.timing.as_ref().map_or(0, |t| t.total_ms / 1000)).max().unwrap_or(c.started)
+}
+
+/// A conversation as it is opened: a question with no answer says why, in the original's words
+/// (stopped, or no answer written), whatever went wrong; one with an answer says nothing went wrong.
+fn as_shown(c: &Conversation) -> Conversation {
+    let mut c = c.clone();
+    for t in &mut c.turns {
+        t.outcome = match (t.answer.trim().is_empty(), &t.outcome) {
+            (false, _) => Outcome::Finished,
+            (true, Outcome::Stopped) => Outcome::Failed(STOPPED.to_string()),
+            (true, _) => Outcome::Failed(NO_ANSWER.to_string()),
+        };
+    }
+    c
 }
 
 fn ask_answering(state: &mut State, waiting: Waiting, now: u64, reader: Reader, op: LiveChatOp) -> Vec<Out> {
@@ -192,8 +214,13 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         In::Requests(req) => req,
     };
     let result = match req.op {
-        SavedOp::List => Ok(SavedAnswer::List(own(&state, req.reader.id).into_iter().map(|c| ConversationLine { id: c.id.clone(), title: c.title.clone(), started: c.started }).collect())),
-        SavedOp::Open { conversation } => mine(&state, &req.reader, &conversation).map(|c| SavedAnswer::Conversation(c.clone())),
+        SavedOp::List => {
+            // The most recently answered first, as the original lists its files by when each was last written.
+            let mut mine = own(&state, req.reader.id);
+            mine.sort_by_key(|c| core::cmp::Reverse(last_answered(c)));
+            Ok(SavedAnswer::List(mine.into_iter().map(|c| ConversationLine { id: c.id.clone(), title: c.title.clone(), started: c.started }).collect()))
+        }
+        SavedOp::Open { conversation } => mine(&state, &req.reader, &conversation).map(|c| SavedAnswer::Conversation(as_shown(c))),
         SavedOp::Continue { conversation, random, settings } => match mine(&state, &req.reader, &conversation) {
             Err(_) => Err(CANNOT_CONTINUE.to_string()),
             Ok(_) => {

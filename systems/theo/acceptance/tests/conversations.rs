@@ -123,7 +123,7 @@ fn an_answer_is_saved_and_can_then_be_listed_opened_searched_and_exported() {
     assert_eq!(w.search(ann(), "unmerited").len(), 1);
     assert!(w.search(bob(), "unmerited").is_empty() && w.conversations(bob()).is_empty(), "Bob sees none of it");
     let conversation = chat.clone();
-    let doc = w.request(|id, now| RootIn::ExportRequests(ExportRequest { id, now, reader: ann(), conversation, turn: None, extended: false, form: DocumentForm::Markdown }));
+    let doc = w.request(|id, now| RootIn::ExportRequests(ExportRequest { id, now, reader: ann(), conversation, question: None, whole: true, extended: false, form: DocumentForm::Markdown }));
     assert!(matches!(doc, Ok(Answer::Saved(SavedAnswer::Document { text, .. })) if text.contains("Mercy withholds what is deserved.")));
     assert_eq!(w.counted, [(1, AskKind::Answer, Some(50)), (1, AskKind::Answer, Some(50))]);
 }

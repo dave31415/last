@@ -11,7 +11,7 @@
 
 use crate::core::{Theo, random};
 use crate::door::moment;
-use crate::http::{Asked, Out, ok, refused};
+use crate::http::{Asked, Out, ok, refused, theo_refused};
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use serde_json::{Value, json};
 use shared::*;
@@ -63,7 +63,7 @@ fn mine_json(lines: &[LinkLine], account: &Account, site: &str) -> Value {
 /// someone who is not the owner sees it.
 pub fn front(theo: &Arc<Theo>, path: &[&str]) -> Result<Out, Out> {
     match path {
-        ["public", "featured"] => match link(theo, None, LinkOp::Examples).map_err(|why| refused(400, why))? {
+        ["public", "featured"] => match link(theo, None, LinkOp::Examples).map_err(theo_refused)? {
             Answer::Link(LinkAnswer::Links(lines)) => Ok(ok(featured_json(&lines))),
             _ => Err(wrong()),
         },
@@ -97,7 +97,7 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
                 _ => Err(wrong()),
             }
         }
-        ["mine"] if get => match link(theo, Some(reader), LinkOp::Mine { conversation: asked.param("conversation").filter(|c| !c.is_empty()) }).map_err(|why| refused(400, why))? {
+        ["mine"] if get => match link(theo, Some(reader), LinkOp::Mine { conversation: asked.param("conversation").filter(|c| !c.is_empty()) }).map_err(theo_refused)? {
             Answer::Link(LinkAnswer::Links(lines)) => Ok(ok(mine_json(&lines, account, &site(theo, asked)))),
             _ => Err(wrong()),
         },

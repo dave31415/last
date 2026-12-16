@@ -1,6 +1,6 @@
 # Every address of the original Theo, and where the new one stands
 
-Of the original's 91 addresses: **70 done** (45 compared with the original's own code run on the same data, 25 tested at the door), **17 rough**, **4 missing**.
+Of the original's 91 addresses: **77 done** (45 compared with the original's own code run on the same data, 32 tested at the door), **10 rough**, **4 missing**.
 
 This list is what a fair comparison with the original rests on. It is strict on purpose.
 
@@ -9,7 +9,7 @@ This list is what a fair comparison with the original rests on. It is strict on 
 - **rough** means it answers, but differs in a way that is known, or nothing at the door tests it. The line says which.
 - **missing** means the door does not answer it.
 - Nobody has yet looked at the pages in a browser against the new door. A shape misread from `web/src/api.ts` would not show here.
-- Written 2026-12-16; brought up to date on 2026-12-17, when the five addresses a public page's pictures call and the agent's lookups and wording were merged, and again when the addresses for getting in, the owner's people, feedback and the pages' files were brought to the original (the comparison: 91 requests sent to both, the original run from a scratch copy with uvicorn behind the same forwarded addresses; 86 answers identical, the 5 others named on their lines; the developer's `feedback.md` written byte for byte the same; and 101,311 addresses looked up in the same table of countries, all 101,311 the same country). Each line marked "not tested at the door" was looked for again in the host's tests (`door.rs`, `door_owner.rs`, `library.rs`, `lookups.rs`, `names.rs`, `public.rs`, `aids.rs`).
+- Written 2026-12-16; brought up to date on 2026-12-17, when the five addresses a public page's pictures call and the agent's lookups and wording were merged, and again when the addresses for getting in, the owner's people, feedback and the pages' files were brought to the original (the comparison: 91 requests sent to both, the original run from a scratch copy with uvicorn behind the same forwarded addresses; 86 answers identical, the 5 others named on their lines; the developer's `feedback.md` written byte for byte the same; and 101,311 addresses looked up in the same table of countries, all 101,311 the same country). Each line marked "not tested at the door" was looked for again in the host's tests (`door.rs`, `door_owner.rs`, `library.rs`, `lookups.rs`, `names.rs`, `public.rs`, `aids.rs`, `accounts.rs`, and `chats.rs` for the chat, saved-conversation and export addresses).
 
 What applies to many addresses at once, and is not repeated on each line:
 
@@ -17,7 +17,7 @@ What applies to many addresses at once, and is not repeated on each line:
 - **Times** are given as `2026-12-16T19:07:31`, the original's as `2026-12-16T19:07:31.123456+00:00`. The pages read them with `new Date(...)`, which takes a time without a zone as local time, so "how long ago" on the owner's pages and the day shown beside a reader's feedback are off by the browser's distance from UTC. The comparison set times aside. (`moment()` in `door.rs`, used by every address that gives a time.)
 - **Field lengths.** The original refuses over-long fields with a 422 (`max_length` on its request types). The new door has no such limits of its own; the parts cut or refuse some fields. The two were not set side by side.
 - **A request that is not well formed** (a missing field, a wrong type) is a 422 with a list of problems in the original. The new door takes a missing field as empty, and the part then refuses or accepts it.
-- **Status of a refusal.** The parts refuse in the original's sentences; the status that goes with each sentence is in `adapters/host/src/status.rs`, one line for each `HTTPException` of the original (404, 409, 429, 503, 403; otherwise 400). A sentence a part words differently from the original falls back to 400.
+- **Status of a refusal.** The parts refuse in the original's sentences; the status that goes with each sentence is in `adapters/host/src/status.rs`, one line for each `HTTPException` of the original (404, 409, 429, 503, 403; otherwise 400). Only a part's refusal is looked up there; one the door words itself keeps its own status. A test checks that every line still begins a sentence some part says (two do not yet: the events wording above, and the daily limit on sign-ups).
 - **Works a reader may not see** are withheld by the same rule everywhere (compared for the library's and the names' addresses).
 
 ## Signing in and the account (`routes/auth.py`)
@@ -63,17 +63,17 @@ What applies to many addresses at once, and is not repeated on each line:
 | Address | Mark | Note |
 |---|---|---|
 | `POST /api/sessions` | done | tested (`door.rs`), a new chat and a continued one. |
-| `POST /api/sessions/{id}/messages` | rough | Tested: streamed in the original's events, with the 404 and the 400. The agent's lookups and what it is told are now tested from the tool call through Theo and back (`lookups.rs`, with a stand-in for the Claude program). What the answer says still depends on the agent, which searches by words and not by meaning; no answer was compared with the original's. |
-| `GET /api/sessions/{id}/events` | rough | Not tested at the door. |
-| `POST /api/sessions/{id}/deeper` | rough | Not tested at the door. |
+| `POST /api/sessions/{id}/messages` | done | tested (`chats.rs`, with a stand-in for the Claude program): the closing event's fields; the settings under the answer in the Settings page's words (the wording itself compared: the original's `describe` and `reader.yaml` sections against the new for all 1,536 combinations of settings, every one the same); the refusals in the original's order (no such chat 404 before an empty message 400, still answering 409, the conversation open elsewhere 409, five answers at once 503). The daily limit's 429 comes after these in the part (`questions` tests) and is not reached at the door: the test reader is the owner. Search by meaning is the library's line, not this one's; what an answer says depends on the agent and was not compared. |
+| `GET /api/sessions/{id}/events` | rough | Tested (`chats.rs`): from the start, from the middle, and past the end (nothing more), the 404. One difference: for a chat that has never been asked anything the original says "This chat has no answer to continue."; the new one says there is no such chat (both 404). The part that keeps the pieces does not know such chats. |
+| `POST /api/sessions/{id}/deeper` | done | tested (`chats.rs`): the agent is asked in the original's words; it counts as a question of the chat, as the original's (the page numbers answers so); its answer is folded into the question before it when the conversation is opened; 404 and 409. |
 | `POST /api/summarize` | done | tested (`door.rs`). |
-| `POST /api/sessions/{id}/refresh` | rough | Not tested at the door. |
-| `POST /api/sessions/{id}/interrupt` | rough | Not tested at the door. |
-| `GET /api/conversations` | rough | Tested. `session` is always the conversation's own name; the original gives the open chat's, or none. |
-| `GET /api/conversations/search` | rough | Tested. The words to mark are taken from what was typed, not from what matched. |
-| `GET /api/conversations/{name}` | rough | Tested. `session` as above; the settings under an answer were not set beside the original's. |
+| `POST /api/sessions/{id}/refresh` | done | tested (`chats.rs`): the new chat's `session` line first, each restoring step with its question, one closing event, the old chat gone; 404, the still-answering 409, the changed-chat 409 and the continued-conversation 409. The steps' `tool` is empty where the original's says `Bash`; the page does not read it. |
+| `POST /api/sessions/{id}/interrupt` | done | tested (`chats.rs`): `{"ok": true}`, the answer ends without an error and is kept as stopped; 404. |
+| `GET /api/conversations` | done | tested (`chats.rs`, `door.rs`): most recently answered first, as the original. `session` is the conversation's own name, which the page passes back to continue it, and continuing with it is tested (the agent is resumed). The original gives the agent's own session there, or none when its transcript is gone; the new one keeps every conversation's questions, so it can always continue one. |
+| `GET /api/conversations/search` | rough | Tested (`chats.rs`): the words to mark are now those that matched, lowercased, as the original's. The order of the hits is newest first; the original ranks by SQLite's `bm25`. Not compared. |
+| `GET /api/conversations/{name}` | done | tested (`chats.rs`): each question with the original's eleven fields; the settings in the Settings page's words (compared, as above); a stopped answer's and an unanswered one's error in the original's words; whether it was reused; go deeper folded into the question before it; the short version's unknown citations; 404. |
 | `DELETE /api/conversations/{name}` | done | tested (`door.rs`). |
-| `GET /api/export/{conversation}` | rough | Not tested at the door. |
+| `GET /api/export/{conversation}` | rough | Tested (`chats.rs`): a Markdown file under the original's name (`Content-Disposition` with the UTF-8 name), the print page's `{filename, markdown}` with no ending on the name, the answer found by its question's latest asking, go deeper's version only for that answer, 404 for a question not in the conversation and for no such conversation. The byline lacks the site's address the original puts in it (the owner's site address is kept by another part, not given to export). The documents were not compared with the original's code run on the same conversation. |
 
 ## Feedback (`routes/feedback.py`)
 
@@ -122,8 +122,8 @@ What applies to many addresses at once, and is not repeated on each line:
 |---|---|---|
 | `GET /api/summary` | done | tested (`aids.rs`): none, kept (with its sources), and the 400. "writing" and "hidden" are tested in the part. |
 | `POST /api/summary` | rough | Tested: sent as it is written, in the original's events, then kept; a kept one at once; sources as author, name, work and span; the limits and the withdrawn one in the part. What the model is given differs: only works every reader may see, whole sections without the original's sub-headings. The text itself was not compared (no model was run). |
-| `POST /api/explain` | rough | Tested as above, with a question and without. The reader's settings are described to the model in other words than the original's `reader.yaml`. |
-| `GET /api/intro` | rough | Tested: none yet (404) and not a book (400). A kept introduction's answer is in the original's shape by the part's test, but nothing at the door can have one written, so it is not tested there. |
+| `POST /api/explain` | rough | Tested as above, with a question and without. The reader's settings are now described in the original's `reader.yaml` words (compared, 1,536 of 1,536), and a kept one is found by the verses as typed and the four settings, as the original's. What the model is given from the commentaries differs as for `POST /api/summary`. |
+| `GET /api/intro` | done | tested (`aids.rs`): none yet (404), not a book (400), and one written ahead of time with `theo intros write` (as the original's command) given in the original's fields, its sources with their kinds. |
 
 ## Public links (`routes/public.py`)
 

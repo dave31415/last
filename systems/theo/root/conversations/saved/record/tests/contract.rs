@@ -232,3 +232,29 @@ fn wished_books_are_the_owners_and_carry_only_the_notes() {
     let (_, books) = ask(state, Reader { id: ANN, owner: true }, SavedOp::WishedBooks);
     assert_eq!(books, Ok(SavedAnswer::WishedBooks(vec!["**Beyond your library:** John Murray, Redemption Accomplished and Applied (1955), on adoption.\nIt is the standard treatment.".to_string()])));
 }
+
+#[test]
+fn an_opened_conversation_is_shown_as_the_original_shows_it() {
+    // Listed with the most recently answered first: a1 had the last answer, though a2 began later.
+    let state = kept(library(), finished(ANN, "a1", 50, AskKind::Answer, "Third?", "Yes."));
+    let (state, list) = ask(state, reader(ANN), SavedOp::List);
+    let Ok(SavedAnswer::List(lines)) = list else { panic!("{list:?}") };
+    assert_eq!(lines.iter().map(|l| l.id.as_str()).collect::<Vec<_>>(), ["a1", "a2"]);
+    // A question with no answer says why, in the original's words; one with an answer says nothing.
+    let mut stopped = finished(ANN, "a1", 60, AskKind::Answer, "Stopped?", "");
+    stopped.outcome = Outcome::Stopped;
+    let mut failed = finished(ANN, "a1", 70, AskKind::Answer, "Failed?", " ");
+    failed.outcome = Outcome::Failed("The agent broke.".into());
+    let mut partly = finished(ANN, "a1", 80, AskKind::Answer, "Partly?", "Some words.");
+    (partly.outcome, partly.reused) = (Outcome::Failed("The agent broke.".into()), Reused::Some);
+    let state = kept(kept(kept(state, stopped), failed), partly);
+    let (state, c) = open(state, ANN, "a1");
+    let shown: Vec<Outcome> = c.turns.iter().map(|t| t.outcome.clone()).collect();
+    assert_eq!(shown, [Outcome::Finished, Outcome::Finished, Outcome::Finished, Outcome::Failed("The answer was stopped.".into()), Outcome::Failed("No answer was written to this question.".into()), Outcome::Finished]);
+    // How much was reused is kept with each answer; a short version's unknown citations with it.
+    assert_eq!((c.turns[0].reused, c.turns[5].reused), (Some(Reused::None), Some(Reused::Some)));
+    let short = ShortVersion { reader: ANN, conversation: "a1".into(), question: "Third?".into(), text: "Yes (Rom. 99:1).".into(), unknown_citations: vec!["Rom. 99:1".into()] };
+    let (state, _) = step(state, In::ShortVersions(short));
+    let (_, c) = open(state, ANN, "a1");
+    assert_eq!((c.turns[2].short.as_deref(), c.turns[2].short_unknown.clone()), (Some("Yes (Rom. 99:1)."), vec!["Rom. 99:1".to_string()]));
+}

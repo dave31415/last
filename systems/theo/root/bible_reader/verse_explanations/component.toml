@@ -9,7 +9,7 @@ writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult
 words = { dir = "in", type = "WritingWords", about = "The words of an explanation as the model writes them, before it is finished" }
 
 [[contract]]
-text = "An explanation asked without a question is kept, and given again to any reader with the same answer settings."
+text = "An explanation asked without a question is kept, and given again to any reader who gives the same verses with the same four choices (about you, church background, what answers centre on, the Bible), as the original keeps them."
 test = "plain_explanations_are_reused"
 
 [[contract]]
@@ -35,3 +35,7 @@ test = "bad_references_are_refused"
 [[contract]]
 text = "An explanation is written only from commentaries every reader may see and an AI model may be given, whoever asks, so a kept one shows no reader anything they may not see."
 test = "only_from_what_every_reader_may_see"
+
+[[contract]]
+text = "The writer is told who the reader is only in the original's fixed words, chosen by the reader's settings (as the original, without the note on their Bible); a choice that is not known is the default, and nothing the reader typed in their settings reaches the writer."
+test = "the_writer_is_told_of_the_reader_in_fixed_words"

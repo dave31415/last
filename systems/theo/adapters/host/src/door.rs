@@ -13,7 +13,7 @@
 //! which not yet.
 
 use crate::core::{Theo, random};
-use crate::http::{Asked, COOKIE, Out, ok, refused};
+use crate::http::{Asked, COOKIE, Out, ok, refused, theo_refused};
 use serde_json::{Value, json};
 use shared::*;
 use std::sync::Arc;
@@ -47,10 +47,10 @@ fn dollars(micros: u64) -> f64 {
 }
 
 fn people(theo: &Arc<Theo>, make: impl FnOnce(u64, u64) -> RootIn) -> Result<PeopleAnswer, Out> {
-    theo.people(make).map_err(|why| refused(400, why))
+    theo.people(make).map_err(theo_refused)
 }
 fn other(theo: &Arc<Theo>, make: impl FnOnce(u64, u64) -> RootIn) -> Result<Answer, Out> {
-    theo.other(make).map_err(|why| refused(400, why))
+    theo.other(make).map_err(theo_refused)
 }
 fn wrong() -> Out {
     refused(500, WRONG_KIND)
@@ -107,17 +107,18 @@ pub(crate) fn me(theo: &Arc<Theo>, account: &Account) -> Value {
     me
 }
 
-/// A chat's settings, in the words shown under each answer, from what the page sent with a new chat.
+/// The settings the page sent with a new chat or a quick explanation, as they came: the page's own
+/// keys and ids (`audience`: `student`). The parts choose among the original's wording with them.
 pub fn settings_from(prefs: &Value) -> Settings {
     let mut rows = Vec::new();
-    for (label, key) in [("About you", "audience"), ("Background", "tradition"), ("Perspective", "lens"), ("Bible", "bible")] {
-        if let Some(value) = prefs[key].as_str().filter(|v| !v.is_empty()) {
-            rows.push((label.to_string(), value.to_string()));
+    for key in ["audience", "tradition", "lens", "bible"] {
+        if let Some(value) = prefs[key].as_str() {
+            rows.push((key.to_string(), value.to_string()));
         }
     }
     let shelves: Vec<&str> = prefs["shelves"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     if !shelves.is_empty() {
-        rows.push(("More attention to".to_string(), shelves.join("; ")));
+        rows.push(("shelves".to_string(), shelves.join(";")));
     }
     Settings(rows)
 }
@@ -193,9 +194,11 @@ fn stream(theo: &Arc<Theo>, reader: Reader, chat: String, after: usize, earlier:
                 } else {
                     for piece in now.iter().skip(sent) {
                         lines.push_str(&format!("{}\n", event_json(piece)));
-                        done |= matches!(piece.what, PieceKind::Closed(_));
                     }
                     sent = sent.max(now.len());
+                    // The answer has ended and everything from `after` on has been sent (perhaps
+                    // nothing, as the original sends when asked for what follows the end).
+                    done = now.last().is_some_and(|p| matches!(p.what, PieceKind::Closed(_)));
                 }
             }
             Err(_) if !seen && began.elapsed() < Duration::from_secs(120) => {}
@@ -219,10 +222,10 @@ fn stream(theo: &Arc<Theo>, reader: Reader, chat: String, after: usize, earlier:
 fn turn_json(t: &Turn) -> Value {
     json!({
         "question": t.question, "answer": t.answer, "extended": t.extended,
-        "terse": t.short.as_ref().map(|text| json!({ "text": text, "unverified": [] })),
+        "terse": t.short.as_ref().map(|text| json!({ "text": text, "unverified": t.short_unknown })),
         "read": read_json(&t.read),
         "steps": t.lookups.iter().map(|l| json!({ "label": l.label, "detail": l.detail })).collect::<Vec<_>>(),
-        "settings": settings_json(&t.settings), "timing": t.timing.as_ref().map(timing_json), "cost": t.cost_micros.map(dollars), "cached": null, "error": failure(&t.outcome),
+        "settings": settings_json(&t.settings), "timing": t.timing.as_ref().map(timing_json), "cost": t.cost_micros.map(dollars), "cached": t.reused.as_ref().map(reused_json), "error": failure(&t.outcome),
     })
 }
 
@@ -346,9 +349,10 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             }
         }
         ["sessions", chat, "events"] if get => {
-            let after = asked.param("after").and_then(|a| a.parse().ok()).unwrap_or(0);
-            pieces(theo, &reader, chat).map_err(|_| refused(404, "No such chat session (it may have expired). Start a new chat."))?;
-            Ok(stream(theo, reader, chat.to_string(), after, None, None))
+            let after: usize = asked.param("after").and_then(|a| a.parse().ok()).unwrap_or(0);
+            let now = pieces(theo, &reader, chat).map_err(|_| refused(404, "No such chat session (it may have expired). Start a new chat."))?;
+            // As the original: from piece `after` on, or from the last one kept if that is fewer.
+            Ok(stream(theo, reader, chat.to_string(), after.min(now.len()), None, None))
         }
         ["sessions", chat, "interrupt"] if post => {
             let op = AskOp::Stop { chat: chat.to_string() };
@@ -372,10 +376,9 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
         ["conversations", "search"] if get => {
             let date = |name: &str| asked.param(name).and_then(|d| seconds_of(&d));
             let (words, questions_only, from, to) = (asked.param("q").unwrap_or_default(), asked.param("questions_only").is_some_and(|v| v == "true"), date("from"), date("to").map(|t| t + 86_399));
-            let marks: Vec<String> = words.split_whitespace().map(|w| w.trim_matches('"').to_string()).filter(|w| !w.is_empty()).collect();
             match other(theo, |id, now| RootIn::SearchRequests(SearchRequest { id, now, reader, words, questions_only, from, to }))? {
                 Answer::Saved(SavedAnswer::Found(found)) => Ok(ok(json!(found.iter().map(|m| json!({
-                    "name": m.conversation, "title": m.title, "date": day(m.started), "turn": m.turn, "question": m.question, "snippet": m.snippet, "marks": marks,
+                    "name": m.conversation, "title": m.title, "date": day(m.started), "turn": m.turn, "question": m.question, "snippet": m.snippet, "marks": m.marks,
                 })).collect::<Vec<_>>()))),
                 _ => Err(wrong()),
             }
@@ -395,22 +398,11 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
         }
         ["export", name] if get => {
             let print = asked.param("format").is_some_and(|f| f == "print");
-            let conversation = name.to_string();
-            // The pages name an answer by its question; Theo by its place in the conversation.
-            let turn = match (asked.param("question"), asked.param("whole").is_some_and(|w| w == "true")) {
-                (Some(question), false) => {
-                    let (reader, conversation) = (reader.clone(), conversation.clone());
-                    match other(theo, |id, now| RootIn::SavedRequests(SavedRequest { id, now, reader, op: SavedOp::Open { conversation } }))? {
-                        Answer::Saved(SavedAnswer::Conversation(c)) => c.turns.iter().position(|t| t.question.trim() == question.trim()).map(|at| at as u32),
-                        _ => None,
-                    }
-                }
-                _ => None,
-            };
-            let (extended, form) = (asked.param("extended").is_some_and(|e| e == "true"), if print { DocumentForm::Print } else { DocumentForm::Markdown });
-            match other(theo, |id, now| RootIn::ExportRequests(ExportRequest { id, now, reader, conversation, turn, extended, form }))? {
+            let (question, whole, extended) = (asked.param("question"), asked.param("whole").is_some_and(|w| w == "true"), asked.param("extended").is_some_and(|e| e == "true"));
+            let (conversation, form) = (name.to_string(), if print { DocumentForm::Print } else { DocumentForm::Markdown });
+            match other(theo, |id, now| RootIn::ExportRequests(ExportRequest { id, now, reader, conversation, question, whole, extended, form }))? {
                 Answer::Saved(SavedAnswer::Document { filename, text }) if print => Ok(ok(json!({ "filename": filename, "markdown": text }))),
-                Answer::Saved(SavedAnswer::Document { text, .. }) => Ok(Out::Text { body: text, kind: "text/markdown; charset=utf-8" }),
+                Answer::Saved(SavedAnswer::Document { filename, text }) => Ok(Out::Download { body: text, filename }),
                 _ => Err(wrong()),
             }
         }

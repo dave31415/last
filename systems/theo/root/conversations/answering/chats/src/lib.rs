@@ -25,6 +25,7 @@ const CHANGED: &str = "This chat has changed on the server, so that answer can't
 const BUSY: &str = "Theo is answering in this conversation right now. Let it finish, or press Stop, then delete it.";
 const OWNER: &str = "Only the owner can do that.";
 const NO_NAME: &str = "The chat could not be opened. Please try again.";
+const EMPTY: &str = "Empty message";
 
 struct Chat {
     reader: Reader,
@@ -84,18 +85,58 @@ impl State {
     /// A conversation is answered in one chat at a time: refuse if another chat on it is answering,
     /// otherwise put the others to sleep.
     fn one_at_a_time(&mut self, conversation: &str, but: &str, out: &mut Vec<Out>) -> Result<(), String> {
-        let others = || |(id, c): &(&ChatId, &mut Chat)| id.as_str() != but && c.conversation == conversation;
-        if self.chats.iter_mut().filter(others()).any(|(_, c)| c.answering) {
-            return Err(ELSEWHERE.into());
-        }
-        self.chats.iter_mut().filter(others()).for_each(|(id, c)| sleep(id, c, out));
+        self.elsewhere(conversation, but)?;
+        let others = |(id, c): &(&ChatId, &mut Chat)| id.as_str() != but && c.conversation == conversation;
+        self.chats.iter_mut().filter(others).for_each(|(id, c)| sleep(id, c, out));
         Ok(())
+    }
+
+    /// Refused if another chat on this conversation is answering.
+    fn elsewhere(&self, conversation: &str, but: &str) -> Result<(), String> {
+        let answering = self.chats.iter().any(|(id, c)| id.as_str() != but && c.conversation == conversation && c.answering);
+        if answering { Err(ELSEWHERE.into()) } else { Ok(()) }
+    }
+
+    /// Whether a put would be refused, and why: the original's refusals, in the original's order.
+    /// Nothing is changed.
+    fn refusal(&self, reader: &Reader, op: &PutOp) -> Result<(), String> {
+        let mine = |chat: &str| self.chats.get(chat).filter(|c| c.reader.id == reader.id).ok_or_else(|| String::from(NO_CHAT));
+        match op {
+            PutOp::Ask { chat, question, kind, .. } => {
+                let c = mine(chat)?;
+                if *kind == AskKind::Answer && question.trim().is_empty() {
+                    return Err(EMPTY.into());
+                }
+                if c.answering {
+                    return Err(STILL.into());
+                }
+                self.elsewhere(&c.conversation, chat)
+            }
+            PutOp::Stop { chat } => mine(chat).map(|_| ()),
+            PutOp::StartOver { chat, turn, question, .. } => {
+                let c = mine(chat)?;
+                if c.continued {
+                    return Err(CONTINUED.into());
+                }
+                if c.answering {
+                    return Err(STILL.into());
+                }
+                if c.questions.get(*turn as usize) != Some(question) {
+                    return Err(CHANGED.into());
+                }
+                Ok(())
+            }
+            PutOp::Check(op) => self.refusal(reader, op),
+        }
     }
 
     fn open_chat(&mut self, random: &[u8], reader: Reader, conversation: Option<String>, settings: Settings, now: u64) -> Result<ChatId, String> {
         let name = name_from(random).filter(|n| !self.chats.contains_key(n)).ok_or(NO_NAME)?;
         let continued = conversation.is_some();
         let conversation = conversation.unwrap_or_else(|| name.clone());
+        // Kept in the Settings page's own words, as they are shown under each answer and told to
+        // the agent; the page's ids, or words already described, are chosen among the same.
+        let settings = shared::reader_wording::chosen(&settings).describe();
         let chat = Chat { reader, conversation, continued, answered: false, settings, questions: Vec::new(), answering: false, awake: false, last_used: now };
         self.chats.insert(name.clone(), chat);
         Ok(name)
@@ -118,39 +159,28 @@ impl State {
     }
 
     fn put(&mut self, now: u64, reader: Reader, op: PutOp, out: &mut Vec<Out>) -> Result<Put, String> {
+        self.refusal(&reader, &op)?;
         match op {
+            PutOp::Check(_) => Ok(Put::Free),
             PutOp::Ask { chat, question, kind, step } => {
-                let c = self.mine(&chat, &reader)?;
-                if c.answering {
-                    return Err(STILL.into());
-                }
-                let conversation = c.conversation.clone();
+                let conversation = self.mine(&chat, &reader)?.conversation.clone();
                 self.one_at_a_time(&conversation, &chat, out)?;
                 let c = self.mine(&chat, &reader)?;
                 (c.answering, c.awake, c.last_used) = (true, true, now);
-                if kind != AskKind::Deeper {
-                    c.questions.push(question.clone());
-                }
+                // Go deeper counts as a question of the chat, in the words the agent is asked, as the
+                // original counts it: the page numbers a fresh answer's question so, and a fresh
+                // answer replays it.
+                c.questions.push(if kind == AskKind::Deeper { shared::go_deeper(&question) } else { question.clone() });
                 let (continues, settings) = (c.continued || c.answered, c.settings.clone());
                 out.push(Out::Orders(AgentOrder::Ask { now, chat, conversation, continues, reader, settings, question, kind, step }));
                 Ok(Put::Asked)
             }
             PutOp::Stop { chat } => {
-                self.mine(&chat, &reader)?;
                 out.push(Out::Orders(AgentOrder::Stop { chat }));
                 Ok(Put::Stopping)
             }
-            PutOp::StartOver { chat, turn, question, random } => {
+            PutOp::StartOver { chat, turn, random, .. } => {
                 let c = self.mine(&chat, &reader)?;
-                if c.continued {
-                    return Err(CONTINUED.into());
-                }
-                if c.answering {
-                    return Err(STILL.into());
-                }
-                if c.questions.get(turn as usize) != Some(&question) {
-                    return Err(CHANGED.into());
-                }
                 let (settings, earlier) = (c.settings.clone(), c.questions[..turn as usize].to_vec());
                 let new = self.open_chat(&random, reader, None, settings, now)?;
                 if let Some(mut old) = self.chats.remove(&chat) {

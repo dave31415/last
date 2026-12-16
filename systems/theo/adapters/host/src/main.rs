@@ -1,6 +1,7 @@
 //! `theo`: the program that runs Theo.
 //!
 //!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR] [--instructions FILE] [--skill FILE] [--countries FILE]
+//!     theo intros write [--data DIR] [--state DIR] BOOK...   (with Theo stopped)
 //!     theo st-server --port N --key KEY          (started by the AI agent, not by a person)
 //!
 //! `--data` is the folder with the library's index (default `data`). `--state` is where Theo's own
@@ -15,6 +16,10 @@
 //! `dbip-country-lite.csv.gz` in the `--data` folder); without it no country is known, and nobody
 //! is refused for where they are. What readers send as feedback is also written, for the
 //! developer, to `feedback.md` in the `--state` folder, as the original writes it in its data folder.
+//!
+//! `theo intros write` has the books' introductions written ahead of time, for the Bible reader,
+//! as the original's `theo intros write` does: readers never have one written. It is asked as the
+//! owner, of the same part that keeps them, and needs the state file to itself.
 
 mod core;
 mod countries;
@@ -46,6 +51,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let done = match args.first().map(String::as_str) {
         Some("serve") => serve(&args),
+        Some("intros") if args.get(1).is_some_and(|a| a == "write") => intros(&args[2..]),
         Some("st-server") => st::serve(option(&args, "--port", "0").parse().unwrap_or(0), &option(&args, "--key", "")),
         _ => Err("usage: theo serve [--data DIR] [--state DIR] [--listen ADDRESS]".to_string()),
     };
@@ -55,7 +61,31 @@ fn main() {
     }
 }
 
-fn serve(args: &[String]) -> Result<(), String> {
+/// Write the introductions to these books, one after another, and say how each went.
+fn intros(args: &[String]) -> Result<(), String> {
+    let books: Vec<&String> = args.iter().enumerate().filter(|(i, a)| !a.starts_with("--") && (*i == 0 || !args[i - 1].starts_with("--"))).map(|(_, a)| a).collect();
+    if books.is_empty() {
+        return Err("usage: theo intros write [--data DIR] [--state DIR] BOOK...".into());
+    }
+    let (theo, _) = start(args)?;
+    let mut failed = false;
+    for book in books {
+        let (book, owner) = (book.clone(), shared::Reader { id: 0, owner: true });
+        let op = shared::IntroductionOp::Write { book: book.clone() };
+        match theo.other(|id, now| system::RootIn::IntroductionRequests(shared::IntroductionRequest { id, now, reader: owner, op })) {
+            Ok(shared::Answer::Study(shared::StudyAnswer::Aid(aid))) => println!("{book}: written, {} words", aid.text.split_whitespace().count()),
+            Ok(_) => println!("{book}: written"),
+            Err(why) => {
+                println!("{book}: failed ({why})");
+                failed = true;
+            }
+        }
+    }
+    if failed { Err("some introductions were not written".into()) } else { Ok(()) }
+}
+
+/// Theo, started from its library and its state file, with the outside it asks for work.
+fn start(args: &[String]) -> Result<(std::sync::Arc<core::Theo>, PathBuf), String> {
     let absolute = |p: String| std::path::absolute(&p).map_err(|e| format!("{p}: {e}"));
     let (data, state) = (absolute(option(args, "--data", "data"))?, absolute(option(args, "--state", "state"))?);
     std::fs::create_dir_all(&state).map_err(|e| format!("could not make {}: {e}", state.display()))?;
@@ -90,6 +120,11 @@ fn serve(args: &[String]) -> Result<(), String> {
     };
     let work = state.join("agent");
     let theo = core::Theo::start(open, move |to_theo| outside::Outside::new(to_theo, models, work))?;
+    Ok((theo, state))
+}
+
+fn serve(args: &[String]) -> Result<(), String> {
+    let (theo, state) = start(args)?;
     // The agent's instructions, if a file of them is given: the original Theo's `study/CLAUDE.md`.
     let study = match args.iter().position(|a| a == "--instructions").and_then(|at| args.get(at + 1)) {
         Some(file) => Some(std::fs::read_to_string(file).map_err(|e| format!("could not read the instructions in {file}: {e}"))?),

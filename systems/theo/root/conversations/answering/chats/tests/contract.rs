@@ -11,7 +11,12 @@ const STILL: &str = "Still answering the last question";
 fn ann() -> Reader { Reader { id: 1, owner: false } }
 fn bob() -> Reader { Reader { id: 2, owner: false } }
 fn owner() -> Reader { Reader { id: 9, owner: true } }
-fn settings() -> Settings { Settings(vec![("Length".into(), "Short".into())]) }
+fn settings() -> Settings { Settings(vec![("audience".into(), "student".into()), ("shelves".into(), "fathers;nonsense".into())]) }
+/// The same settings as the chat keeps them: in the Settings page's own words.
+fn described() -> Settings {
+    let rows = [("About you", "A student of theology, or a serious reader"), ("Church background", "Not set"), ("Answers centre on", "Reformed theology"), ("Bible", "King James Version"), ("More attention to", "the Church Fathers")];
+    Settings(rows.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect())
+}
 fn random(seed: u8) -> Vec<u8> { vec![seed; 16] }
 
 fn orders(out: &[Out]) -> Vec<AgentOrder> {
@@ -83,7 +88,7 @@ fn chats_are_private() {
     // Its own reader can.
     let (s, r, o) = ask(s, T + 2, ann(), &chat, "What is grace?");
     assert_eq!(r, Ok(Put::Asked));
-    assert_eq!(o, vec![AgentOrder::Ask { now: T + 2, chat: chat.clone(), conversation: chat.clone(), continues: false, reader: ann(), settings: settings(), question: "What is grace?".into(), kind: AskKind::Answer, step: None }]);
+    assert_eq!(o, vec![AgentOrder::Ask { now: T + 2, chat: chat.clone(), conversation: chat.clone(), continues: false, reader: ann(), settings: described(), question: "What is grace?".into(), kind: AskKind::Answer, step: None }]);
     let (s, r, o) = put(s, T + 3, bob(), PutOp::Stop { chat: chat.clone() });
     assert_eq!((r, o), (Err(NO_CHAT.into()), vec![]));
     let (s, r, o) = put(s, T + 3, ann(), PutOp::Stop { chat: chat.clone() });
@@ -238,7 +243,7 @@ fn starting_over_replaces_the_chat() {
     assert_eq!(r, Err(NO_CHAT.into()));
     // The new chat is a new conversation with the same settings.
     let (s, _, o) = put(s, T + 10, ann(), PutOp::Ask { chat: new.clone(), question: "One?".into(), kind: AskKind::Restore, step: Some((1, 1)) });
-    assert!(matches!(o.as_slice(), [AgentOrder::Ask { conversation, continues: false, settings: st, kind: AskKind::Restore, .. }] if *conversation == new && *st == settings()));
+    assert!(matches!(o.as_slice(), [AgentOrder::Ask { conversation, continues: false, settings: st, kind: AskKind::Restore, .. }] if *conversation == new && *st == described()));
     // A continued conversation cannot be started over; too few random bytes open nothing.
     let (s, r, _) = resume(s, T + 11, "conv", 3);
     let Ok(LiveChat::Opened(cont)) = r else { panic!("{r:?}") };
@@ -279,4 +284,58 @@ fn only_the_owner_sees_the_chats() {
     assert_eq!(answering.iter().map(|a| a.reader).collect::<Vec<_>>(), [2]);
     assert_eq!(open, [OpenChat { reader: 1, idle_seconds: 10, questions: 1, asleep: false }, OpenChat { reader: 2, idle_seconds: 58, questions: 0, asleep: true }]);
     let _ = idle;
+}
+
+#[test]
+fn settings_are_kept_in_the_settings_pages_words() {
+    // As the browser sends them: kept in the original's words, a choice not known as the default.
+    let (s, chat) = open(State::default(), T, ann(), 1);
+    let (s, _, o) = ask(s, T + 1, ann(), &chat, "What is grace?");
+    assert!(matches!(o.as_slice(), [AgentOrder::Ask { settings, .. }] if *settings == described()));
+    // No settings at all: the defaults, in words, as the original shows them.
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 7, now: T + 2, reader: bob(), op: ChatOp::Open { random: random(2), settings: Settings::default() } }));
+    let Some(Out::RequestsReply(_, Reply { result: Ok(Answer::Asking(AskAnswer::Chat(other))), .. })) = out.last() else { panic!("{out:?}") };
+    let (_, _, o) = ask(s, T + 3, bob(), other, "And mercy?");
+    let defaults = [("About you", "A Christian who wants to understand the faith better"), ("Church background", "Not set"), ("Answers centre on", "Reformed theology"), ("Bible", "King James Version")];
+    assert!(matches!(o.as_slice(), [AgentOrder::Ask { settings, .. }] if *settings == Settings(defaults.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect())), "{o:?}");
+    // Words already described are chosen again the same: a continued chat keeps them as they were.
+    assert_eq!(shared::reader_wording::chosen(&described()).describe(), described());
+}
+
+#[test]
+fn a_check_refuses_as_the_question_would_and_changes_nothing() {
+    let check = |s: State, reader: Reader, op: PutOp| put(s, T + 5, reader, PutOp::Check(Box::new(op)));
+    let asking = |chat: &str, q: &str| PutOp::Ask { chat: chat.into(), question: q.into(), kind: AskKind::Answer, step: None };
+    let (s, chat) = open(State::default(), T, ann(), 1);
+    // Not the reader's chat comes before no words; no words before anything else.
+    let (s, r, o) = check(s, bob(), asking(&chat, " "));
+    assert_eq!((r, o.len()), (Err(NO_CHAT.into()), 0));
+    let (s, r, _) = check(s, ann(), asking(&chat, " "));
+    assert_eq!(r, Err("Empty message".into()));
+    // Go deeper may have no words, as the original's.
+    let (s, r, _) = check(s, ann(), PutOp::Ask { chat: chat.clone(), question: "".into(), kind: AskKind::Deeper, step: None });
+    assert_eq!(r, Ok(Put::Free));
+    let (s, r, o) = check(s, ann(), asking(&chat, "Why?"));
+    assert_eq!((r, o.len()), (Ok(Put::Free), 0), "a check puts nothing to the agent");
+    // Still answering.
+    let (s, _, _) = ask(s, T + 6, ann(), &chat, "Why?");
+    let (s, r, _) = check(s, ann(), asking(&chat, "And?"));
+    assert_eq!(r, Err(STILL.into()));
+    // A fresh answer: the chat is answering, then (once free) the question has changed.
+    let fresh = |turn: u32, q: &str| PutOp::StartOver { chat: chat.clone(), turn, question: q.into(), random: random(9) };
+    let (s, r, _) = check(s, ann(), fresh(0, "Why?"));
+    assert_eq!(r, Err(STILL.into()));
+    let (s, _) = step(s, In::AnswerEnded(AnswerEnded { chat: chat.clone(), reader: 1, at: T + 7, kind: AskKind::Answer, outcome: Outcome::Finished, cost_micros: None, timing: Timing::default(), reused: Reused::None }));
+    let (s, r, _) = check(s, ann(), fresh(0, "Not that"));
+    assert!(r.unwrap_err().starts_with("This chat has changed on the server"));
+    let (s, r, _) = check(s, ann(), fresh(0, "Why?"));
+    assert_eq!(r, Ok(Put::Free));
+    assert_eq!(s.open(), 1, "a check opens no chat");
+    // Go deeper is counted as a question of the chat, as the original counts it, so the page's
+    // numbering of the next question agrees.
+    let (s, _, o) = put(s, T + 8, ann(), PutOp::Ask { chat: chat.clone(), question: "Why?".into(), kind: AskKind::Deeper, step: None });
+    assert_eq!(o.len(), 1);
+    let (s, _) = step(s, In::AnswerEnded(AnswerEnded { chat: chat.clone(), reader: 1, at: T + 9, kind: AskKind::Deeper, outcome: Outcome::Finished, cost_micros: None, timing: Timing::default(), reused: Reused::None }));
+    let (_, r, _) = check(s, ann(), fresh(1, &shared::go_deeper("Why?")));
+    assert_eq!(r, Ok(Put::Free));
 }
