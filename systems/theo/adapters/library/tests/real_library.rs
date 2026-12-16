@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use shared::{date_text, certainty, HistoryKind, NameKind, NamesOp, NamesRequest, Answer, BibleOp, BibleRequest, BrowseAnswer, Library, LibrarySearchOp, LibrarySearchRequest, Reader, SearchWithin, WorksOp, WorksRequest, WrittenKind};
+use shared::{date_text, certainty, HistoryKind, NameKind, NamesOp, NamesRequest, Answer, BibleOp, BibleRequest, BrowseAnswer, Library, LibraryListing, Reference, LibrarySearchOp, LibrarySearchRequest, Reader, SearchWithin, WorksOp, WorksRequest, WrittenKind};
 use system::{RootIn, RootOut, System};
 use theo_library::IndexLibrary;
 
@@ -41,7 +41,7 @@ fn the_shelves_hold_every_work_of_the_index() {
     let Some(lib) = library() else { return };
     let works = lib.works();
     assert!(works.len() > 100, "{} works", works.len());
-    let shelves: Vec<String> = lib.shelves().into_iter().map(|s| s.place).collect();
+    let shelves: Vec<String> = lib.shelves().into_iter().flat_map(|s| s.sections).map(|(section, _)| section).collect();
     for w in &works {
         assert!(shelves.contains(&w.shelf), "{} is on no listed shelf ({})", w.place, w.shelf);
     }
@@ -121,7 +121,7 @@ fn a_book_has_introductions_dictionary_entries_and_sections() {
 fn a_search_finds_the_words_and_says_where_they_are() {
     let Some(lib) = library() else { return };
     let (exact, hits) = lib.search("effectual calling", &SearchWithin::Everywhere, &[], 2, 10);
-    assert!(exact);
+    assert!(!exact, "plain words are not an exact phrase");
     assert!(!hits.is_empty());
     let mut works: Vec<&str> = hits.iter().map(|h| h.work.as_str()).collect();
     works.sort();
@@ -134,14 +134,160 @@ fn a_search_finds_the_words_and_says_where_they_are() {
             let word: String = h.excerpt.chars().skip(*start as usize).take(*len as usize).collect();
             assert!(word.to_lowercase().starts_with("effectua") || word.to_lowercase().starts_with("call"), "{word:?} marked in {:?}", h.excerpt);
         }
-        let passage = lib.passage(&h.place, Some(h.part)).expect("a hit can be opened");
-        assert_eq!(passage.part, h.part);
+        assert!(!h.title.is_empty() && !h.path.is_empty() && h.year.is_some(), "{h:?}");
+        let page = lib.page(&h.place, h.piece).expect("a hit can be opened");
+        assert_eq!(page.work, h.work);
     }
     let left_out = vec![hits[0].work.clone()];
     let (_, again) = lib.search("effectual calling", &SearchWithin::Everywhere, &left_out, 2, 10);
     assert!(again.iter().all(|h| h.work != left_out[0]));
     let (_, one) = lib.search("effectual calling", &SearchWithin::Work("hodge".into()), &[], 5, 10);
-    assert!(!one.is_empty() && one.iter().all(|h| h.work == "hodge"));
+    assert!(!one.is_empty() && one.iter().all(|h| h.work == "hodge" && h.author == "Charles Hodge"));
+    // A quoted phrase is searched for exactly, and inside one work paragraph by paragraph.
+    let (exact, phrase) = lib.search("\"chief end of man\"", &SearchWithin::Everywhere, &[], 3, 25);
+    assert!(exact && !phrase.is_empty());
+    for h in phrase.iter().filter(|h| !h.marks.is_empty()) {
+        let (start, len) = h.marks[0];
+        let marked: String = h.excerpt.chars().skip(start as usize).take(len as usize).collect();
+        assert_eq!(marked.to_lowercase(), "chief end of man", "{h:?}");
+    }
+    let (exact, inside) = lib.search("\"chief end is to glorify\"", &SearchWithin::Place("wsc1647".into()), &[], 3, 25);
+    assert!(exact && inside.iter().any(|h| h.place.starts_with("wsc1647.") && !h.anchor.is_empty()), "{inside:?}");
+    // Words that are a reference list what is written on the text first, then what writes it.
+    let (_, on) = lib.search("Romans 8:28", &SearchWithin::Everywhere, &[], 3, 25);
+    assert!(on[0].excerpt.starts_with("commentary on: ") || on[0].excerpt.starts_with("on this text: "), "{:?}", on[0]);
+    // An author's works only: the name as the library has it.
+    let (_, his) = lib.search("providence", &SearchWithin::Author("John Calvin".into()), &[], 3, 25);
+    assert!(!his.is_empty() && his.iter().all(|h| h.author == "John Calvin"));
+    assert!(lib.search("providence", &SearchWithin::Author("Nobody".into()), &[], 3, 25).1.is_empty());
+}
+
+#[test]
+fn the_list_of_the_library_has_each_works_year_size_and_cover() {
+    let Some(lib) = library() else { return };
+    let works = lib.works_in_full();
+    assert_eq!(works.len(), lib.works().len());
+    let of = |id: &str| works.iter().find(|w| w.listed.id == id).unwrap_or_else(|| panic!("{id} is listed"));
+    let calvin = of("calvin_romans");
+    assert_eq!((calvin.listed.author.as_str(), calvin.listed.covers.as_deref(), calvin.listed.books.as_slice(), calvin.section.as_str()), ("John Calvin", Some("Romans"), &[45u32][..], "commentaries"));
+    assert!(calvin.listed.words > 100_000 && calvin.listed.year.is_some() && !calvin.listed.tradition.is_empty());
+    assert_eq!(of("henry_v1").listed.covers.as_deref(), Some("Genesis–Deuteronomy"));
+    assert!(of("hodge").listed.covers.is_none() && of("hodge").listed.books.is_empty());
+    assert!(works.iter().any(|w| w.listed.sermons.is_some_and(|n| n > 10)), "a collection of sermons says how many");
+    // The marks are the same as on the plain list of works.
+    for w in lib.works() {
+        assert_eq!(of(&w.place).marks, w.marks, "{}", w.place);
+    }
+    // In the order of the shelves' sections.
+    let sections: Vec<String> = lib.shelves().into_iter().flat_map(|s| s.sections).map(|(id, _)| id).collect();
+    let order: Vec<usize> = works.iter().filter_map(|w| sections.iter().position(|s| *s == w.section)).collect();
+    assert!(order.windows(2).all(|w| w[0] <= w[1]));
+    assert_eq!(lib.books_in_words(&[1, 2, 3, 4, 5, 6, 19]), "Genesis–Joshua, Psalms");
+    let bibles = lib.bibles();
+    assert_eq!(bibles[0].id, "kjv");
+    assert!(bibles.len() >= 5 && bibles.iter().all(|b| !b.label.is_empty()));
+}
+
+#[test]
+fn a_passage_for_the_side_panel_has_its_path_and_neighbours() {
+    let Some(lib) = library() else { return };
+    let found = lib.page("wsc1647.q2", None).expect("the second question");
+    let p = found.page;
+    assert_eq!(found.work, "wsc1647");
+    assert_eq!(p.path.first().map(|n| n.id.as_str()), Some("wsc1647"));
+    assert_eq!(p.path.last().map(|n| n.id.as_str()), Some("wsc1647.q2"));
+    assert_eq!((p.previous.map(|n| n.id), p.next.map(|n| n.id)), (Some("wsc1647.q1".to_string()), Some("wsc1647.q3".to_string())));
+    assert!(p.markdown.contains("The Word of God") && p.citation.contains("Q. 2") && !p.source.is_empty() && !p.whole_work, "{}", p.markdown);
+    // A whole work is its outline, with the size of each division.
+    let whole = lib.page("wsc1647", None).expect("the catechism").page;
+    assert!(whole.whole_work && whole.children.len() > 100 && whole.words > 3000);
+    assert!(whole.markdown.starts_with('*') && whole.markdown.contains("- `wsc1647.q1` "), "{}", &whole.markdown[..200]);
+    assert_eq!(whole.words, whole.children.iter().map(|c| c.words).sum::<u32>());
+    // A long division is not shown whole: its own text, then the divisions under it.
+    let long = lib.page("hodge.vol1", None).expect("Hodge's first volume").page;
+    assert!(long.markdown.contains("too long to show whole. Read a child:"), "{}", &long.markdown[..300.min(long.markdown.len())]);
+    assert!(lib.page("nothing.here", None).is_none() && lib.page("nothing", None).is_none());
+}
+
+#[test]
+fn the_glossary_has_each_terms_other_names_group_and_definitions() {
+    let Some(lib) = library() else { return };
+    let terms = lib.glossary();
+    assert!(terms.len() > 100);
+    assert!(terms.windows(2).all(|w| w[0].term.to_lowercase() <= w[1].term.to_lowercase()), "A to Z");
+    let groups = lib.glossary_groups();
+    assert_eq!(groups[0], ("theology".to_string(), "Theology".to_string()));
+    for t in &terms {
+        assert!(groups.iter().any(|(id, name)| *id == t.group && *name == t.group_name), "{t:?}");
+        assert!(t.related.iter().all(|r| !r.shown));
+        for d in &t.definitions {
+            assert!(!d.quote.is_empty() && !d.citation.is_empty() && d.place.starts_with(&format!("{}.", d.work)), "{d:?}");
+        }
+    }
+    assert!(terms.iter().any(|t| !t.other_names.is_empty()) && terms.iter().any(|t| t.underlined) && terms.iter().any(|t| t.related.iter().any(|r| r.term.is_some())));
+    assert!(terms.iter().filter(|t| !t.definitions.is_empty()).all(|t| t.definitions.windows(2).all(|w| w[0].number < w[1].number)));
+}
+
+#[test]
+fn references_are_read_strictly_or_forgivingly() {
+    let Some(lib) = library() else { return };
+    let written = |r: Result<Vec<Reference>, String>| r.map(|refs| refs.into_iter().map(|r| r.written).collect::<Vec<_>>());
+    assert_eq!(written(lib.references("Rom 8:28; 9:1-3")), Ok(vec!["Romans 8:28".to_string(), "Romans 9:1–3".to_string()]));
+    assert_eq!(written(lib.references("Hezekiah 3")), Err("Unknown book: 'Hezekiah'".to_string()));
+    assert_eq!(written(lib.references("grace")), Err("Not a Bible reference: 'grace'".to_string()));
+    assert_eq!(lib.typed_reference("rom 8 28"), Some(("Romans 8:28".to_string(), false)));
+    assert_eq!(lib.typed_reference("Romens 8:28"), Some(("Romans 8:28".to_string(), true)));
+    assert_eq!(lib.typed_reference("the good shepherd"), None);
+    let (aliases, full) = lib.book_spellings();
+    assert!(aliases.contains(&"1 cor".to_string()) && full.contains(&"romans".to_string()) && full.len() < aliases.len());
+    assert_eq!((lib.book_number("Genesis"), lib.book_number("Revelation"), lib.book_number("Psalm"), lib.book_number("Hezekiah")), (Some(1), Some(66), Some(19), None));
+}
+
+#[test]
+fn the_standards_that_cite_a_passage_and_a_sections_proof_texts() {
+    let Some(lib) = library() else { return };
+    let on = lib.references("Rom 8:28").unwrap();
+    let sections = lib.standards_citing(&on);
+    assert!(sections.len() > 3);
+    assert_eq!(sections[0].group, "Westminster Standards");
+    let groups: Vec<&str> = sections.iter().map(|s| s.group.as_str()).collect();
+    let mut seen: Vec<&str> = Vec::new();
+    for g in &groups {
+        if seen.last() != Some(g) {
+            assert!(!seen.contains(g), "each group is together: {groups:?}");
+            seen.push(g);
+        }
+    }
+    for s in &sections {
+        assert!(s.place.starts_with(&format!("{}.", s.work)) && !s.citation.is_empty() && s.span.starts_with("Romans 8"), "{s:?}");
+    }
+    // A stand-in is listed with the marks that keep it from the owner.
+    let stand_ins: Vec<String> = lib.works().into_iter().filter(|w| w.marks.others_only).map(|w| w.place).collect();
+    assert!(sections.iter().filter(|s| stand_ins.contains(&s.work)).all(|s| s.marks.others_only));
+    // The proof texts of one of them, footnote by footnote.
+    let (work, notes) = lib.proofs_under(&sections[0].place).expect("the section is there");
+    assert_eq!(work, sections[0].work);
+    assert!(notes.iter().any(|n| n.texts.iter().any(|t| t.written.starts_with("Romans 8"))), "{notes:?}");
+    assert!(notes.iter().all(|n| !n.texts.is_empty()));
+    assert_eq!(lib.proofs_under("hodge.vol1").map(|(work, notes)| (work, notes.len())), Some(("hodge".to_string(), 0)));
+    assert!(lib.proofs_under("nothing.1").is_none());
+    // What is written on a passage, listed with author and kind.
+    let listed = lib.listed_on(&on);
+    assert!(listed.iter().any(|o| o.sermon) && listed.iter().any(|o| !o.sermon && o.author == "John Calvin"));
+    assert!(listed.iter().all(|o| o.words > 0 && !o.title.is_empty() && !o.span.is_empty()));
+}
+
+#[test]
+fn verses_are_found_by_their_words() {
+    let Some(lib) = library() else { return };
+    let (exact, verses) = lib.find_verses("\"the LORD is my shepherd\"", "kjv");
+    assert!(exact);
+    assert_eq!(verses[0].reference, "Psalm 23:1");
+    let (start, len) = verses[0].marks[0];
+    assert_eq!(verses[0].excerpt.chars().skip(start as usize).take(len as usize).collect::<String>().to_lowercase(), "the lord is my shepherd");
+    let (exact, verses) = lib.find_verses("shepherd sheep", "kjv");
+    assert!(!exact && verses.len() > 3);
+    assert!(lib.find_verses("shepherd", "nope").1.is_empty());
 }
 
 #[test]
@@ -394,17 +540,21 @@ fn a_browser_request_goes_in_and_a_real_passage_comes_out() {
 
     // The reader looks along the shelves, opens a work, then a passage of it.
     let shelves = browse(theo.deliver(RootIn::WorksRequests(WorksRequest { id: 1, now: 100, reader: READER, op: WorksOp::Library })));
-    let BrowseAnswer::Lines(lines) = shelves.unwrap() else { panic!("the library is a list") };
-    assert!(lines.iter().any(|l| l.title == "Institutes of the Christian Religion"), "Calvin's Institutes is on the shelves");
+    let BrowseAnswer::Library(listing) = shelves.unwrap() else { panic!("the library is a listing") };
+    let all = |l: &LibraryListing| l.shelves.iter().flat_map(|s| s.works.iter().chain(s.groups.iter().flat_map(|g| g.works.iter()))).cloned().collect::<Vec<_>>();
+    assert!(all(&listing).iter().any(|w| w.title == "Institutes of the Christian Religion"), "Calvin's Institutes is on the shelves");
+    // Calvin's commentaries are one entry, and say what they cover between them.
+    let calvin = listing.shelves.iter().flat_map(|s| &s.groups).find(|g| g.author == "John Calvin").expect("Calvin's works are gathered");
+    assert!(calvin.works.len() > 20 && calvin.covers.as_deref().is_some_and(|c| c.starts_with("Genesis")), "{:?}", calvin.covers);
 
-    let outline = browse(theo.deliver(RootIn::WorksRequests(WorksRequest { id: 2, now: 101, reader: READER, op: WorksOp::Outline { work: "wsc1647".into() } })));
-    let BrowseAnswer::Lines(questions) = outline.unwrap() else { panic!("an outline is a list") };
-    let first = questions.iter().find(|q| q.title.contains("chief end")).expect("the first question of the Shorter Catechism");
+    let outline = browse(theo.deliver(RootIn::WorksRequests(WorksRequest { id: 2, now: 101, reader: READER, op: WorksOp::Passage { place: "wsc1647".into(), piece: None } })));
+    let BrowseAnswer::Passage(work) = outline.unwrap() else { panic!("a work is its outline") };
+    let first = work.children.iter().find(|q| q.heading.contains("chief end")).expect("the first question of the Shorter Catechism");
 
-    let passage = browse(theo.deliver(RootIn::WorksRequests(WorksRequest { id: 3, now: 102, reader: READER, op: WorksOp::Passage { place: first.place.clone(), part: None } })));
-    let BrowseAnswer::Text(text) = passage.unwrap() else { panic!("a passage is text") };
-    assert!(text.contains("glorify God, and to enjoy him for ever"), "{text}");
-    assert!(text.contains("WSC Q. 1"), "cited in the catechism's own style: {text}");
+    let passage = browse(theo.deliver(RootIn::WorksRequests(WorksRequest { id: 3, now: 102, reader: READER, op: WorksOp::Passage { place: first.id.clone(), piece: None } })));
+    let BrowseAnswer::Passage(page) = passage.unwrap() else { panic!("a passage is a page") };
+    assert!(page.markdown.contains("glorify God, and to enjoy him for ever"), "{}", page.markdown);
+    assert!(page.citation.contains("WSC Q. 1"), "cited in the catechism's own style: {}", page.citation);
 }
 
 #[test]
@@ -417,27 +567,35 @@ fn a_work_kept_to_the_owner_is_withheld_by_theo_not_by_the_library() {
         return;
     }
     // The library itself hands the kept work to whoever asks: it is never told who that is.
-    let inside = lib.outline(&kept[0].place).into_iter().next().expect("the kept work has divisions").place;
-    assert!(lib.passage(&inside, None).is_some());
+    let inside = lib.page(&kept[0].place, None).expect("the kept work is found").page.children[0].id.clone();
+    assert!(lib.page(&inside, None).is_some());
 
     let mut theo = System::new(Box::new(lib));
     let mut ask = |reader: Reader, op: WorksOp| browse(theo.deliver(RootIn::WorksRequests(WorksRequest { id: 9, now: 200, reader, op })));
-    assert!(ask(OWNER, WorksOp::Passage { place: inside.clone(), part: None }).is_ok());
-    assert_eq!(ask(READER, WorksOp::Passage { place: inside.clone(), part: None }), Err(format!("No such passage: {inside}")));
+    assert!(ask(OWNER, WorksOp::Passage { place: inside.clone(), piece: None }).is_ok());
+    assert_eq!(ask(READER, WorksOp::Passage { place: inside.clone(), piece: None }), Err(format!("No such passage: {inside}")));
     let on_shelves = |reader: Reader, ask: &mut dyn FnMut(Reader, WorksOp) -> Result<BrowseAnswer, String>| match ask(reader, WorksOp::Library).unwrap() {
-        BrowseAnswer::Lines(lines) => lines.into_iter().map(|l| l.place).collect::<Vec<_>>(),
-        _ => panic!("the library is a list"),
+        BrowseAnswer::Library(l) => l.shelves.iter().flat_map(|s| s.works.iter().chain(s.groups.iter().flat_map(|g| g.works.iter()))).map(|w| w.id.clone()).collect::<Vec<_>>(),
+        _ => panic!("the library is a listing"),
     };
     let (theirs, owners) = (on_shelves(READER, &mut ask), on_shelves(OWNER, &mut ask));
     assert!(!theirs.contains(&kept[0].place) && owners.contains(&kept[0].place));
     assert!(theirs.contains(&stand_ins[0].place) && !owners.contains(&stand_ins[0].place));
+    // The glossary shows each of them only the definitions from works they may see.
+    let defined_in = |reader: Reader, ask: &mut dyn FnMut(Reader, WorksOp) -> Result<BrowseAnswer, String>| match ask(reader, WorksOp::GlossaryTerms).unwrap() {
+        BrowseAnswer::Glossary { terms, .. } => terms.into_iter().flat_map(|t| t.definitions).map(|d| d.work).collect::<Vec<_>>(),
+        _ => panic!("the glossary is a list of terms"),
+    };
+    let (theirs, owners) = (defined_in(READER, &mut ask), defined_in(OWNER, &mut ask));
+    assert!(!theirs.is_empty() && theirs.iter().all(|w| !kept.iter().any(|k| k.place == *w)));
+    assert!(owners.iter().all(|w| !stand_ins.iter().any(|k| k.place == *w)));
 }
 
 #[test]
 fn a_chapter_and_a_search_through_theo() {
     let Some(lib) = library() else { return };
     let mut theo = System::new(Box::new(lib));
-    let chapter = browse(theo.deliver(RootIn::BibleRequests(BibleRequest { id: 1, now: 100, reader: READER, op: BibleOp::Chapter { reference: "Ps 23:4".into(), bible: "KJV".into() } })));
+    let chapter = browse(theo.deliver(RootIn::BibleRequests(BibleRequest { id: 1, now: 100, reader: READER, op: BibleOp::Chapter { reference: "Ps 23:4".into(), bible: "kjv".into() } })));
     let BrowseAnswer::Chapter(psalm) = chapter.unwrap() else { panic!("a chapter comes as a chapter") };
     assert_eq!(psalm.verses.len(), 6);
     assert!(psalm.verses[0].text.contains("is my shepherd"), "{}", psalm.verses[0].text);
@@ -449,17 +607,17 @@ fn a_chapter_and_a_search_through_theo() {
         Ok(BrowseAnswer::Chapter(c)) => c,
         other => panic!("not a chapter: {other:?}"),
     };
-    assert_eq!(open("Gen 1", "KJV").previous, None);
-    assert_eq!(open("Malachi 4", "KJV").next.as_deref(), Some("Matthew 1"));
-    assert_eq!(open("Rev 22", "KJV").next, None);
+    assert_eq!(open("Gen 1", "kjv").previous, None);
+    assert_eq!(open("Malachi 4", "kjv").next.as_deref(), Some("Matthew 1"));
+    assert_eq!(open("Rev 22", "kjv").next, None);
     // The ASV leaves out Acts 8:37; it is shown from the KJV, in its place, and says so.
-    let acts8 = open("Acts 8:37", "ASV");
+    let acts8 = open("Acts 8:37", "asv");
     let v37 = acts8.verses.iter().find(|v| v.number == 37).expect("verse 37 is shown");
     assert_eq!((v37.from.as_deref(), v37.named), (Some("KJV"), true));
     assert!(acts8.verses.windows(2).all(|w| w[0].number < w[1].number), "in order");
-    assert!(open("Acts 8", "KJV").verses.iter().all(|v| v.from.is_none() && !v.named));
+    assert!(open("Acts 8", "kjv").verses.iter().all(|v| v.from.is_none() && !v.named));
 
-    let search = |words: &str| RootIn::LibrarySearchRequests(LibrarySearchRequest { id: 2, now: 101, reader: READER, op: LibrarySearchOp::Search { words: words.into(), within: SearchWithin::Everywhere, per_work: 3, most_works: 20 } });
+    let search = |words: &str| RootIn::LibrarySearchRequests(LibrarySearchRequest { id: 2, now: 101, reader: READER, op: LibrarySearchOp::Search { words: words.into(), within: SearchWithin::Everywhere, per_work: 3, most_works: 20, as_words: false } });
     let BrowseAnswer::Hits { hits, .. } = browse(theo.deliver(search("covenant of works"))).unwrap() else { panic!("a search gives hits") };
     assert!(!hits.is_empty());
     assert_eq!(browse(theo.deliver(search("rom 8 28"))), Ok(BrowseAnswer::GoTo("Romans 8:28".into())), "a reference typed into search is a place to go");

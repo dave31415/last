@@ -24,11 +24,15 @@
 //
 // The first records for people, places and events are loose (ready-made text: `NameRecord`),
 // and public pages' pictures and the agent's lookups still use them. The tight ones the pages
-// read are in browsing.rs, under "Names".
+// read are in browsing.rs, under "Names". The same holds for the books: `outline`, `passage`,
+// `glossary_terms`, `glossary_entry` and `search_scripture` are the agent's lookups (and a
+// public page's `passage`); what the pages read comes from the lookups under "the books, as the
+// pages read them", whose records are in browsing.rs.
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::{BibleListed, GlossaryTerm, OnPassage, PassagePage, StandardCiting, VerseFound, WorkListed};
 use crate::{CitedWork, EventFull, BiblePerson, Family, HistoryKind, PersonHere, PersonPage, Place, PlaceDetail, PlaceHere, PlacePage, Reader, SearchHit, SearchWithin, TimelineEvent};
 
 /// Who a work's text may go to. Everything that comes from a work carries these.
@@ -56,7 +60,43 @@ impl Marks {
     }
 }
 
-/// A place in the library with its title: a shelf, a work, a section, a term.
+/// A shelf of the library: what a reader can say they favour. Its works stand in its sections.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shelf {
+    pub id: String,
+    /// How the shelf is put to a reader: "the systematic theologies and monographs".
+    pub wording: String,
+    /// Its sections, in order, as (id, name): ("theology/systematic", "Systematic theology").
+    pub sections: Vec<(String, String)>,
+}
+
+/// A work with everything a list of the library says of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkFound {
+    pub listed: WorkListed,
+    /// The section of a shelf it stands in: "theology/systematic". Empty when it has none.
+    pub section: String,
+    pub marks: Marks,
+}
+
+/// A passage for the side panel, with the work it belongs to and who that work may go to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageFound {
+    pub page: PassagePage,
+    pub work: String,
+    pub marks: Marks,
+}
+
+/// One footnote of a section of the confessions: the passages it gives as proof.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofFound {
+    pub place: String,
+    pub marker: Option<String>,
+    pub clause: Option<String>,
+    pub texts: Vec<Reference>,
+}
+
+/// A place in the library with its title: a work, a section, a term.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LibraryLine {
     pub place: String,
@@ -173,7 +213,6 @@ pub enum NameKind {
 pub trait Library {
     // ------------------------------------------------------------ the books
 
-    fn shelves(&self) -> Vec<LibraryLine> { Vec::new() }
     /// Every work, whoever may see it.
     fn works(&self) -> Vec<Work> { Vec::new() }
     fn outline(&self, _work: &str) -> Vec<LibraryLine> { Vec::new() }
@@ -187,10 +226,44 @@ pub trait Library {
     /// One term's definitions, each with where it comes from.
     fn glossary_entry(&self, _term: &str) -> Vec<LibraryLine> { Vec::new() }
 
+    // ------------------------------------------------------------ the books, as the pages read them
+    // None of these is told who is asking. Whatever comes from a work carries its marks.
+
+    /// The shelves, in the library's order, each with its sections.
+    fn shelves(&self) -> Vec<Shelf> { Vec::new() }
+    /// Every work, whoever may see it, with its year, tradition, size and what it covers: in
+    /// the order of the shelves' sections, and oldest first within one.
+    fn works_in_full(&self) -> Vec<WorkFound> { Vec::new() }
+    /// The Bibles, in the order they are offered.
+    fn bibles(&self) -> Vec<BibleListed> { Vec::new() }
+    /// Some books of the Bible, given by number, in words: "Genesis–Joshua, Psalms".
+    fn books_in_words(&self, _books: &[u32]) -> String { String::new() }
+    /// A division of a work for the side panel, or a whole work as its outline. `piece` is a
+    /// piece of the passage that must be in what is shown, when the passage is too long to show
+    /// whole.
+    fn page(&self, _place: &str, _piece: Option<u32>) -> Option<PageFound> { None }
+    /// Every term of the glossary, A to Z, each with all its definitions, whoever may see them.
+    fn glossary(&self) -> Vec<GlossaryTerm> { Vec::new() }
+    /// The glossary's groups in order, as (id, name).
+    fn glossary_groups(&self) -> Vec<(String, String)> { Vec::new() }
+
     // ------------------------------------------------------------ Scripture
 
     /// Every name and abbreviation of a book that is understood, with the book it means.
     fn book_names(&self) -> Vec<(String, String)> { Vec::new() }
+    /// Every way a book may be written in a reference, in lower case and in order: all names
+    /// and abbreviations, and the full names alone.
+    fn book_spellings(&self) -> (Vec<String>, Vec<String>) { (Vec::new(), Vec::new()) }
+    /// A book's place among the sixty-six, by the name it is shown under: Genesis is 1.
+    fn book_number(&self, _book: &str) -> Option<u32> { None }
+    /// A reference as an author writes it, read strictly: every passage it names ("John 3:16,
+    /// 18; 4:24" is three). Refused, with the reason, when it cannot be read. It is not checked
+    /// against any Bible.
+    fn references(&self, _written: &str) -> Result<Vec<Reference>, String> { Err(String::new()) }
+    /// What a person typed, read forgivingly ("john 3 16", "joihn 3"): the reference as it is
+    /// properly written, and whether the book's name had to be guessed. It is not checked
+    /// against any Bible.
+    fn typed_reference(&self, _typed: &str) -> Option<(String, bool)> { None }
     /// The books of one Bible, each with the number of verses in each of its chapters.
     fn bible_outline(&self, _bible: &str) -> Vec<(String, Vec<u32>)> { Vec::new() }
     /// What was typed, read forgivingly as a reference; None if it names no real passage.
@@ -202,6 +275,16 @@ pub trait Library {
     fn fills_gaps_from(&self, _bible: &str) -> Option<String> { None }
     /// Commentary and sermons on a passage, the most specific first within each work.
     fn written_on(&self, _reference: &Reference) -> Vec<WrittenOn> { Vec::new() }
+    /// The commentary sections and sermons on any of some passages, with each one's size: the
+    /// commentaries first, oldest first, and the most specific sections of each.
+    fn listed_on(&self, _references: &[Reference]) -> Vec<OnPassage> { Vec::new() }
+    /// The sections of the confessions and catechisms that give a verse of any of some passages
+    /// as a proof text, each once: the Westminster Standards first, then the Three Forms of
+    /// Unity, the Baptist and the Congregational confessions, then the rest, oldest first.
+    fn standards_citing(&self, _references: &[Reference]) -> Vec<StandardCiting> { Vec::new() }
+    /// The proof texts of a division of a work and of everything under it, footnote by footnote
+    /// in order, with the work it belongs to. None when there is no such division.
+    fn proofs_under(&self, _place: &str) -> Option<(String, Vec<ProofFound>)> { None }
     /// The library's own introductions to a book of the Bible, and its division into sections.
     fn introductions_to(&self, _book: &str) -> Vec<WrittenOn> { Vec::new() }
     /// The works that cite a passage (proof texts, references in prose, or both), in the order
@@ -265,9 +348,15 @@ pub trait Library {
 
     // ------------------------------------------------------------ search
 
-    /// Search by meaning, or by exact words for a quoted phrase. The flag says which it was.
-    /// `leave_out` names works to pass over, so that the hits asked for are all ones to show.
+    /// Search by words; a quoted phrase is searched for exactly, and the flag says whether one
+    /// was. Words that read as a Bible reference find the passages on that text first, then
+    /// those that cite it. `leave_out` names works to pass over, so that the hits asked for are
+    /// all ones to show. The best come first, at most `per_work` from one work and from at most
+    /// `most_works` works.
     fn search(&self, _words: &str, _within: &SearchWithin, _leave_out: &[String], _per_work: u32, _most_works: u32) -> (bool, Vec<SearchHit>) { (false, Vec::new()) }
+    /// Verses of one Bible by their words, the best first, each cut round its best sentence
+    /// with the matches marked; and whether a quoted phrase was searched for exactly.
+    fn find_verses(&self, _words: &str, _bible: &str) -> (bool, Vec<VerseFound>) { (false, Vec::new()) }
     /// Verses of one Bible by their words.
     fn search_scripture(&self, _words: &str, _bible: &str) -> Vec<Verse> { Vec::new() }
 }

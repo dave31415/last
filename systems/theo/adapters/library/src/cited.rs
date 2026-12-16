@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use rusqlite::Connection;
-use shared::{CitedPlace, CitedWork, Reference};
+use shared::{CitedPlace, CitedWork, ProofFound, Reference, StandardCiting};
 
 use crate::bible::{self, Ref};
 use crate::catalog::Catalog;
@@ -117,6 +117,61 @@ pub fn cited_by(db: &Connection, catalog: &Catalog, reference: &Reference, proof
         }).collect();
         CitedWork { marks: catalog.marks(&work), work, author, title, year, shelf, places: shown, more }
     }).collect()
+}
+
+/// The order the standards that cite a passage are listed in: the Westminster Standards, the
+/// Three Forms of Unity, the Baptist and the Congregational confessions, then the rest.
+const GROUPS: [(&str, &[&str]); 4] = [("Westminster Standards", &["wcf", "wlc", "wsc"]), ("Three Forms of Unity", &["belgic", "hc", "dort"]), ("Baptist", &["lbcf"]), ("Congregational", &["savoy"])];
+const OTHER_STANDARDS: &str = "Other confessions";
+
+/// The sections of the standards that give a verse of any of some passages as a proof text,
+/// one entry a section. A text that stands in for another work (the 1647 Confession for the
+/// modern edition) is listed where that work would be, under its group.
+pub fn standards_citing(db: &Connection, catalog: &Catalog, references: &[Reference]) -> Vec<StandardCiting> {
+    let sql = "SELECT c.node_id, c.work_id, c.book_ord, c.start, c.stop, c.marker, c.clause, n.seq, w.year FROM citations c JOIN nodes n ON n.id = c.node_id JOIN works w ON w.id = c.work_id \
+               WHERE c.book_ord=?1 AND c.start<=?2 AND c.stop>=?3 AND c.kind = 'proof' ORDER BY c.work_id, n.seq, c.pos";
+    let mut seen: Vec<String> = Vec::new();
+    let mut out: Vec<((usize, usize, i64, String, i64), StandardCiting)> = Vec::new();
+    for reference in references {
+        let Some((ord, lo, hi)) = crate::scripture::span(reference) else { continue };
+        for (place, work, book, start, stop, marker, clause, seq, year) in index::all(db, sql, [ord, hi, lo], |r| Ok((text(r, "node_id")?, text(r, "work_id")?, number(r, "book_ord")? as u32, number(r, "start")? as u32, number(r, "stop")? as u32, r.get::<_, Option<String>>("marker")?, r.get::<_, Option<String>>("clause")?, number(r, "seq")?, number(r, "year")?))) {
+            if seen.contains(&place) {
+                continue;
+            }
+            seen.push(place.clone());
+            let instead = catalog.works.get(&work).map(|e| e.alternative_to.clone()).filter(|a| !a.is_empty());
+            let stands_as = instead.as_deref().unwrap_or(&work);
+            let group = GROUPS.iter().enumerate().find_map(|(g, (name, works))| works.iter().position(|w| *w == stands_as).map(|i| (g, i, *name)));
+            let (g, i, name) = group.unwrap_or((GROUPS.len(), 0, OTHER_STANDARDS));
+            let Some(book) = bible::book_at(book) else { continue };
+            let span = Ref { book, ch1: start / 1000, v1: Some(start % 1000), ch2: stop / 1000, v2: Some(stop % 1000) }.to_string();
+            out.push(((g, i, year, work.clone(), seq), StandardCiting { citation: cite::cite(db, catalog, &place, None), marks: catalog.marks(&work), group: name.to_string(), place, work, marker, clause, span }));
+        }
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out.into_iter().map(|(_, entry)| entry).collect()
+}
+
+/// The proof texts of a division of the standards and of the divisions under it (a chapter's
+/// sections), footnote by footnote in the order they come; with the work. None when there is
+/// neither such a division nor such a work.
+pub fn proofs_under(db: &Connection, place: &str) -> Option<(String, Vec<ProofFound>)> {
+    let work = match index::node(db, place) {
+        Some(n) => n.work,
+        None => index::work(db, place)?.id,
+    };
+    let sql = "SELECT c.node_id, c.marker, c.clause, c.book_ord, c.start, c.stop FROM citations c JOIN nodes n ON n.id = c.node_id \
+               WHERE c.kind = 'proof' AND (c.node_id = ?1 OR (c.node_id > ?2 AND c.node_id < ?3)) ORDER BY n.seq, c.pos";
+    let mut out: Vec<ProofFound> = Vec::new();
+    for (node, marker, clause, book, start, stop) in index::all(db, sql, [place.to_string(), format!("{place}."), format!("{place}/")], |r| Ok((text(r, "node_id")?, r.get::<_, Option<String>>("marker")?, r.get::<_, Option<String>>("clause")?, number(r, "book_ord")? as u32, number(r, "start")? as u32, number(r, "stop")? as u32))) {
+        let Some(book) = bible::book_at(book) else { continue };
+        let cited = crate::scripture::reference(&Ref { book, ch1: start / 1000, v1: Some(start % 1000), ch2: stop / 1000, v2: Some(stop % 1000) });
+        match out.iter_mut().find(|f| f.place == node && f.marker == marker) {
+            Some(footnote) => footnote.texts.push(cited),
+            None => out.push(ProofFound { place: node, marker, clause, texts: vec![cited] }),
+        }
+    }
+    Some((work, out))
 }
 
 #[cfg(test)]

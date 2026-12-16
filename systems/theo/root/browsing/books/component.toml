@@ -1,0 +1,27 @@
+purpose = "The books on the shelves, read without the AI: the shelves a reader can favour, every work by shelf with the Bibles, a passage of a work for the side panel (or a whole work as its outline), and the glossary of terms. The library finds all of these; this part puts the list together and decides which works the reader in front of it may be shown. It remembers nothing."
+role = "Everything a reader reads of the library's own books passes through here, so this is where a work is withheld from someone who may not see it. Scripture, names and search are the other ways in, and each does its own withholding."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves, the works on them, a passage of a work or a whole work's outline, and the glossary of terms" }
+
+[[contract]]
+text = "A reader is shown nothing from a work they may not see: it is not in the list of the library, its passages and its outline are refused as if it did not exist, and a definition quoted from it is left out of the glossary. A term left with no definition the reader can see is not listed, is refused when asked for, and is not offered as a related term."
+test = "nothing_from_a_work_the_reader_may_not_see"
+
+[[contract]]
+text = "The owner has their own copy of a work still in copyright, and so is not shown the free text that stands in for it. Everyone else is shown the stand-in and not the owner's copy."
+test = "the_owner_has_the_work_and_others_its_stand_in"
+
+[[contract]]
+text = "The list of the library has the shelves' sections in the library's order, each with its works oldest first, and leaves out a section with nothing on it for this reader. An author with three or more works in one section is one entry holding them all, with their words added up and the books of the Bible they cover between them; works with no author are never gathered."
+test = "an_authors_many_works_are_one_entry"
+
+[[contract]]
+text = "A passage comes with the way down to it and the passages before and after it; a whole work comes as its outline. A place that is neither is refused."
+test = "a_passage_comes_with_what_is_around_it"
+
+[[contract]]
+text = "A glossary term comes with every definition the reader can see, the short one for its card (the one chosen for it, or the first when that one is withheld), and the related terms the reader can be sent to."
+test = "a_term_comes_with_its_definitions"

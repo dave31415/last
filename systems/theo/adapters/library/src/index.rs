@@ -55,7 +55,7 @@ pub struct Node {
 }
 
 impl Node {
-    fn read(row: &Row) -> rusqlite::Result<Node> {
+    pub(crate) fn read(row: &Row) -> rusqlite::Result<Node> {
         Ok(Node {
             id: text(row, "id")?,
             work: text(row, "work_id")?,
@@ -99,6 +99,9 @@ pub struct WorkRow {
     pub author: String,
     pub title: String,
     pub year: i64,
+    /// The year, or None where the index gives none.
+    pub year_known: Option<i32>,
+    pub tradition: String,
     pub category: String,
     pub short: String,
 }
@@ -110,6 +113,8 @@ impl WorkRow {
             author: text(row, "author")?,
             title: text(row, "title")?,
             year: number(row, "year")?,
+            year_known: row.get::<_, Option<i64>>("year")?.map(|y| y as i32),
+            tradition: text(row, "tradition")?,
             category: text(row, "category")?,
             short: text(row, "short")?,
         })

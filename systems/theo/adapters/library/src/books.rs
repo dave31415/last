@@ -1,12 +1,13 @@
-// The books: the shelves and the works on them, a work's outline, a passage, the glossary, and
-// search by words.
+// The books as the AI agent's tool reads them: the works, a work's outline, a passage in parts,
+// a glossary term; and how plain words are put to the index. What the pages read is in
+// `listing`, `page` and `finding`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use regex::Regex;
 use rusqlite::Connection;
-use shared::{LibraryLine, Marks, PassageText, SearchHit, SearchWithin, Work};
+use shared::{LibraryLine, Marks, PassageText, Work};
 
 use crate::catalog::Catalog;
 use crate::index::{self, Node};
@@ -14,15 +15,9 @@ use crate::{bible, cite};
 
 /// A long passage is shown in parts of about this many words, broken between paragraphs.
 pub const PART_WORDS: usize = 1500;
-/// The most hits one search gives, whatever was asked for.
-const MOST_HITS: usize = 200;
 
 fn plain() -> Marks {
     Marks::default()
-}
-
-pub fn shelves(catalog: &Catalog) -> Vec<LibraryLine> {
-    catalog.categories.iter().map(|(id, name, shelf)| LibraryLine { place: id.clone(), title: name.clone(), detail: shelf.clone(), marks: plain() }).collect()
 }
 
 fn thousands(n: i64) -> String {
@@ -180,96 +175,6 @@ pub fn fts_query(q: &str) -> String {
     if terms.is_empty() { "\"\"".to_string() } else { terms.join(" OR ") }
 }
 
-/// An excerpt with its matches marked «so», as the excerpt alone and where the matches are in
-/// it: (start, length), counted in characters.
-fn marked(snippet: &str) -> (String, Vec<(u32, u32)>) {
-    let snippet = snippet.split_whitespace().collect::<Vec<_>>().join(" ");
-    let (mut out, mut marks, mut open, mut count) = (String::new(), Vec::new(), None, 0u32);
-    for c in snippet.chars() {
-        match c {
-            '«' => open = Some(count),
-            '»' => {
-                if let Some(start) = open.take() {
-                    marks.push((start, count - start));
-                }
-            }
-            _ => {
-                out.push(c);
-                count += 1;
-            }
-        }
-    }
-    (out, marks)
-}
-
-/// Which part of its passage a matched piece is in (counted from 1).
-fn part_of(db: &Connection, node: &str, chunk: i64) -> u32 {
-    let Some(piece) = index::one(db, "SELECT text FROM chunks WHERE id=?", [chunk], |r| index::text(r, "text")) else { return 1 };
-    let Some(node) = index::node(db, node) else { return 1 };
-    let start: String = index::strip_markers(&piece).trim().chars().take(60).collect();
-    let start = start.split("\n\n").next().unwrap_or("").to_string();
-    if start.is_empty() {
-        return 1;
-    }
-    parts(&text_of(db, &node)).iter().position(|p| p.contains(&start)).map_or(1, |i| i as u32 + 1)
-}
-
-/// Search by words. `leave_out` names works to pass over. At most `per_work` hits from one
-/// work and hits from at most `most_works` works, the best first.
-pub fn search(db: &Connection, catalog: &Catalog, words: &str, within: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> Vec<SearchHit> {
-    let matching = fts_query(words);
-    let mut wheres = vec!["chunks_fts MATCH ?1".to_string(), "n.kind = 'body'".to_string()];
-    let mut args: Vec<String> = vec![matching.clone()];
-    match within {
-        SearchWithin::Everywhere => {}
-        SearchWithin::Shelf(shelf) => {
-            wheres.push("n.work_id IN (SELECT id FROM works WHERE category = ?2 OR category LIKE ?3)".to_string());
-            args.extend([shelf.clone(), format!("{shelf}/%")]);
-        }
-        SearchWithin::Author(author) => {
-            wheres.push("n.work_id IN (SELECT id FROM works WHERE lower(author) LIKE ?2)".to_string());
-            args.push(format!("%{}%", author.to_lowercase()));
-        }
-        SearchWithin::Work(work) => {
-            wheres.push("n.work_id = ?2".to_string());
-            args.push(work.clone());
-        }
-        // The division or anything under it: every id under 'a.b' sorts between 'a.b.' and 'a.b/'.
-        SearchWithin::Place(place) => {
-            wheres.push("(n.id = ?2 OR (n.id > ?3 AND n.id < ?4))".to_string());
-            args.extend([place.clone(), format!("{place}."), format!("{place}/")]);
-        }
-    }
-    let sql = format!(
-        "SELECT c.id AS chunk, c.node_id, n.work_id, c.page, bm25(chunks_fts, 2.0, 1.0) AS score \
-         FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid JOIN nodes n ON n.id = c.node_id \
-         WHERE {} ORDER BY score LIMIT 2000",
-        wheres.join(" AND ")
-    );
-    let rows = index::all(db, &sql, rusqlite::params_from_iter(args.iter()), |r| Ok((index::number(r, "chunk")?, index::text(r, "node_id")?, index::text(r, "work_id")?, index::text(r, "page")?)));
-    let (mut seen, mut per, mut out) = (BTreeSet::new(), BTreeMap::<String, u32>::new(), Vec::new());
-    for (chunk, node, work, page) in rows {
-        if leave_out.contains(&work) || !seen.insert(node.clone()) {
-            continue; // rows come best first, so this is the best piece of its passage
-        }
-        if !per.contains_key(&work) && per.len() as u32 >= most_works {
-            continue;
-        }
-        let n = per.entry(work.clone()).or_insert(0);
-        if *n >= per_work {
-            continue;
-        }
-        *n += 1;
-        let snippet = index::one(db, "SELECT snippet(chunks_fts, 1, '«', '»', ' … ', 24) AS s FROM chunks_fts WHERE chunks_fts MATCH ?1 AND rowid = ?2", rusqlite::params![matching, chunk], |r| index::text(r, "s")).unwrap_or_default();
-        let (excerpt, marks) = marked(&snippet);
-        out.push(SearchHit { citation: cite::cite(db, catalog, &node, Some(&page)), part: part_of(db, &node, chunk), place: node, work, excerpt, marks });
-        if out.len() >= MOST_HITS {
-            break;
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -282,13 +187,6 @@ mod tests {
         assert_eq!(cut.len(), 2);
         assert_eq!(cut[0].split_whitespace().count(), 1400);
         assert_eq!(parts("").len(), 1);
-    }
-
-    #[test]
-    fn matches_are_found_in_the_excerpt() {
-        let (excerpt, marks) = marked("the «grace» of  God … by «faith»");
-        assert_eq!(excerpt, "the grace of God … by faith");
-        assert_eq!(marks, vec![(4, 5), (22, 5)]);
     }
 
     #[test]

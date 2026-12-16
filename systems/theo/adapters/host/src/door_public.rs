@@ -69,7 +69,7 @@ pub fn front(theo: &Arc<Theo>, path: &[&str]) -> Result<Out, Out> {
         },
         // A visitor is no reader. They are shown what a reader who is not the owner is shown;
         // the part that lists the library does the withholding.
-        _ => crate::door_library::library(theo, &Reader { id: 0, owner: false }),
+        _ => crate::door_books::library(theo, &Reader { id: 0, owner: false }),
     }
 }
 

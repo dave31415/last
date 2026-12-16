@@ -1,22 +1,22 @@
 purpose = "Looking around the library without the AI: the works on each shelf, a passage for the side panel, a chapter of the Bible, what the library has on a passage, the people, places and events the Bible names, and search by meaning or exact words."
 role = "Stands alone. It reads the library and answers; nothing else here depends on it and it depends on nothing here. The library only finds things: which of them a reader may be shown is decided here."
-children = ["reading", "names", "search"]
+children = ["books", "scripture", "names", "search"]
 
 [ports]
-works_requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves and the works on them, the outline of a work, a passage of a work, and the glossary of terms" }
-bible_requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, the list of its books, and what the commentaries and sermons have on a passage, and where the library's works cite it" }
+works_requests = { dir = "provides", request = "WorksRequest", reply = "Reply", about = "The shelves, the works on them, a passage of a work or a whole work's outline, and the glossary of terms" }
+bible_requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, the list of its books, a typed reference understood, what the commentaries and sermons have on a passage, where the library's works cite it, and the confessions' proof texts" }
 names_requests = { dir = "provides", request = "NamesRequest", reply = "Reply", about = "The people, places and events the Bible names: a search by name, one of them in full, a family, the places for a map, the events for a timeline, the names in a passage" }
 search_requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library by meaning or by exact words; and (the owner) see how many searches each reader has made" }
 
 [[wires]]
 from = "self.works_requests"
-to = "reading.works_requests"
-why = "Reading answers everything about the books on the shelves."
+to = "books.requests"
+why = "Books answers everything about the works on the shelves and the glossary."
 
 [[wires]]
 from = "self.bible_requests"
-to = "reading.bible_requests"
-why = "Reading answers everything about the text of Scripture and what is written on it."
+to = "scripture.requests"
+why = "Scripture answers everything about the text of the Bible and what is written on a passage."
 
 [[wires]]
 from = "self.names_requests"

@@ -1,14 +1,18 @@
-purpose = "The reader's own search of the library: by meaning for plain words, by exact words for a quoted phrase, and inside the reader's Bible by its words. Each result has a short excerpt with the matches marked. It uses the library's search index and no AI service. It counts each reader's searches, without their words, and limits how many may be made in a minute."
+purpose = "The reader's own search of the library: by its words, by exact words for a quoted phrase, and inside the reader's Bible by its words. Each result says whose work it is from and where in it, with a short excerpt cut round the best sentence and the matches marked. It uses the library's search index and no AI service. It counts each reader's searches, without their words, and limits how many may be made in a minute."
 role = "The other way into the library beside reading, and the only one that remembers anything: how many searches each reader has made."
 leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library by meaning or by exact words; and (the owner) see how many searches each reader has made" }
+requests = { dir = "provides", request = "LibrarySearchRequest", reply = "Reply", about = "Search the library, or one Bible, by words or by exact words; and (the owner) see how many searches each reader has made" }
 
 [[contract]]
 text = "A search shows nothing from a work the reader may not see: the library is told to pass those works over, and anything it finds in one all the same is dropped."
 test = "search_respects_hidden_works"
+
+[[contract]]
+text = "An exact phrase looked for inside one place is refused when the place is not there, and in the same words when it is in a work the reader may not see."
+test = "a_phrase_inside_a_place_the_reader_may_not_see_is_refused_as_if_it_were_not_there"
 
 [[contract]]
 text = "The words of a search are not kept, only that it was made."
@@ -19,5 +23,5 @@ text = "A reader who has made too many searches in one minute is refused until t
 test = "searches_per_minute_are_limited"
 
 [[contract]]
-text = "A Bible reference typed on its own sends the reader to the passage and is not searched for."
+text = "A Bible reference typed on its own sends the reader to the passage and is not searched for, unless the reader asks for the words to be searched for or is searching inside one work. It still counts as a search made."
 test = "a_reference_is_not_a_search"

@@ -1,9 +1,9 @@
 // browsing: works, bible, names, search.
 //
-// Most replies here are still loose (text and lists). They are being tightened one at a time
-// from what the real library holds and a browser needs. Done: a chapter (`BibleChapter`), what
-// cites a passage (`CitedWork`), and everything about people, places and events (the names
-// section at the foot of this file). Still loose: the shelves and outlines, and the glossary.
+// Every reply here has a shape of its own, taken from what the real library holds and what the
+// pages read: the shelves and the works on them, a passage for the side panel, the glossary, a
+// chapter, what is written on a passage and what cites it, search results, and everything about
+// people, places and events (the names section at the foot of this file).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -21,12 +21,13 @@ pub struct WorksRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorksOp {
+    /// The shelves a reader can say they favour.
     Shelves,
-    /// Every work by shelf, with what it covers.
+    /// Every work by shelf, with what it covers; and the Bibles.
     Library,
-    Outline { work: String },
-    /// A passage for the side panel; `part` opens a long one at the place a search found.
-    Passage { place: String, part: Option<u32> },
+    /// A passage for the side panel, or a whole work as its outline. `piece` is the piece of a
+    /// long passage that a search found: the passage is then shown from there.
+    Passage { place: String, piece: Option<u32> },
     GlossaryTerms,
     GlossaryEntry { term: String },
 }
@@ -52,6 +53,11 @@ pub enum BibleOp {
     Understand { typed: String, bible: String },
     /// The commentary and sermons on a passage.
     WrittenOn { reference: String },
+    /// The sections of the confessions and catechisms that give a verse of a passage as a proof.
+    Standards { reference: String },
+    /// The proof texts under a section of the confessions, footnote by footnote, with their
+    /// verses quoted from `bible`.
+    Proofs { place: String, bible: String },
     /// Where the library's works cite a passage. `kind` is "proof" (the proof texts of the
     /// confessions), "text" (references in the works' prose) or "all"; `shelves` keeps only
     /// works on those shelves; `per_work` is how many places of each work are shown.
@@ -104,9 +110,10 @@ pub struct LibrarySearchRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LibrarySearchOp {
-    Search { words: String, within: SearchWithin, per_work: u32, most_works: u32 },
+    /// `as_words`: search for the words even if they read as a Bible reference.
+    Search { words: String, within: SearchWithin, per_work: u32, most_works: u32, as_words: bool },
     /// Verses of one Bible by their words.
-    Scripture { words: String, bible: String },
+    Scripture { words: String, bible: String, as_words: bool },
     /// The owner only: searches per reader in the last so many days.
     Counts { days: u32 },
 }
@@ -123,10 +130,30 @@ pub enum SearchWithin {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BrowseAnswer {
-    /// Text ready to show.
-    Text(String),
-    Lines(Vec<BrowseLine>),
+    /// The shelves a reader can say they favour.
+    Shelves(Vec<ShelfName>),
+    /// Every work by shelf, and the Bibles.
+    Library(LibraryListing),
+    /// A passage for the side panel, or a whole work as its outline.
+    Passage(PassagePage),
+    /// Every term of the glossary this reader can see a definition of, and the groups' names.
+    Glossary { terms: Vec<GlossaryTerm>, groups: Vec<(String, String)> },
+    Term(GlossaryTerm),
+    /// Every way a book of the Bible may be written.
+    BookNames { aliases: Vec<String>, full: Vec<String> },
+    /// The books of one Bible.
+    BibleOutline(Vec<BibleBook>),
+    /// What was typed, read as a reference; `guessed` when the book's name had to be guessed.
+    Understood { reference: String, guessed: bool },
+    /// The commentary and sermons on a passage.
+    WrittenOn(Vec<OnPassage>),
+    /// The sections of the confessions that give a verse of a passage as a proof.
+    Standards(Vec<StandardCiting>),
+    /// A section's proof texts, footnote by footnote.
+    Proofs(Vec<ProofNote>),
     Hits { exact: bool, hits: Vec<SearchHit> },
+    /// Verses of one Bible found by their words.
+    Verses { exact: bool, verses: Vec<VerseFound> },
     /// People and places found by name.
     Found { people: Vec<BiblePerson>, places: Vec<Place> },
     /// The places for a map, each with where it was, and the names asked for that are no place.
@@ -150,7 +177,8 @@ pub enum BrowseAnswer {
     Counts(Vec<(ReaderId, u32)>),
 }
 crate::stored!(enum BrowseAnswer {
-    Text(a), Lines(a), Hits { exact, hits }, Found { people, places }, Map { places, missing }, Family(a), PersonPage(a), Place(a),
+    Shelves(a), Library(a), Passage(a), Glossary { terms, groups }, Term(a), BookNames { aliases, full }, BibleOutline(a), Understood { reference, guessed },
+    WrittenOn(a), Standards(a), Proofs(a), Hits { exact, hits }, Verses { exact, verses }, Found { people, places }, Map { places, missing }, Family(a), PersonPage(a), Place(a),
     PlacePage(a), Timeline(a), Event(a), NamesIn(a), Cited(a), Chapter(a), GoTo(a), Counts(a),
 });
 
@@ -180,28 +208,276 @@ pub struct ChapterVerse {
 }
 crate::stored!(struct ChapterVerse { number, text, named, from });
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BrowseLine {
-    /// Where it is in the library, or the name it goes by.
-    pub place: String,
-    pub title: String,
-    pub detail: String,
-}
-crate::stored!(struct BrowseLine { place, title, detail });
-
+/// One passage a search found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchHit {
     pub place: String,
-    /// The work it is in.
+    /// The work it is in, with its author, title and year.
     pub work: String,
+    pub author: String,
+    pub title: String,
+    pub year: Option<i32>,
+    /// The headings above the passage, from the top of the work down to its own.
+    pub path: Vec<String>,
+    /// The page the matching piece is on, where the work has pages.
+    pub page: Option<String>,
     pub citation: String,
+    /// About forty words round the sentence that matches best.
     pub excerpt: String,
-    /// Where in the excerpt the matches are: (start, length).
+    /// Where in the excerpt the matches are: (start, length), counted in characters.
     pub marks: Vec<(u32, u32)>,
-    /// Which part of a long passage to open (counted from 1).
-    pub part: u32,
+    /// A few words of the best sentence, to find it by on the page.
+    pub anchor: String,
+    /// The piece of the passage that matched, to open a long passage there. None for a passage
+    /// found because it is on a Bible text and not by its words.
+    pub piece: Option<u32>,
 }
-crate::stored!(struct SearchHit { place, work, citation, excerpt, marks, part });
+crate::stored!(struct SearchHit { place, work, author, title, year, path, page, citation, excerpt, marks, anchor, piece });
+
+/// One verse a search of a Bible found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerseFound {
+    /// "Psalm 23:1".
+    pub reference: String,
+    pub excerpt: String,
+    /// Where in the excerpt the matches are: (start, length), counted in characters.
+    pub marks: Vec<(u32, u32)>,
+}
+crate::stored!(struct VerseFound { reference, excerpt, marks });
+
+// ------------------------------------------------------------------------------------------
+// The books: the shelves, the works on them, a passage, the glossary.
+
+/// A shelf a reader can say they favour, and how it is put to them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShelfName {
+    pub id: String,
+    pub name: String,
+}
+crate::stored!(struct ShelfName { id, name });
+
+/// Every work a reader may see, by shelf, and the Bibles.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LibraryListing {
+    pub shelves: Vec<ShelfListed>,
+    pub bibles: Vec<BibleListed>,
+}
+crate::stored!(struct LibraryListing { shelves, bibles });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShelfListed {
+    pub id: String,
+    pub name: String,
+    /// The works listed singly, oldest first.
+    pub works: Vec<WorkListed>,
+    /// An author with several works on this shelf is one entry that opens.
+    pub groups: Vec<AuthorGroup>,
+}
+crate::stored!(struct ShelfListed { id, name, works, groups });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkListed {
+    pub id: String,
+    pub author: String,
+    pub title: String,
+    pub year: Option<i32>,
+    /// The tradition it is written from: "Reformed (Presbyterian)".
+    pub tradition: String,
+    pub words: u32,
+    /// Of a commentary: the books of the Bible it covers, in words ("Genesis–Joshua, Psalms").
+    pub covers: Option<String>,
+    /// Of a commentary: those books by their number in the Bible, in order.
+    pub books: Vec<u32>,
+    /// Of a collection of sermons: how many.
+    pub sermons: Option<u32>,
+}
+crate::stored!(struct WorkListed { id, author, title, year, tradition, words, covers, books, sermons });
+
+/// The works of one author on one shelf, gathered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthorGroup {
+    pub author: String,
+    pub works: Vec<WorkListed>,
+    pub words: u32,
+    /// The books of the Bible the works cover between them, if any is a commentary.
+    pub covers: Option<String>,
+}
+crate::stored!(struct AuthorGroup { author, works, words, covers });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BibleListed {
+    pub id: String,
+    pub label: String,
+    pub note: Option<String>,
+}
+crate::stored!(struct BibleListed { id, label, note });
+
+/// A passage for the side panel: a division of a work with its text, where it is, and what is
+/// around it. A whole work is given the same way, as its outline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PassagePage {
+    pub id: String,
+    pub heading: String,
+    /// The way down to it: the work, then each division above it, then itself.
+    pub path: Vec<PlaceNamed>,
+    pub citation: String,
+    /// As it is listed under an answer's Sources.
+    pub source: String,
+    pub words: u32,
+    /// Its text. One too long to show whole is cut, and lists the divisions under it.
+    pub markdown: String,
+    pub children: Vec<Division>,
+    /// The passages before and after it at its level.
+    pub previous: Option<PlaceNamed>,
+    pub next: Option<PlaceNamed>,
+    /// This is a whole work, shown as its outline.
+    pub whole_work: bool,
+}
+crate::stored!(struct PassagePage { id, heading, path, citation, source, words, markdown, children, previous, next, whole_work });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlaceNamed {
+    pub id: String,
+    pub heading: String,
+}
+crate::stored!(struct PlaceNamed { id, heading });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Division {
+    pub id: String,
+    pub heading: String,
+    pub words: u32,
+}
+crate::stored!(struct Division { id, heading, words });
+
+/// A term of the glossary, defined in the words of the library's own authors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GlossaryTerm {
+    pub id: String,
+    pub term: String,
+    /// The other forms it goes by: "infralapsarian", "sublapsarianism".
+    pub other_names: Vec<String>,
+    /// Which group it belongs to ("theology", "bible", "church", "latin") and that group's name.
+    pub group: String,
+    pub group_name: String,
+    /// Whether answers mark it. Everyday words with a theological sense (grace, faith) are in
+    /// the glossary and not marked.
+    pub underlined: bool,
+    pub related: Vec<RelatedTerm>,
+    pub definitions: Vec<Definition>,
+    /// Which definition the small card shows, by its number.
+    pub short: u32,
+}
+crate::stored!(struct GlossaryTerm { id, term, other_names, group, group_name, underlined, related, definitions, short });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelatedTerm {
+    pub id: String,
+    /// Its name; None when the glossary has no such term.
+    pub term: Option<String>,
+    /// Whether the reader can see a definition of it, and so can be sent to it.
+    pub shown: bool,
+}
+crate::stored!(struct RelatedTerm { id, term, shown });
+
+/// One definition: an author's exact words, and where they are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Definition {
+    pub place: String,
+    pub quote: String,
+    pub citation: String,
+    pub author: String,
+    pub title: String,
+    /// Its number among the term's definitions, from 0.
+    pub number: u32,
+    /// The work it is quoted from, and who that work may be shown to.
+    pub work: String,
+    pub marks: Marks,
+}
+crate::stored!(struct Definition { place, quote, citation, author, title, number, work, marks });
+
+// ------------------------------------------------------------------------------------------
+// Scripture: the books of a Bible, and what the library has on a passage.
+
+/// One book of one Bible.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BibleBook {
+    pub name: String,
+    /// Its place among the sixty-six: Genesis is 1, Matthew 40.
+    pub number: u32,
+    pub old_testament: bool,
+    /// How many verses each chapter has, in order.
+    pub verses: Vec<u32>,
+}
+crate::stored!(struct BibleBook { name, number, old_testament, verses });
+
+/// A commentary section or a sermon on a passage.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OnPassage {
+    pub place: String,
+    pub work: String,
+    /// A sermon preached on the text; otherwise commentary.
+    pub sermon: bool,
+    pub author: String,
+    pub title: String,
+    /// The passage it is on, as written.
+    pub span: String,
+    pub citation: String,
+    pub words: u32,
+    /// Who its work may be shown to.
+    pub marks: Marks,
+}
+crate::stored!(struct OnPassage { place, work, sermon, author, title, span, citation, words, marks });
+
+/// A section of a confession or catechism that gives a verse of a passage as a proof text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StandardCiting {
+    pub place: String,
+    pub work: String,
+    /// "Westminster Standards", "Three Forms of Unity", "Other confessions".
+    pub group: String,
+    pub citation: String,
+    /// The footnote's label: "2.1a".
+    pub marker: Option<String>,
+    /// The words the footnote is attached to.
+    pub clause: Option<String>,
+    /// The verses cited, as written.
+    pub span: String,
+    /// Who its work may be shown to.
+    pub marks: Marks,
+}
+crate::stored!(struct StandardCiting { place, work, group, citation, marker, clause, span, marks });
+
+/// One footnote of a section of the confessions, with its proof texts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofNote {
+    pub place: String,
+    pub marker: Option<String>,
+    pub clause: Option<String>,
+    pub texts: Vec<ProofText>,
+}
+crate::stored!(struct ProofNote { place, marker, clause, texts });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofText {
+    /// "Romans 8:28–30".
+    pub reference: String,
+    /// Its first verses, in full.
+    pub verses: Vec<ProofVerse>,
+    /// How many more verses it has than are shown.
+    pub more: u32,
+}
+crate::stored!(struct ProofText { reference, verses, more });
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofVerse {
+    pub chapter: u32,
+    pub verse: u32,
+    pub text: String,
+    /// This Bible leaves the verse out; the words are from the Bible that has it.
+    pub omitted: bool,
+}
+crate::stored!(struct ProofVerse { chapter, verse, text, omitted });
 
 // ------------------------------------------------------------------------------------------
 // What cites a passage.
@@ -693,5 +969,26 @@ fn once(events: Vec<TimelineEvent>) -> Vec<TimelineEvent> {
             out.push(e);
         }
     }
+    out
+}
+
+/// A text as the original's refusals quote it: 'so', or "so" when it has an apostrophe in it.
+pub fn quoted(text: &str) -> String {
+    let mark = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
+    let mut out = String::from(mark);
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            c if c == mark => {
+                out.push('\\');
+                out.push(c)
+            }
+            c => out.push(c),
+        }
+    }
+    out.push(mark);
     out
 }

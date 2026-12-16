@@ -4,7 +4,7 @@
 //! Nothing is decided here. An address becomes a request to Theo; the reply is laid out as the
 //! original's pages read it (`web/src/api.ts`). What a reader may be shown, which places are on
 //! a map and which events on a timeline are decided inside Theo, by `browsing/names` and
-//! `browsing/reading`. The words for a date and for how sure a site is come from the shared
+//! `browsing/scripture`. The words for a date and for how sure a site is come from the shared
 //! crate, the same for every page that shows them.
 
 use crate::core::Theo;

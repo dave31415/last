@@ -15,6 +15,7 @@ mod outside;
 mod st;
 mod door;
 mod door_admin;
+mod door_books;
 mod door_library;
 mod door_names;
 mod door_owner;
