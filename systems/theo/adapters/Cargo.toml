@@ -9,3 +9,8 @@ members = ["library", "store", "host"]
 # 250,000 passages with an unoptimized SQLite takes tens of seconds.
 [profile.dev.package."*"]
 opt-level = 3
+# So is the library adapter itself: reading the 192 MB of vectors for search by meaning, and
+# scanning them for each search, takes seconds unoptimized, and a host under test must start in a
+# few seconds.
+[profile.dev.package.theo_library]
+opt-level = 3

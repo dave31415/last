@@ -9,8 +9,10 @@
 //! leaves out the works it is told to leave out (as the original's `st` does with `ST_HIDE`), and
 //! it reports every work its text draws on, so that the part that asked can check them.
 //!
-//! What is not the original's: search is by words only (there is no embedding model here), and
-//! says so; `topic NAME` finds by the topic's names as exact words and is not judged, and says so.
+//! What is not the original's: there is no judging service here (the original asks one, Jev, in
+//! `search --rerank` and `topic`). `search --rerank` says so and searches as without it; `topic`
+//! finds its candidates as the original does, by meaning and by the topic's names, and lists
+//! them unjudged, and says so. Without the vectors (`meaning`), search is by words and says so.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,6 +25,7 @@ use rusqlite::{Connection, Row};
 
 use crate::catalog::Catalog;
 use crate::index::{self, number, strip_markers, text};
+use crate::meaning::{self, Meaning, Only};
 use crate::{bible, cite};
 
 /// What a command came to: its text so far, and whether it stopped on an error.
@@ -30,6 +33,8 @@ pub struct St<'a> {
     pub db: &'a Connection,
     pub catalog: &'a Catalog,
     pub data: &'a Path,
+    /// Search by meaning, when the library has its vectors.
+    pub meaning: Option<&'a Meaning>,
     pub out: RefCell<String>,
     /// Every work the text draws on.
     pub drawn: RefCell<BTreeSet<String>>,
@@ -447,6 +452,82 @@ impl<'a> St<'a> {
         on_text
     }
 
+    /// The works a search by meaning may look in, or None for every work (`vectors._allowed_nodes`):
+    /// as the search by words is narrowed, and always listed when this view of the index leaves
+    /// some works out (the vectors cover every work).
+    fn works_for_meaning(&self, narrow: &Narrow) -> Option<Vec<String>> {
+        let some = |list: &Option<Vec<String>>| list.as_ref().filter(|l| !l.is_empty()).cloned();
+        let (works, categories, tags) = (some(&narrow.works), some(&narrow.categories), some(&narrow.tags));
+        let within = narrow.within.as_ref().filter(|w| !w.is_empty());
+        let (mut conditions, mut args): (Vec<String>, Vec<Sql>) = (Vec::new(), Vec::new());
+        let t = |s: &str| Sql::Text(s.to_string());
+        if let Some(works) = &works {
+            conditions.push(format!("id IN ({})", vec!["?"; works.len()].join(",")));
+            args.extend(works.iter().map(|w| t(w)));
+        } else {
+            if let (Some(categories), None) = (&categories, within) {
+                conditions.push(format!("({})", categories.iter().map(|_| "category = ? OR category LIKE ?").collect::<Vec<_>>().join(" OR ")));
+                for c in categories { args.extend([t(c), t(&format!("{c}/%"))]); }
+            }
+            if let Some(tags) = &tags {
+                conditions.push(format!("({})", tags.iter().map(|_| "(',' || tags || ',') LIKE ?").collect::<Vec<_>>().join(" OR ")));
+                args.extend(tags.iter().map(|tag| t(&format!("%,{tag},%"))));
+            }
+        }
+        let count = |table: &str| index::one(self.db, &format!("SELECT count(*) AS n FROM {table}"), [], |r| number(r, "n")).unwrap_or(0);
+        let hiding = count("works") != count("main.works");
+        if conditions.is_empty() && !hiding {
+            return None;
+        }
+        let filter = if conditions.is_empty() { String::new() } else { format!(" WHERE {}", conditions.join(" AND ")) };
+        Some(self.rows(&format!("SELECT id FROM works{filter}"), args, |r| text(r, "id")))
+    }
+
+    /// A passage found by meaning alone, at its nearest piece (`vectors._hit_from_chunk`).
+    fn nearest_hit(&self, node: &str, chunk: i64) -> Hit {
+        let n = self.node(node).unwrap_or_default();
+        let (body, page) = index::one(self.db, "SELECT text, page FROM chunks WHERE id=?", [chunk], |r| Ok((text(r, "text")?, text(r, "page")?))).unwrap_or_default();
+        let words: Vec<&str> = body.split_whitespace().collect();
+        let snippet = format!("{}{}", words[..words.len().min(40)].join(" "), if words.len() > 40 { " …" } else { "" });
+        Hit { node: node.to_string(), work: n.work.clone(), level: n.level, words: n.total_words, path: self.path(node), snippet, cite: self.cite(node, Some(&page)) }
+    }
+
+    /// The passages nearest a query's meaning, as hits (`vectors.search`, then `_hit_from_chunk`).
+    fn nearest(&self, meaning: &Meaning, q: &str, narrow: &Narrow, depth: usize) -> Result<Vec<Hit>, Stop> {
+        let works = self.works_for_meaning(narrow);
+        let within = narrow.within.as_deref().filter(|w| !w.is_empty());
+        let near = meaning.nearest(q, &Only { works: works.as_deref(), within, body: !narrow.apparatus }, depth).map_err(|e| format!("Error: {e}\n"))?;
+        Ok(near.iter().map(|m| self.nearest_hit(&m.node, m.chunk)).collect())
+    }
+
+    /// Search by words and meaning, fused (`vectors.hybrid_search`): `depth` deep in each work in
+    /// each list, at most `k` a work in the end. A Bible reference is searched for by words alone.
+    pub fn hybrid(&self, meaning: &Meaning, q: &str, narrow: &Narrow, k: i64, depth: usize) -> Result<Vec<Hit>, Stop> {
+        if refs_of(q).is_some() {
+            return Ok(self.search(q, narrow, k));
+        }
+        let works = self.works_for_meaning(narrow);
+        if works.as_ref().is_some_and(|w| w.is_empty()) {
+            return Ok(Vec::new());
+        }
+        let query = fts_query(q);
+        let mut per: BTreeMap<String, usize> = BTreeMap::new();
+        let by_words: Vec<Match> = self.matches(&query, narrow, &BTreeSet::new()).into_iter().filter(|m| {
+            let n = per.entry(m.work.clone()).or_default();
+            *n += 1;
+            *n <= depth
+        }).collect();
+        let within = narrow.within.as_deref().filter(|w| !w.is_empty());
+        let near = meaning.nearest(q, &Only { works: works.as_deref(), within, body: !narrow.apparatus }, depth).map_err(|e| format!("Error: {e}\n"))?;
+        let listed: Vec<(String, String)> = by_words.iter().map(|m| (m.node.clone(), m.work.clone())).collect();
+        let hits: Vec<Hit> = meaning::fuse(&listed, &near, k.max(0) as usize, None).into_iter().map(|(node, _, from, _)| match from {
+            meaning::From::Words(i) => self.hit(&by_words[i], &query),
+            meaning::From::Meaning(chunk) => self.nearest_hit(&node, chunk),
+        }).collect();
+        for h in &hits { self.draw(&h.work); }
+        Ok(hits)
+    }
+
     fn cmd_search(&self, words: &[String]) -> Result<(), Stop> {
         let a = Args::read("search", words, &[&["--works", "-w"], &["--within"], &["--k", "-k"], &["--category", "-c"], &["--tag", "-t"], &["--pool"]], &[&["--all"], &["--keyword"], &["--rerank", "-r"]])?;
         let query = a.one("search", "QUERY")?;
@@ -454,13 +535,19 @@ impl<'a> St<'a> {
         let category = a.get("--category").map(String::from).unwrap_or_else(|| if tags.is_some() { "all".into() } else { "theology".into() });
         let narrow = Narrow { works: a.list("--works"), within: a.get("--within").map(String::from), apparatus: a.flag("--all"), categories: (category != "all").then(|| category.split(',').map(String::from).collect()), tags };
         let k = a.number("--k", 3)?;
-        // Said plainly, because the agent's instructions describe a search by meaning.
-        if a.flag("--rerank") && refs_of(query).is_none() {
-            self.echo("**Note: --rerank was not applied.** This library has no judging service, and its search is by words only.\n");
-        } else if !a.flag("--keyword") && refs_of(query).is_none() {
-            self.echo("**Note: this search was by words only.** Search by meaning is not in this library yet, so a passage that puts the matter in other words is missed: try the books' own terms, and two or three phrasings.\n");
+        let is_reference = refs_of(query).is_some();
+        let meaning = self.meaning.filter(|_| !a.flag("--keyword"));
+        // Said plainly, because the agent's instructions describe what the original does.
+        if a.flag("--rerank") && !is_reference {
+            let how = if meaning.is_some() { "by words and meaning, not reranked" } else { "by words only" };
+            self.echo(&format!("**Note: --rerank was not applied.** This library has no judging service; the search below is {how}.\n"));
+        } else if meaning.is_none() && !a.flag("--keyword") && !is_reference {
+            self.echo("**Note: this search was by words only.** The vectors for search by meaning are not with this library, so a passage that puts the matter in other words is missed: try the books' own terms, and two or three phrasings.\n");
         }
-        let hits = self.search(query, &narrow, k);
+        let hits = match meaning {
+            Some(m) => self.hybrid(m, query, &narrow, k, 30)?,
+            None => self.search(query, &narrow, k),
+        };
         if hits.is_empty() {
             self.echo("No matches.");
             return Ok(());
@@ -754,9 +841,30 @@ impl<'a> St<'a> {
         let (category, k) = (a.get("--category").unwrap_or("all"), a.number("--k", 3)?);
         let narrow = Narrow { works: a.list("--works"), within: None, apparatus: false, categories: (category != "all").then(|| category.split(',').map(String::from).collect()), tags: a.list("--tag") };
         self.echo(&format!("# {}\n\n{}\n", s(topic, "name"), s(topic, "definition")));
-        self.echo("**Note: these passages were found by the topic's name and its other names as exact words, and none was judged.** The original judges each passage for whether it treats the subject itself; that needs search by meaning and a judging service, which this library does not have yet. Read a passage before relying on it.\n");
         let phrases: Vec<String> = std::iter::once(s(topic, "name")).chain(synonyms(topic)).map(|x| format!("\"{}\"", x.replace('"', ""))).collect();
-        let mut hits = self.matched(&phrases.join(" OR "), &narrow, k);
+        let mut hits = match self.meaning {
+            Some(meaning) => {
+                self.echo("**Note: these passages were found as the original finds its candidates (by meaning, and by the topic's name and its other names), and none was judged.** The original asks a judging service whether each passage treats the subject itself and lists only those it accepts; this library has no judging service. Read a passage before relying on it.\n");
+                // The original's candidates (`topics.find`): the names searched for by words and
+                // meaning, and the definition by meaning alone, eight deep in each work.
+                let definition = format!("{}. {}", s(topic, "name"), s(topic, "definition"));
+                let mut found = self.hybrid(meaning, &phrases.join(" OR "), &narrow, 8, 30)?;
+                let seen: BTreeSet<String> = found.iter().map(|h| h.node.clone()).collect();
+                found.extend(self.nearest(meaning, &definition, &narrow, 8)?.into_iter().filter(|h| !seen.contains(&h.node)));
+                // Unjudged, each work's first k in the order found: the search by names first.
+                let mut per: BTreeMap<String, i64> = BTreeMap::new();
+                found.retain(|h| {
+                    let n = per.entry(h.work.clone()).or_default();
+                    *n += 1;
+                    *n <= k
+                });
+                found
+            }
+            None => {
+                self.echo("**Note: these passages were found by the topic's name and its other names as exact words, and none was judged.** The original judges each passage for whether it treats the subject itself; that needs search by meaning and a judging service, which this library does not have. Read a passage before relying on it.\n");
+                self.matched(&phrases.join(" OR "), &narrow, k)
+            }
+        };
         hits.truncate(MOST_TOPIC);
         if hits.is_empty() {
             self.echo("No passage reaches the threshold. Try `st search` with other words.");
@@ -776,7 +884,7 @@ impl<'a> St<'a> {
         for (shelf, list) in shelves {
             self.echo(&format!("## {shelf}"));
             for h in list {
-                self.echo(&format!("- `{}` ({}, {}) — {} · found by words, not judged", h.node, h.level, size(h.words), h.cite));
+                self.echo(&format!("- `{}` ({}, {}) — {} · {}", h.node, h.level, size(h.words), h.cite, if self.meaning.is_some() { "not judged" } else { "found by words, not judged" }));
                 self.echo(&format!("  {}", h.path));
             }
             self.echo("");

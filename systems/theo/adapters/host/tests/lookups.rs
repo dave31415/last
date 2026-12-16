@@ -154,8 +154,11 @@ fn a_lookup_goes_from_the_tool_through_theo_and_back() {
     // The owner's agent is given the owner's text, and not the second copy kept for other readers.
     assert!(shown[0].1.starts_with("# Chapter 11. Of Justification › 11.1\nCite as: WCF 11.1"), "{}", shown[0].1);
     assert_eq!(shown[1].1, "Error: No such node: wcf1647.11.1\n");
-    // The tool says plainly that it searched by words.
-    assert!(shown[2].1.starts_with("**Note: this search was by words only.**") && shown[2].1.contains("- `wcf.11.2` (Section, 58w) — WCF 11.2"), "{}", shown[2].1);
+    // With the library's vectors the search is by words and meaning, as the original's, and says
+    // nothing of it; without them it says plainly that it searched by words only.
+    let by_words_only = !data.join("vectors").exists() || !data.join("models").exists();
+    assert_eq!(shown[2].1.starts_with("**Note: this search was by words only.**"), by_words_only, "{}", shown[2].1);
+    assert!(shown[2].1.contains("- `wcf.11.2` (Section, 58w) — WCF 11.2"), "{}", shown[2].1);
     assert!(shown[3].1.starts_with("# Romans 8:28: cited in "), "{}", shown[3].1);
     assert_eq!(shown[5].1, "Logged (tool-gap).\n");
     assert_eq!(events.last().unwrap()["answer"], json!("Looked up."));

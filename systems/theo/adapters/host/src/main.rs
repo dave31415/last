@@ -97,6 +97,12 @@ fn start(args: &[String]) -> Result<(std::sync::Arc<core::Theo>, PathBuf), Strin
     let open = move || {
         let library = theo_library::IndexLibrary::open(&library_at)?;
         println!("theo: the library is build {}", library.build_id());
+        // Search by meaning reads its vectors and model now, so that the first search waits for nothing.
+        let began = std::time::Instant::now();
+        match library.meaning() {
+            Some(m) => println!("theo: search by meaning is ready ({} MB, read in {:.1} s)", m.size() / 1_000_000, began.elapsed().as_secs_f64()),
+            None => println!("theo: search is by words only (the vectors or the model are not in the library's folder, or are of another build)"),
+        }
         let store = theo_store::Store::open(&state_file)?;
         // The state file was in another layout than this Theo declares, and has been moved to it.
         for moved in store.moved() {

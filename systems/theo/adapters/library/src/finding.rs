@@ -6,8 +6,9 @@
 //   "quoted phrases"   those words in that order; inside one work, paragraph by paragraph
 //   a Bible reference  the passages on that text first, then those that write the reference
 //
-// Search by meaning is not here: the original joins it to the search by words when it has the
-// vectors, and falls back to exactly this when it has not.
+// Plain words are searched for by meaning as well, when the library has its vectors (`meaning`):
+// the two lists are joined as the original's `hybrid_search` joins them, each looking 30 deep in
+// every work. Without the vectors, plain words are searched for by words alone, as in the original.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -21,7 +22,11 @@ use crate::bible::{self, Ref};
 use crate::catalog::Catalog;
 use crate::excerpt::{self, Excerpt, Query};
 use crate::index::{self, Node};
+use crate::meaning::{self, Meaning, Near, Only};
 use crate::{cite, scripture};
+
+/// How deep each list of a search by words and meaning looks in a work (`hybrid_search`'s `depth`).
+const DEPTH: usize = 30;
 
 /// One passage found, before it is made ready to show.
 struct Found {
@@ -144,6 +149,64 @@ fn matching(db: &Connection, matches: &str, place: &Where, skip: &BTreeSet<Strin
     rows.into_iter().filter(|(_, node, _, _)| !skip.contains(node) && seen.insert(node.clone())).collect()
 }
 
+/// A passage found by words, at its best-matching piece.
+fn matched(db: &Connection, catalog: &Catalog, matches: &str, piece: i64, node: String, work: String, page: String) -> Found {
+    let snippet = index::one(db, "SELECT snippet(chunks_fts, 1, '«', '»', ' … ', 24) AS s FROM chunks_fts WHERE chunks_fts MATCH ?1 AND rowid = ?2", rusqlite::params![matches, piece], |r| index::text(r, "s")).unwrap_or_default();
+    Found { path: path_of(db, &node), citation: cite::cite(db, catalog, &node, Some(&page)), page: page_of(page), snippet: snippet.split_whitespace().collect::<Vec<_>>().join(" "), node, work, piece: Some(piece) }
+}
+
+/// A passage found by meaning alone, at its nearest piece; its excerpt is the piece's first 40 words.
+fn nearest(db: &Connection, catalog: &Catalog, node: String, work: String, piece: i64) -> Found {
+    let (text, page) = index::one(db, "SELECT text, page FROM chunks WHERE id=?", [piece], |r| Ok((index::text(r, "text")?, index::text(r, "page")?))).unwrap_or_default();
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let snippet = format!("{}{}", words[..words.len().min(40)].join(" "), if words.len() > 40 { " …" } else { "" });
+    Found { path: path_of(db, &node), citation: cite::cite(db, catalog, &node, Some(&page)), page: page_of(page), snippet, node, work, piece: Some(piece) }
+}
+
+/// The works a search by meaning may look in, or None for all of them: as the search by words is
+/// narrowed (these works, or a shelf when not inside one place), less the works left out.
+fn works_for_meaning(db: &Connection, works: Option<&[String]>, inside: Option<&str>, shelf: Option<&str>, leave_out: &[String]) -> Option<Vec<String>> {
+    let all = index::works(db).into_iter().filter(|w| !leave_out.contains(&w.id));
+    if let Some(works) = works {
+        return Some(all.filter(|w| works.contains(&w.id)).map(|w| w.id).collect());
+    }
+    if let (Some(shelf), None) = (shelf, inside) {
+        let under = format!("{shelf}/");
+        return Some(all.filter(|w| w.category == shelf || w.category.starts_with(&under)).map(|w| w.id).collect());
+    }
+    (!leave_out.is_empty()).then(|| all.map(|w| w.id).collect())
+}
+
+/// Search by words and meaning (`hybrid_search`): the passages with the query's meaningful words
+/// (`keywords`) and the passages nearest its meaning, fused.
+#[allow(clippy::too_many_arguments)]
+fn by_words_and_meaning(db: &Connection, catalog: &Catalog, meaning: &Meaning, q: &str, keywords: &str, place: &Where, works: Option<Vec<String>>, inside: Option<&str>, per_work: u32, most_works: u32) -> Result<Vec<Found>, String> {
+    if works.as_ref().is_some_and(|w| w.is_empty()) {
+        return Ok(Vec::new());
+    }
+    let matches = crate::fts_words(keywords);
+    let mut per: BTreeMap<String, usize> = BTreeMap::new();
+    let mut by_words = Vec::new();
+    if as_references(keywords).is_none() {
+        for row in matching(db, &matches, place, &BTreeSet::new()) {
+            let n = per.entry(row.2.clone()).or_default();
+            if *n < DEPTH {
+                *n += 1;
+                by_words.push(row);
+            }
+        }
+    }
+    let near: Vec<Near> = meaning.nearest(q, &Only { works: works.as_deref(), within: inside, body: true }, DEPTH)?;
+    let listed: Vec<(String, String)> = by_words.iter().map(|(_, node, work, _)| (node.clone(), work.clone())).collect();
+    Ok(meaning::fuse(&listed, &near, per_work as usize, Some(most_works as usize)).into_iter().map(|(node, work, from, _)| match from {
+        meaning::From::Words(i) => {
+            let (piece, _, _, page) = by_words[i].clone();
+            matched(db, catalog, &matches, piece, node, work, page)
+        }
+        meaning::From::Meaning(piece) => nearest(db, catalog, node, work, piece),
+    }).collect())
+}
+
 /// Search by words. Words that are a Bible reference first list the passages preached on or
 /// headed by that text, then the passages that write the reference.
 fn by_words(db: &Connection, catalog: &Catalog, q: &str, place: &Where, per_work: u32) -> Vec<Found> {
@@ -162,8 +225,7 @@ fn by_words(db: &Connection, catalog: &Catalog, q: &str, place: &Where, per_work
         if !room(&work) {
             continue;
         }
-        let snippet = index::one(db, "SELECT snippet(chunks_fts, 1, '«', '»', ' … ', 24) AS s FROM chunks_fts WHERE chunks_fts MATCH ?1 AND rowid = ?2", rusqlite::params![matches, piece], |r| index::text(r, "s")).unwrap_or_default();
-        hits.push(Found { path: path_of(db, &node), citation: cite::cite(db, catalog, &node, Some(&page)), page: page_of(page), snippet: snippet.split_whitespace().collect::<Vec<_>>().join(" "), node, work, piece: Some(piece) });
+        hits.push(matched(db, catalog, &matches, piece, node, work, page));
     }
     let spaced = q.replace(':', " ");
     if refs.is_some() && hits.is_empty() && on_text.is_empty() && spaced != q {
@@ -258,7 +320,7 @@ fn found_inside(db: &Connection, catalog: &Catalog, q: &str, query: &Query, with
 /// The reader's search. `leave_out` names works to pass over. At most `per_work` hits from one
 /// work and hits from at most `most_works` works, the best first; and whether a quoted phrase
 /// was searched for exactly.
-pub fn search(db: &Connection, catalog: &Catalog, q: &str, within: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> (bool, Vec<SearchHit>) {
+pub fn search(db: &Connection, catalog: &Catalog, meaning: Option<&Meaning>, q: &str, within: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> (bool, Vec<SearchHit>) {
     let query = excerpt::parse(q);
     let exact = query.exact();
     let (mut works, mut inside, mut shelf): (Option<Vec<String>>, Option<&str>, Option<&str>) = (None, None, None);
@@ -287,7 +349,16 @@ pub fn search(db: &Connection, catalog: &Catalog, q: &str, within: &SearchWithin
     } else if query.words.is_empty() {
         return (false, Vec::new());
     } else {
-        by_words(db, catalog, &excerpt::keywords(&query), &place, per_work)
+        let keywords = excerpt::keywords(&query);
+        let found = meaning.map(|m| by_words_and_meaning(db, catalog, m, q, &keywords, &place, works_for_meaning(db, works.as_deref(), inside, shelf, leave_out), inside, per_work, most_works));
+        match found {
+            Some(Ok(found)) => found,
+            Some(Err(why)) => {
+                eprintln!("library: search by meaning failed, so this one is by words: {why}");
+                by_words(db, catalog, &keywords, &place, per_work)
+            }
+            None => by_words(db, catalog, &keywords, &place, per_work),
+        }
     };
     // Best first: the works in the order of their best hit.
     let mut keep: Vec<String> = Vec::new();

@@ -1,6 +1,6 @@
 # Every address of the original Theo, and where the new one stands
 
-Of the original's 91 addresses: **77 done** (45 compared with the original's own code run on the same data, 32 tested at the door), **10 rough**, **4 missing**.
+Of the original's 91 addresses: **77 done** (46 compared with the original's own code run on the same data, 31 tested at the door), **10 rough**, **4 missing**.
 
 This list is what a fair comparison with the original rests on. It is strict on purpose.
 
@@ -9,7 +9,7 @@ This list is what a fair comparison with the original rests on. It is strict on 
 - **rough** means it answers, but differs in a way that is known, or nothing at the door tests it. The line says which.
 - **missing** means the door does not answer it.
 - Nobody has yet looked at the pages in a browser against the new door. A shape misread from `web/src/api.ts` would not show here.
-- Written 2026-12-16; brought up to date on 2026-12-17, when the five addresses a public page's pictures call and the agent's lookups and wording were merged, and again when the addresses for getting in, the owner's people, feedback and the pages' files were brought to the original (the comparison: 91 requests sent to both, the original run from a scratch copy with uvicorn behind the same forwarded addresses; 86 answers identical, the 5 others named on their lines; the developer's `feedback.md` written byte for byte the same; and 101,311 addresses looked up in the same table of countries, all 101,311 the same country). Each line marked "not tested at the door" was looked for again in the host's tests (`door.rs`, `door_owner.rs`, `library.rs`, `lookups.rs`, `names.rs`, `public.rs`, `aids.rs`, `accounts.rs`, and `chats.rs` for the chat, saved-conversation and export addresses).
+- Written 2026-12-16; brought up to date on 2026-12-17, when the five addresses a public page's pictures call and the agent's lookups and wording were merged, and again when search by meaning was built and when the addresses for getting in, the owner's people, feedback and the pages' files were brought to the original (the comparison: 91 requests sent to both, the original run from a scratch copy with uvicorn behind the same forwarded addresses; 86 answers identical, the 5 others named on their lines; the developer's `feedback.md` written byte for byte the same; and 101,311 addresses looked up in the same table of countries, all 101,311 the same country). Each line marked "not tested at the door" was looked for again in the host's tests (`door.rs`, `door_owner.rs`, `library.rs`, `lookups.rs`, `names.rs`, `public.rs`, `aids.rs`, `accounts.rs`, and `chats.rs` for the chat, saved-conversation and export addresses).
 
 What applies to many addresses at once, and is not repeated on each line:
 
@@ -63,7 +63,7 @@ What applies to many addresses at once, and is not repeated on each line:
 | Address | Mark | Note |
 |---|---|---|
 | `POST /api/sessions` | done | tested (`door.rs`), a new chat and a continued one. |
-| `POST /api/sessions/{id}/messages` | done | tested (`chats.rs`, with a stand-in for the Claude program): the closing event's fields; the settings under the answer in the Settings page's words (the wording itself compared: the original's `describe` and `reader.yaml` sections against the new for all 1,536 combinations of settings, every one the same); the refusals in the original's order (no such chat 404 before an empty message 400, still answering 409, the conversation open elsewhere 409, five answers at once 503). The daily limit's 429 comes after these in the part (`questions` tests) and is not reached at the door: the test reader is the owner. Search by meaning is the library's line, not this one's; what an answer says depends on the agent and was not compared. |
+| `POST /api/sessions/{id}/messages` | rough | tested (`chats.rs`, with a stand-in for the Claude program): the closing event's fields; the settings under the answer in the Settings page's words (the wording itself compared: the original's `describe` and `reader.yaml` sections against the new for all 1,536 combinations of settings, every one the same); the refusals in the original's order (no such chat 404 before an empty message 400, still answering 409, the conversation open elsewhere 409, five answers at once 503). The daily limit's 429 comes after these in the part (`questions` tests) and is not reached at the door: the test reader is the owner. Search by meaning is the library's line, not this one's; what an answer says depends on the agent and was not compared. Searching by meaning: the agent's `search` is by words and meaning as the original's (its text compared on 206 commands: 204 the same, the 2 others two passages swapped that are equally near, see `/api/search`). Rough only because `topic` and `search --rerank` are not as the original's: the original asks a judging service (Jev) that is not here, so `topic` lists its candidates unjudged, and says so. |
 | `GET /api/sessions/{id}/events` | rough | Tested (`chats.rs`): from the start, from the middle, and past the end (nothing more), the 404. One difference: for a chat that has never been asked anything the original says "This chat has no answer to continue."; the new one says there is no such chat (both 404). The part that keeps the pieces does not know such chats. |
 | `POST /api/sessions/{id}/deeper` | done | tested (`chats.rs`): the agent is asked in the original's words; it counts as a question of the chat, as the original's (the page numbers answers so); its answer is folded into the question before it when the conversation is opened; 404 and 409. |
 | `POST /api/summarize` | done | tested (`door.rs`). |
@@ -93,10 +93,10 @@ What applies to many addresses at once, and is not repeated on each line:
 | `GET /api/node/{id}` | done | compared, 1,019 passages as the owner and as a reader. |
 | `GET /api/glossary` | done | compared. |
 | `GET /api/glossary/{id}` | done | compared, 144 terms. |
-| `GET /api/search` | rough | Compared on 440 searches by words and by reference. Search by meaning, which the original also does here, is not built (left to others); ranking was not compared. |
+| `GET /api/search` | done | compared: 1,023 searches (370 queries, as the owner and as an invited reader, everywhere, on a shelf, by an author, in a work, inside a place) through the original's `theo.search.library` and the adapter, by words and meaning: 1,018 the same in every field. The 5 others hold the same passages in all but two cases, and differ only where two pieces have the very same vector (229 rows of the library's 250,596 do), which the original's numpy puts in an order of its own; the adapter takes them in the order they are kept. Query vectors were the same to the last bit for all 383 queries tried. Earlier: 440 searches by words and by reference. Not tested over HTTP with meaning. |
 | `GET /api/bible/books` | done | compared. |
 | `GET /api/bible/outline` | done | compared. |
-| `GET /api/bible/find` | rough | Compared on 111 references. A description that is not a reference ("the prodigal son") is found by the small model in the original; that path was not compared, and its daily limit not tested at the door. |
+| `GET /api/bible/find` | rough | Compared on 111 references. A description that is not a reference ("the prodigal son") is found by the small model in the original (`theo.scripture.lookup`, a call to the AI), not by search by meaning; the new one asks the small model too. That path needs the real AI, so it was not run or compared, and its daily limit is not tested at the door. |
 | `GET /api/bible` | done | compared, 379 passages. |
 | `GET /api/commentary` | done | compared, 206. |
 | `GET /api/standards` | done | compared, 286. |
@@ -155,7 +155,7 @@ The new door also answers three addresses the original does not have: `GET /api/
 
 ## Large things still missing, in one place
 
-- Search by meaning (the agent's search and `/api/search` are by words). The agent's lookups `harmony` and `xref` answer that the data is not here; `topic` finds by the topic's names and does not judge each passage as the original does.
+- The judging service (Jev): the original's `topic` keeps only the passages it judges to treat the subject, and `search --rerank` orders by its judgment. Here `topic` lists the same kind of candidates (by meaning and by the topic's names) unjudged, and `--rerank` is not applied; both say so. The agent's lookups `harmony` and `xref` answer that the data is not here.
 - The proxy between the agent and the model (`/llm`): reuse of kept replies, the record of what each answer was sent.
 - The three study-aid limits on the owner's settings page (kept by `bible_reader`'s parts, which cannot say their value).
 - The original's `theo countries`, which downloads the table of countries each month.
