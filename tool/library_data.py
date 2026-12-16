@@ -9,7 +9,8 @@ text is partly in copyright and must never be committed):
     data/theology.db     the library index, copied
     data/vectors/        the search-by-meaning vectors, copied
     data/catalog.json    what catalog.yaml says about each work that the library adapter needs:
-                         shelves, citation style, pages, licence, stand-ins; and the hand-kept
+                         shelves (with the wording shown for each), citation style, pages, licence,
+                         stand-ins, the note on each Bible; and the hand-kept
                          list of book introductions (data/book_intros.yaml)
 
 With --catalog-only it writes only catalog.json (the copies are 2.5 GB and take a while).
@@ -55,7 +56,7 @@ def catalog(theo: Path) -> dict:
     works, bibles = [], []
     for w in doc["works"]:
         if w.get("kind") == "bible":
-            bibles.append({"id": w["id"], "label": w.get("label") or w["id"]})
+            bibles.append({"id": w["id"], "label": w.get("label") or w["id"], "note": w.get("note")})
             continue
         licence = w.get("licence") or {}
         cite = w.get("cite") or {}
@@ -69,7 +70,7 @@ def catalog(theo: Path) -> dict:
             "send_to": list(licence.get("send_to") or []),
             "alternative_to": w.get("alternative_to") or "",
         })
-    shelves = [{"id": s["id"], "cite": s.get("cite") or "",
+    shelves = [{"id": s["id"], "cite": s.get("cite") or "", "prompt": s.get("prompt") or "",
                 "categories": [{"id": c["id"], "name": c["name"]} for c in s["categories"]]}
                for s in doc.get("shelves", [])]
     intros_file = theo / "data" / "book_intros.yaml"
