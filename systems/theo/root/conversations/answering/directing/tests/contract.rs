@@ -29,10 +29,26 @@ fn says(ms: u64, report: AgentReport) -> In {
 fn finished(ms: u64, error: Option<&str>) -> In {
     says(ms, AgentReport::Finished { cost_micros: Some(90_000), model_ms: Some(4_000), steps: 3, reused: Reused::None, error: error.map(String::from) })
 }
+/// Stands in for briefing: says what it was asked, so the tests can see it was asked.
+fn briefed(r: &BriefingRequest) -> BriefingReply {
+    let answer = match &r.op {
+        BriefingOp::Brief { .. } => Briefed::Told(format!("told for {}", if r.reader.owner { "the owner" } else { "a reader" })),
+        BriefingOp::Lookup { lookup, command } => Briefed::Found { lookup: *lookup, text: format!("found for reader {}: {command}", r.reader.id), note: command.starts_with("log-improvement").then(|| "an entry\n".to_string()) },
+    };
+    BriefingReply { id: r.id, chat: r.chat.clone(), answer }
+}
+/// Deliver the messages in turn; each request to briefing is answered before the next message.
 fn run(state: State, msgs: Vec<In>) -> (State, Vec<Out>) {
-    msgs.into_iter().fold((state, vec![]), |(s, mut all), m| {
-        let (s, out) = step(s, m, &Shelf);
-        all.extend(out);
+    msgs.into_iter().fold((state, vec![]), |(mut s, mut all), m| {
+        let mut todo = vec![m];
+        while let Some(m) = todo.pop() {
+            let (next, out) = step(s, m, &Shelf);
+            s = next;
+            for o in out {
+                if let Out::Briefing(r) = &o { todo.push(In::BriefingReply(briefed(r))); }
+                all.push(o);
+            }
+        }
         (s, all)
     })
 }
@@ -134,6 +150,29 @@ fn sources_are_linked() {
 }
 
 #[test]
+fn a_failed_reading_is_not_a_passage_read() {
+    // The library has a source line for both places, but the agent's reader was not given the second.
+    let msgs = vec![
+        ask(AskKind::Answer, None),
+        says(1_000, AgentReport::LookupBegun { lookup: 1, command: "st read inst.3.11.2".into() }),
+        says(1_100, AgentReport::LookupDone { lookup: 1, output: "To be justified...".into() }),
+        says(1_200, AgentReport::LookupBegun { lookup: 2, command: "st read wcf.11.1".into() }),
+        says(1_300, AgentReport::LookupDone { lookup: 2, output: "Error: No such node: wcf.11.1\n".into() }),
+        says(2_000, AgentReport::Said("Justification is by faith.".into())),
+        finished(3_000, None),
+    ];
+    let (_, out) = run(State::default(), msgs);
+    let read: Vec<&str> = closings(&out)[0].read.iter().map(|p| p.place.as_str()).collect();
+    assert_eq!(read, ["inst.3.11.2"]);
+    assert_eq!(kept(&out)[0].read, closings(&out)[0].read, "what is kept lists the same passages");
+    // The same reading, when it worked, is listed.
+    let outputs = |second: &str| vec![("st read inst.3.11.2".to_string(), "To be justified...".to_string()), ("st read wcf.11.1".to_string(), second.to_string())];
+    let commands = vec!["st read inst.3.11.2".to_string(), "st read wcf.11.1".to_string()];
+    assert_eq!(text::passages_read(&commands, &outputs("# Chapter 11")), ["inst.3.11.2", "wcf.11.1"]);
+    assert_eq!(text::passages_read(&commands, &outputs("Error: No such node: wcf.11.1\n")), ["inst.3.11.2"]);
+}
+
+#[test]
 fn stopped_is_not_failed() {
     let mut msgs = answer();
     msgs.push(In::Orders(AgentOrder::Stop { chat: "c".into() }));
@@ -204,6 +243,90 @@ fn lookups_are_labelled_as_the_original_does() {
     ] {
         assert_eq!(text::label(command, &cite), want, "{command}");
     }
+}
+
+#[test]
+fn every_command_has_a_label_of_its_own() {
+    let cite = |place: &str| (place == "wcf.11.1").then(|| "Westminster Confession 11.1".to_string());
+    let labels: Vec<(&str, &str)> = vec![
+        ("st search grace --keyword", "Searching “grace”"),
+        ("st topic justification -k 2", "Looking up the topic “justification”"),
+        ("st topic", "Listing the topics"),
+        ("st works", "Checking the library"),
+        ("st toc wcf.11.1", "Browsing the contents of Westminster Confession 11.1"),
+        ("st read wcf.11.1 -m 400", "Reading Westminster Confession 11.1"),
+        ("st find \"alone instrument\" -i wcf.11 -n 3", "Looking for “alone instrument”"),
+        ("st near wcf.11.1", "Looking near Westminster Confession 11.1"),
+        ("st sources wcf.11.1 wcf.11.2", "Listing the sources"),
+        ("st cite wcf.11.1", "Checking a citation"),
+        ("st term", "Listing the glossary"),
+        ("st term supralapsarian", "Looking up the term “supralapsarian”"),
+        ("st verse \"Rom 8:28\" -v bsb", "Looking up Rom 8:28"),
+        ("st commentary \"Rom 8:28\" -k 1", "Finding commentary on Rom 8:28"),
+        ("st cited \"Rom 8:28\" --kind proof", "Finding where the books cite Rom 8:28"),
+        ("st proofs wcf.11.1 --refs-only", "Looking up the proof texts of Westminster Confession 11.1"),
+        ("st intros Romans", "Finding introductions to Romans"),
+        ("st bible-search \"living water\"", "Searching the Bible for “living water”"),
+        ("st bibles", "Listing the Bibles"),
+        ("st places \"Acts 16\"", "Finding the places named in Acts 16"),
+        ("st place philippi --page", "Looking up the place philippi"),
+        ("st people \"Genesis 25\"", "Finding the people named in Genesis 25"),
+        ("st person Abraham", "Looking up the person Abraham"),
+        ("st events -k church 1500..1650", "Finding the events of 1500..1650"),
+        ("st event council-of-nicaea", "Looking up the event council-of-nicaea"),
+        ("st xref \"Rom 8:28\"", "Finding cross-references for Rom 8:28"),
+        ("st harmony wcf.11.1 lbcf.11.1", "Comparing the confessions"),
+        ("st log-improvement --kind tool-gap --what \"x\" --suggestion \"y\" --evidence \"z\"", "Noting something for the developers"),
+        ("skill research-question", "Doing a thorough lookup across the library"),
+    ];
+    // Each has words of its own: none is the vague one, and no two commands share theirs.
+    let mut seen: Vec<(&str, String)> = Vec::new();
+    for (command, want) in &labels {
+        let label = text::label(command, &cite);
+        assert_eq!(&label, want, "{command}");
+        assert!(!label.starts_with("Looking something up"), "{command}");
+        let name = command.split(' ').nth(1).unwrap();
+        let verb: String = label.split([' ', '“']).take(3).collect::<Vec<_>>().join(" ");
+        assert!(!seen.iter().any(|(other, v)| *other != name && *v == label && *v == verb), "{command}");
+        seen.push((name, label));
+    }
+    // A command this Theo does not know is still shown, vaguely.
+    assert_eq!(text::label("st frobnicate x", &cite), "Looking something up x");
+}
+
+#[test]
+fn the_agent_is_asked_only_once_briefed() {
+    // The order alone asks briefing, not the agent.
+    let (state, out) = step(State::default(), ask(AskKind::Answer, None), &Shelf);
+    assert!(commands(&out).is_empty());
+    let asked: Vec<&BriefingRequest> = out.iter().filter_map(|o| if let Out::Briefing(r) = o { Some(r) } else { None }).collect();
+    assert_eq!(asked, [&BriefingRequest { id: 0, now: T, chat: "c".into(), reader: ann(), op: BriefingOp::Brief { settings: Settings::default() } }]);
+    // Briefing's words go to the agent as they are, with the question.
+    let (state, out) = step(state, In::BriefingReply(BriefingReply { id: 0, chat: "c".into(), answer: Briefed::Told("Write for a child.".into()) }), &Shelf);
+    assert_eq!(commands(&out), [&AgentCommand::Ask { chat: "c".into(), conversation: "c".into(), continues: false, reader: ann(), settings: Settings::default(), question: "What is justification?".into(), fresh: false, told: "Write for a child.".into() }]);
+    // Said twice, it is asked once; said for a chat with no question, nothing is asked.
+    let (state, out) = step(state, In::BriefingReply(BriefingReply { id: 0, chat: "c".into(), answer: Briefed::Told("Again.".into()) }), &Shelf);
+    assert!(out.is_empty());
+    let (_, out) = step(state, In::BriefingReply(BriefingReply { id: 0, chat: "other".into(), answer: Briefed::Told("x".into()) }), &Shelf);
+    assert!(out.is_empty());
+}
+
+#[test]
+fn every_lookup_asked_for_is_answered() {
+    let asks = |chat: &str, lookup: u64, command: &str| In::AgentEvents(AgentEvent { chat: chat.into(), now_ms: T * 1000 + 500, report: AgentReport::Asks { lookup, command: command.into() } });
+    let (_, out) = run(State::default(), vec![ask(AskKind::Answer, None), asks("c", 4, "read wcf.11.1"), asks("c", 5, "log-improvement --kind tool-gap --what x"), asks("nobody", 6, "read wcf.11.1")]);
+    let requests: Vec<&BriefingRequest> = out.iter().filter_map(|o| if let Out::Briefing(r) = o { Some(r) } else { None }).collect();
+    // Briefing is told whose chat it is: that is what it decides by.
+    assert_eq!(requests[1], &BriefingRequest { id: 4, now: T, chat: "c".into(), reader: ann(), op: BriefingOp::Lookup { lookup: 4, command: "read wcf.11.1".into() } });
+    assert_eq!(requests.len(), 3, "a lookup in a chat with no answer under way is not looked up");
+    assert_eq!(commands(&out)[1..], [
+        &AgentCommand::Found { chat: "c".into(), lookup: 4, text: "found for reader 1: read wcf.11.1".into() },
+        &AgentCommand::NoteForDevelopers { entry: "an entry\n".into() },
+        &AgentCommand::Found { chat: "c".into(), lookup: 5, text: "found for reader 1: log-improvement --kind tool-gap --what x".into() },
+        &AgentCommand::Found { chat: "nobody".into(), lookup: 6, text: "Error: No answer is being written in this chat, so nothing was looked up.\n".into() },
+    ]);
+    // Asking for a lookup shows the reader nothing by itself: the note comes from the agent's own report of it.
+    assert!(pieces(&out).is_empty());
 }
 
 #[test]

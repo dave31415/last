@@ -10,6 +10,7 @@ shared = { path = "../../../shared" }
 c_conversations__answering__questions = { path = "../../../root/conversations/answering/questions" }
 c_conversations__answering__chats = { path = "../../../root/conversations/answering/chats" }
 c_conversations__answering__directing = { path = "../../../root/conversations/answering/directing" }
+c_conversations__answering__briefing = { path = "../../../root/conversations/answering/briefing" }
 c_conversations__answering__delivery = { path = "../../../root/conversations/answering/delivery" }
 c_conversations__saved__record = { path = "../../../root/conversations/saved/record" }
 c_conversations__saved__search = { path = "../../../root/conversations/saved/search" }

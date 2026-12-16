@@ -1,0 +1,31 @@
+purpose = "Decides what the AI agent is told and what it is given. For a chat it puts together what the agent is told about the reader, from fixed wording chosen by the reader's settings, and which texts stand in for the ones this reader's agent is not given. For each lookup the agent asks for, it has the library look, leaving out the works that are not for this reader or not for an AI model, and hands back the text only if every work it drew on may be given. It also takes the agent's notes for the developers, a bounded number a day."
+role = "The agent's view of the library and of the reader. Directing brings it each chat and each lookup; nothing reaches the agent from the library except through here."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "BriefingRequest", reply = "BriefingReply", about = "Say what the agent is to be told for this chat, or answer a lookup the agent asked for" }
+
+[[contract]]
+text = "A lookup's text is given to the agent only if every work it drew on may be shown to this reader and may be sent to an AI model. The library is told to leave the other works out, and what comes back is checked again."
+test = "a_work_the_reader_may_not_see_never_reaches_the_agent"
+
+[[contract]]
+text = "The owner's agent is given the owner's texts, and is not given a text marked as not for AI models."
+test = "the_owner_is_given_more_but_never_a_text_not_for_models"
+
+[[contract]]
+text = "No word a reader typed reaches what the agent is told: the settings only choose among fixed wording, and a setting that is not known adds nothing."
+test = "settings_only_choose_among_fixed_wording"
+
+[[contract]]
+text = "A reader on the default settings adds nothing about themselves; a reader who is not the owner is always told to answer in the terms of the library, and which texts stand in for those not given."
+test = "what_each_reader_adds_to_what_the_agent_is_told"
+
+[[contract]]
+text = "A note for the developers has one of the six kinds, each field on one line of at most 1,000 characters, and says when it comes from a reader's chat. No more than 40 are taken in a day."
+test = "notes_for_the_developers_are_bounded"
+
+[[contract]]
+text = "Every lookup gets an answer, whatever was asked: a lookup that cannot be run says why in plain words."
+test = "every_lookup_is_answered"
