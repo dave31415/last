@@ -45,6 +45,19 @@ pub enum PeopleAnswer {
     HappeningNow(HappeningNow),
     PublicLinks(Vec<crate::OwnerLink>),
     Typical(Vec<TypicalTime>),
+    /// A way in (signing in, signing up, an invitation code) was refused.
+    Refused(Refusal),
+}
+
+/// A way in refused: what the person is told, what the owner's list of sign-in problems is to
+/// say about it, and whether it counts as a failed try (a guess at a password, an answer or a
+/// code), toward the limit on failed tries from one address.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refusal {
+    pub why: String,
+    /// The kind of entry for the owner's list and the reason it gives; none: nothing is listed.
+    pub noted: Option<(EventKind, String)>,
+    pub failed_try: bool,
 }
 
 // ---------------------------------------------------------------- site
@@ -74,6 +87,8 @@ pub struct LimitSpec {
     pub min: i64,
     pub max: i64,
     pub label: &'static str,
+    /// A sentence under the limit on the owner's page, saying what it is for.
+    pub help: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +99,7 @@ pub struct LimitValue {
     pub min: i64,
     pub max: i64,
     pub value: i64,
+    pub help: String,
 }
 
 /// Checks a proposed value against a limit's range; the message is what the owner is shown.

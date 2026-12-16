@@ -14,5 +14,5 @@ text = "Only the owner sees everyone's feedback and can mark an entry dealt with
 test = "only_the_owner_reviews"
 
 [[contract]]
-text = "What was sent is kept exactly as sent."
+text = "What was sent is kept as sent, except that runs of spaces and line breaks in a message, a comment or a question become one space; the copy of the answer is kept exactly."
 test = "feedback_is_kept_as_sent"

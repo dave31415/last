@@ -50,10 +50,11 @@ fn newest_first() {
     let s = record(State::default(), T, EventKind::Blocked, "a");
     let s = record(s, T + 5, EventKind::Blocked, "b");
     let s = record(s, T + 9, EventKind::Blocked, "c");
+    let s = record(s, T + 9, EventKind::Blocked, "d");
     let (s, list) = events(s, T + 10, 30);
-    assert_eq!(list.iter().map(|e| e.address.as_str()).collect::<Vec<_>>(), ["c", "b", "a"]);
+    assert_eq!(list.iter().map(|e| e.address.as_str()).collect::<Vec<_>>(), ["d", "c", "b", "a"], "of two in the same second, the later first");
     let (_, r) = ask(s, T + 10, LogOp::Events { days: 30, most: 2 });
-    assert!(matches!(r.result, Ok(PeopleAnswer::Events(l)) if l.len() == 2 && l[0].address == "c"));
+    assert!(matches!(r.result, Ok(PeopleAnswer::Events(l)) if l.len() == 2 && l[0].address == "d"));
 }
 
 #[test]

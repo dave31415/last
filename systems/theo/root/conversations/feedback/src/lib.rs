@@ -53,7 +53,8 @@ fn handle(state: &mut State, request: FeedbackRequest) -> Result<Answer, String>
             let about = about.unwrap_or(AnswerSeen { conversation: None, question: String::new(), answer: String::new() });
             fits_answer(&about)?;
             let kind = if kind == FeedbackKind::Answer { FeedbackKind::Other } else { kind };
-            Ok(keep(state, now, reader.id, name, username, kind, about, None, text))
+            let about = AnswerSeen { question: one(&about.question), ..about };
+            Ok(keep(state, now, reader.id, name, username, kind, about, None, one(&text)))
         }
         FeedbackOp::Note { about, rating, text } => {
             let rating = rating.filter(|r| (1..=5).contains(r));
@@ -65,14 +66,15 @@ fn handle(state: &mut State, request: FeedbackRequest) -> Result<Answer, String>
             }
             fits_answer(&about)?;
             fits(&text, MAX_TEXT, "comment")?;
-            Ok(keep(state, now, reader.id, name, username, FeedbackKind::Answer, about, rating, text))
+            let about = AnswerSeen { question: one(&about.question), ..about };
+            Ok(keep(state, now, reader.id, name, username, FeedbackKind::Answer, about, rating, one(&text)))
         }
         FeedbackOp::Mine => {
             let mine = state.entries.iter().rev().filter(|e| e.reader == reader.id);
             Ok(entries(mine.take(MOST_MINE)))
         }
         FeedbackOp::OnAnswer { question, conversation } => {
-            let conversation = well_formed(conversation);
+            let (question, conversation) = (one(&question), well_formed(conversation));
             let notes = state.entries.iter().filter(|e| {
                 e.reader == reader.id && e.kind == FeedbackKind::Answer && e.question == question
                     && (conversation.is_none() || e.conversation == conversation)
@@ -128,6 +130,11 @@ fn fits(text: &str, most: usize, what: &str) -> Result<(), String> {
 fn fits_answer(about: &AnswerSeen) -> Result<(), String> {
     fits(&about.question, MAX_QUESTION, "question")?;
     fits(&about.answer, MAX_TEXT, "answer")
+}
+
+/// A text on one line: runs of spaces and line breaks made one space, none at either end.
+fn one(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// A conversation's name: 1 to 100 letters, digits, `_` or `-`.

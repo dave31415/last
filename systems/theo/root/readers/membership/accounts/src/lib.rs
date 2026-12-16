@@ -11,8 +11,8 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use shared::{
-    check_password, check_username_and_name, password_from, Account, AccountEvent, AccountOp, AccountResult, PeopleAnswer, HashOp, HashResult, HasherRequest, PeopleReply, Role,
-    Status,
+    check_password, check_username_and_name, from_abroad, password_from, Account, AccountChange, AccountEvent, AccountOp, AccountResult, EventKind, PeopleAnswer, HashOp, HashResult,
+    HasherRequest, PeopleReply, Refusal, Role, Status, REFUSED_ABROAD,
 };
 
 struct Record {
@@ -34,10 +34,13 @@ enum Waiting {
     Create { asker: Asker, username: String, name: String, role: Role, status: Status, now: u64 },
     Authenticate { request: u64, user: Option<u64> },
     SetPassword { request: u64, user: u64 },
+    /// A sign-in at the door: whether the username is anyone's (for the owner's list), and the
+    /// country it came from.
+    SignInFrom { request: u64, user: Option<u64>, known: bool, country: String },
 }
 shared::stored!(enum Waiting {
     Create { asker, username, name, role, status, now }, Authenticate { request, user },
-    SetPassword { request, user },
+    SetPassword { request, user }, SignInFrom { request, user, known, country },
 });
 
 #[derive(Default)]
@@ -50,6 +53,49 @@ pub struct State {
 shared::stored!(struct State { records, last_id, last_hasher_request, waiting });
 
 const TAKEN: &str = "That username is taken.";
+/// What someone at the door is told when the username and password do not match.
+pub const NO_MATCH: &str = "That username and password don't match.";
+const NOT_YOURSELF: &str = "You can't disable or demote your own account.";
+const LIMIT_RANGE: &str = "A daily limit is between 0 and 1000 questions.";
+
+fn refused(why: &str, reason: &str) -> PeopleAnswer {
+    PeopleAnswer::Refused(Refusal { why: why.to_string(), noted: Some((EventKind::LoginFailed, reason.to_string())), failed_try: true })
+}
+
+/// The owner's change to one person, checked whole before any of it is made.
+fn change_person(state: &mut State, by: u64, user: u64, change: AccountChange, now: u64) -> (Result<PeopleAnswer, String>, Vec<Out>) {
+    if user == by && (change.disabled == Some(true) || change.approved == Some(false)) {
+        return (Err(NOT_YOURSELF.to_string()), vec![]);
+    }
+    if let Some(Some(n)) = change.limit {
+        if !(0..=1000).contains(&n) {
+            return (Err(LIMIT_RANGE.to_string()), vec![]);
+        }
+    }
+    let nothing = change == AccountChange::default();
+    let Some(record) = state.records.get_mut(&user) else {
+        // Nothing asked of nobody changes nothing, as in the original.
+        return if nothing { (Ok(PeopleAnswer::Done), vec![]) } else { (Err(format!("No user {user}")), vec![]) };
+    };
+    if nothing {
+        return (Ok(PeopleAnswer::Done), vec![]);
+    }
+    let a = &mut record.account;
+    if let Some(approved) = change.approved {
+        a.status = if approved { Status::Approved } else { Status::Trial };
+        a.approved_at = if approved { Some(now) } else { None };
+    }
+    if let Some(disabled) = change.disabled {
+        a.disabled = disabled;
+    }
+    if let Some(abroad) = change.abroad {
+        a.abroad = abroad;
+    }
+    if let Some(limit) = change.limit {
+        a.own_limit = limit.map(|n| n as u32);
+    }
+    (Ok(PeopleAnswer::Done), vec![announce(a, false)])
+}
 
 fn find(state: &State, username: &str) -> Option<u64> {
     let wanted = username.to_lowercase();
@@ -123,6 +169,18 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                     let ask = ask_hasher(&mut state, op, Waiting::Authenticate { request: id, user });
                     return (state, vec![ask]);
                 }
+                AccountOp::SignInFrom { username, password, country } => {
+                    let known = find(&state, username.trim());
+                    let user = known.filter(|id| !state.records[id].account.disabled);
+                    // As for Authenticate: the hasher has the same work to do whoever it is.
+                    let op = match user {
+                        Some(u) => HashOp::Verify { hash: state.records[&u].hash.clone(), password },
+                        None => HashOp::Hash { password },
+                    };
+                    let ask = ask_hasher(&mut state, op, Waiting::SignInFrom { request: id, user, known: known.is_some(), country });
+                    return (state, vec![ask]);
+                }
+                AccountOp::Change { by, user, change } => change_person(&mut state, by, user, change, now),
                 AccountOp::SetPassword { username, password } => match find(&state, &username) {
                     None => (Err(format!("No user '{username}'")), vec![]),
                     Some(user) => {
@@ -198,6 +256,21 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                         _ => None,
                     };
                     vec![reply(request, Ok(PeopleAnswer::MaybeAccount(found)))]
+                }
+                (Waiting::SignInFrom { request, user, known, country }, result) => {
+                    let found = match (user.and_then(|id| state.records.get(&id)), result) {
+                        (Some(record), HashResult::Matches(true)) if !record.account.disabled => Some(record.account.clone()),
+                        _ => None,
+                    };
+                    let abroad = from_abroad(&country);
+                    let answer = match found {
+                        // The owner, and anyone the owner allows, may sign in from anywhere.
+                        Some(account) if abroad && !(account.is_owner() || account.abroad) => refused(REFUSED_ABROAD, "right password, but outside the US"),
+                        Some(account) => PeopleAnswer::Account(account),
+                        // From abroad, the same words as for a right password: they do not tell which it was.
+                        None => refused(if abroad { REFUSED_ABROAD } else { NO_MATCH }, if known { "wrong password" } else { "no such account" }),
+                    };
+                    vec![reply(request, Ok(answer))]
                 }
                 (Waiting::SetPassword { request, user }, HashResult::Hash(hash)) => match state.records.get_mut(&user) {
                     Some(record) => {

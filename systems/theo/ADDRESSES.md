@@ -1,6 +1,6 @@
 # Every address of the original Theo, and where the new one stands
 
-Of the original's 91 addresses: **55 done** (28 compared with the original's own code run on the same data, 27 tested at the door), **32 rough**, **4 missing**.
+Of the original's 91 addresses: **70 done** (45 compared with the original's own code run on the same data, 25 tested at the door), **17 rough**, **4 missing**.
 
 This list is what a fair comparison with the original rests on. It is strict on purpose.
 
@@ -9,11 +9,12 @@ This list is what a fair comparison with the original rests on. It is strict on 
 - **rough** means it answers, but differs in a way that is known, or nothing at the door tests it. The line says which.
 - **missing** means the door does not answer it.
 - Nobody has yet looked at the pages in a browser against the new door. A shape misread from `web/src/api.ts` would not show here.
-- Written 2026-12-16; brought up to date on 2026-12-17, when the five addresses a public page's pictures call and the agent's lookups and wording were merged. Each line marked "not tested at the door" was looked for again in the host's tests (`door.rs`, `door_owner.rs`, `library.rs`, `lookups.rs`, `names.rs`, `public.rs`, `aids.rs`).
+- Written 2026-12-16; brought up to date on 2026-12-17, when the five addresses a public page's pictures call and the agent's lookups and wording were merged, and again when the addresses for getting in, the owner's people, feedback and the pages' files were brought to the original (the comparison: 91 requests sent to both, the original run from a scratch copy with uvicorn behind the same forwarded addresses; 86 answers identical, the 5 others named on their lines; the developer's `feedback.md` written byte for byte the same; and 101,311 addresses looked up in the same table of countries, all 101,311 the same country). Each line marked "not tested at the door" was looked for again in the host's tests (`door.rs`, `door_owner.rs`, `library.rs`, `lookups.rs`, `names.rs`, `public.rs`, `aids.rs`).
 
 What applies to many addresses at once, and is not repeated on each line:
 
-- **Refusal from abroad is not built.** The original refuses sign-in, sign-up and invitations from outside the US (`theo.countries`) and shows the country in the owner's list. The new one has no table of countries.
+- **Refusal from abroad** is built as the original's: the host reads DB-IP's country table, the original's own file (`dbip-country-lite.csv.gz` in the data folder, or `--countries`); `readers/membership` decides who may get in from where. Without the file nobody is refused for where they are, as in the original. Where a request comes from is read as the original's server reads it behind its proxy (`X-Forwarded-For` from a proxy named in `FORWARDED_ALLOW_IPS`, by default this machine). Not built: the original's `theo countries` command that downloads the table each month (it must be put in place by hand).
+- **Times** are given as `2026-12-16T19:07:31`, the original's as `2026-12-16T19:07:31.123456+00:00`. The pages read them with `new Date(...)`, which takes a time without a zone as local time, so "how long ago" on the owner's pages and the day shown beside a reader's feedback are off by the browser's distance from UTC. The comparison set times aside. (`moment()` in `door.rs`, used by every address that gives a time.)
 - **Field lengths.** The original refuses over-long fields with a 422 (`max_length` on its request types). The new door has no such limits of its own; the parts cut or refuse some fields. The two were not set side by side.
 - **A request that is not well formed** (a missing field, a wrong type) is a 422 with a list of problems in the original. The new door takes a missing field as empty, and the part then refuses or accepts it.
 - **Status of a refusal.** The parts refuse in the original's sentences; the status that goes with each sentence is in `adapters/host/src/status.rs`, one line for each `HTTPException` of the original (404, 409, 429, 503, 403; otherwise 400). A sentence a part words differently from the original falls back to 400.
@@ -24,14 +25,14 @@ What applies to many addresses at once, and is not repeated on each line:
 | Address | Mark | Note |
 |---|---|---|
 | `PUT /api/prefs` | done | tested (`door.rs`): kept and given back by `/api/me`. |
-| `GET /api/me` | rough | Tested. The original also renews the cookie on each call; the new one sets it only at sign-in. |
-| `POST /api/login` | rough | Tested: the wording, the cookie, and the stop after ten failures in fifteen minutes (`aids.rs`). No refusal from abroad; the owner's list does not say "wrong password" or "no such account". |
+| `GET /api/me` | done | compared (the cookie given again for 30 days on each call, `Secure` only over HTTPS, none when not signed in) and tested (`accounts.rs`). The cookie's name differs (`theo_session`, the original's `theo_login`); the pages never read it. |
+| `POST /api/login` | done | compared (at home, from abroad with the right and the wrong password, the owner from abroad, someone allowed abroad, an IPv6 address; and the owner's list: "wrong password", "no such account", "right password, but outside the US", with each country) and tested (`accounts.rs`; the stop after ten failures in `aids.rs`). |
 | `POST /api/logout` | done | tested (`door.rs`). |
-| `GET /api/signup` | rough | Not tested at the door. |
-| `POST /api/signup` | rough | Tested once (`door_owner.rs`). The limits on new accounts in a day (from one address, and in all: 429) are not enforced, though the owner can set them; the reason kept for the owner is the refusal's own sentence, not the original's short one. |
-| `GET /api/invitations/{code}` | rough | Tested: a good code, an unknown one (404, counted and listed for the owner). No refusal from abroad. |
-| `POST /api/invitations/{code}` | rough | A good code is taken in two tests on the way to something else (`library.rs`, `names.rs`: 200, and the new reader is then signed in), and a bad code counts as a failed try (`aids.rs`). The reply itself, a code used twice and an expired one are not tested at the door. No refusal from abroad. |
-| `POST /api/invitations` | rough | Tested: path, days (14), questions a day. The role asked for is ignored (always a friend); with no site address set the link is the path alone, where the original uses the address the request came to. |
+| `GET /api/signup` | done | compared (closed, and open with the owner's question) and tested (`accounts.rs`). |
+| `POST /api/signup` | done | compared (closed, a wrong answer, a list of guesses, from abroad, an email already used, no email, and the limits on new accounts a day from one address and in all: 429, the right answer refused only for the limit; and the reason kept for each, word for word) and tested (`accounts.rs`). |
+| `GET /api/invitations/{code}` | done | compared (good, used, unknown, from abroad, from an address in no country) and tested (`accounts.rs`, `aids.rs`). |
+| `POST /api/invitations/{code}` | done | compared (the reply itself, a used code, from abroad, a weak password, a taken username) and tested (`accounts.rs`). An expired code is not tried at the door (neither server's clock can be moved there); in both it takes the same way as a used one, and `joining`'s own tests show the 14 days. |
+| `POST /api/invitations` | done | compared (a friend, an owner: no daily limit, an unknown role refused, the link from the address the request came to, over HTTPS, and from the site's address once set) and tested (`accounts.rs`). |
 | `GET /api/admin/costs` | done | tested (`door_owner.rs`). |
 | `GET /api/costs` | done | tested (`door_owner.rs`, `aids.rs`). |
 | `GET /api/typical-times` | done | compared: the original's `typical_times` and the new part on 2,000 made-up histories, all 2,000 the same; the address is tested (`aids.rs`). |
@@ -42,20 +43,20 @@ What applies to many addresses at once, and is not repeated on each line:
 |---|---|---|
 | `GET /now` | done | tested (`door_owner.rs`). |
 | `GET /people` | done | tested (`door.rs`, `door_owner.rs`). |
-| `POST /people/{id}` | rough | Not tested at the door. |
-| `POST /people/{id}/password` | rough | Not tested at the door. |
-| `GET /events` | rough | Tested. No country for an address, and no count by country. |
+| `POST /people/{id}` | done | compared (each change and several at once, back to the default limit, not your own account, nobody, nothing for nobody, a reader refused, disabling signs out) and tested (`accounts.rs`). A limit over 1000 is refused here with the part's sentence (400), there with a 422 before anything is changed; both change nothing. |
+| `POST /people/{id}/password` | done | compared (the new password's form, the old one refused, every device signed out, nobody) and tested (`accounts.rs`). |
+| `GET /events` | done | compared (each event with its address's country, the day the table of countries was put in place, the days given back as asked, at most 90 days and 200 events, a bad number of days) and tested (`accounts.rs`). The earlier note's "count by country" was a misreading: the original has none. |
 | `GET /answers` | done | tested (`door_owner.rs`). |
 | `GET /feedback` | done | tested (`door_owner.rs`). |
 | `POST /feedback/{id}` | done | tested (`door_owner.rs`), with the 404. |
-| `GET /settings` | rough | Not tested at the door. |
-| `PUT /settings` | done | tested (`door.rs`). |
+| `GET /settings` | rough | Compared: each limit's words (`help`) and order are now the original's, but three of the original's eight limits are missing: Bible-reader lookups, quick explanations and new summaries a day. They are kept by `bible_reader`'s parts, which can be told a new value but have no way to say theirs, and the door asks none of them. |
+| `PUT /settings` | rough | Tested (`door.rs`) and compared: the reply lacks the same three limits as `GET /settings`, and they cannot be set from the page. |
 | `GET /attention` | done | tested (`door_owner.rs`). |
 | `POST /seen` | done | tested (`door_owner.rs`). |
 | `GET /public` | done | tested (`door_owner.rs`). |
 | `PUT /public/{key}/featured` | done | tested (`door_owner.rs`), with the 404 and the 403. |
-| `GET /signup` | rough | Not tested at the door. |
-| `PUT /signup` | done | tested (`door_owner.rs`). |
+| `GET /signup` | done | compared and tested (`accounts.rs`). |
+| `PUT /signup` | done | compared (the question and answer kept on one line, as the original keeps them; they were not before) and tested (`door_owner.rs`, `accounts.rs`). |
 
 ## Asking, and saved conversations (`routes/chat.py`, `routes/export.py`)
 
@@ -78,10 +79,10 @@ What applies to many addresses at once, and is not repeated on each line:
 
 | Address | Mark | Note |
 |---|---|---|
-| `POST /api/feedback` | rough | Tested (`door_owner.rs`). The original also adds each entry to a file for the developer (`feedback.md`); the new one keeps it for the owner's page only. |
-| `POST /api/answer-feedback` | rough | Not tested at the door (the part's own tests cover it). No file, as above. |
-| `GET /api/answer-feedback` | rough | Not tested at the door. |
-| `GET /api/my-feedback` | rough | Not tested at the door. |
+| `POST /api/feedback` | done | compared (each kind, an unknown kind, an answer open with it, a conversation alone; spaces tidied as the original tidies them) and tested (`accounts.rs`, `door_owner.rs`). Each entry is also written to the developer's `feedback.md` (in the `--state` folder), compared byte for byte. |
+| `POST /api/answer-feedback` | done | compared (the reply itself, ratings "1" to "5" only, a comment alone, neither, a long answer, an ill-formed conversation name) and tested (`accounts.rs`); written to `feedback.md` as above. |
+| `GET /api/answer-feedback` | done | compared (within a conversation and without, the question however spaced) and tested (`accounts.rs`). |
+| `GET /api/my-feedback` | done | compared and tested (`accounts.rs`). |
 
 ## The library and the Bible (`routes/library.py`)
 
@@ -147,8 +148,8 @@ What applies to many addresses at once, and is not repeated on each line:
 | Address | Mark | Note |
 |---|---|---|
 | `ANY /llm/{sid}/{path}` | missing | The original puts itself between the agent and the model, to count costs, reuse kept replies and record what was sent. The new one runs the Claude program and reads the cost it reports; nothing is reused or recorded at that level. Large. |
-| `GET /assets/{file}` | rough | The built pages' files are served, never to change (used by `public.rs`); the header was not set beside the original's. |
-| `GET /{anything else}` | rough | The pages' `index.html` is served for any other path (used by `public.rs`); "check again each time" was not tested. |
+| `GET /assets/{file}` | done | compared (the file, its type, kept a year; one not there is a 404, not the first page, which it was before) and tested (`accounts.rs`). |
+| `GET /{anything else}` | rough | Compared and tested (`accounts.rs`): the pages' other files and `index.html` for any other path, each to be checked again each time; only for reading (405). Rough for one known difference: an address under `/api/` that does not exist answers 501 "not in the new version yet" here (on purpose, `door.rs` tests it), 404 in the original. |
 
 The new door also answers three addresses the original does not have: `GET /api/health`, and `GET` and `POST /api/setup` (the first person to arrive makes the owner's account; the original makes it from the command line).
 
@@ -156,7 +157,6 @@ The new door also answers three addresses the original does not have: `GET /api/
 
 - Search by meaning (the agent's search and `/api/search` are by words). The agent's lookups `harmony` and `xref` answer that the data is not here; `topic` finds by the topic's names and does not judge each passage as the original does.
 - The proxy between the agent and the model (`/llm`): reuse of kept replies, the record of what each answer was sent.
-- Refusal from abroad, with the table of countries.
-- Limits on new accounts in a day (the numbers are kept; nothing enforces them: `joining` would have to ask `log` and `site`).
+- The three study-aid limits on the owner's settings page (kept by `bible_reader`'s parts, which cannot say their value).
+- The original's `theo countries`, which downloads the table of countries each month.
 - Cross-references and the harmony of the confessions (no data here).
-- The developer's feedback file.

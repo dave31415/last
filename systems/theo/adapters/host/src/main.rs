@@ -1,6 +1,6 @@
 //! `theo`: the program that runs Theo.
 //!
-//!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR] [--instructions FILE] [--skill FILE]
+//!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR] [--instructions FILE] [--skill FILE] [--countries FILE]
 //!     theo st-server --port N --key KEY          (started by the AI agent, not by a person)
 //!
 //! `--data` is the folder with the library's index (default `data`). `--state` is where Theo's own
@@ -11,12 +11,18 @@
 //! without it the agent has a short text of the host's own. `--skill` is the original's
 //! `research-question` skill (`study/.claude/skills/research-question/SKILL.md`), given to the
 //! agent as a skill of the Claude program; without it the agent is told to do that work itself.
+//! `--countries` is DB-IP's country database, as the original keeps it (default
+//! `dbip-country-lite.csv.gz` in the `--data` folder); without it no country is known, and nobody
+//! is refused for where they are. What readers send as feedback is also written, for the
+//! developer, to `feedback.md` in the `--state` folder, as the original writes it in its data folder.
 
 mod core;
+mod countries;
 mod outside;
 mod st;
 mod lookups;
 mod door;
+mod door_accounts;
 mod door_admin;
 mod door_aids;
 mod door_books;
@@ -54,6 +60,9 @@ fn serve(args: &[String]) -> Result<(), String> {
     let (data, state) = (absolute(option(args, "--data", "data"))?, absolute(option(args, "--state", "state"))?);
     std::fs::create_dir_all(&state).map_err(|e| format!("could not make {}: {e}", state.display()))?;
 
+    let countries = option(args, "--countries", &data.join(countries::NAME).to_string_lossy());
+    let _ = countries::FILE.set(absolute(countries)?);
+    let _ = door_library::FEEDBACK_FILE.set(state.join("feedback.md"));
     let (library_at, state_file, without_unknown) = (data.clone(), state.join("theo-state.db"), args.iter().any(|a| a == "--without-unknown-parts"));
     let open = move || {
         let library = theo_library::IndexLibrary::open(&library_at)?;

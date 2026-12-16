@@ -220,3 +220,97 @@ fn a_reset_password_and_the_owner() {
     let (_, o) = ask(s, 100, AccountOp::NewPassword);
     assert!(matches!(&o.replies[0].result, Ok(PeopleAnswer::Text(p)) if p.len() == 19 && p.split('-').count() == 4));
 }
+
+/// Sign in at the door from a country: the account, or the refusal.
+fn sign_in_from(state: State, username: &str, password: &str, country: &str) -> (State, Result<Account, shared::Refusal>) {
+    let (state, o) = ask(state, 200, AccountOp::SignInFrom { username: username.into(), password: password.into(), country: country.into() });
+    assert_eq!(o.asked_hasher.len(), 1, "the hasher is asked once, whoever it is");
+    match o.replies[0].result.clone() {
+        Ok(PeopleAnswer::Account(a)) => (state, Ok(a)),
+        Ok(PeopleAnswer::Refused(r)) => (state, Err(r)),
+        other => panic!("{other:?}"),
+    }
+}
+
+fn reason(r: &shared::Refusal) -> &str {
+    assert!(r.failed_try, "a refused sign-in is a failed try");
+    match &r.noted { Some((shared::EventKind::LoginFailed, why)) => why, other => panic!("{other:?}") }
+}
+
+#[test]
+fn sign_in_refusals_look_the_same_but_tell_the_owner() {
+    let (s, _) = create(State::default(), "ann", GOOD);
+    let (s, _) = create(s, "gone", GOOD);
+    let (s, _) = ask(s, 150, AccountOp::SetDisabled { username: "gone".into(), disabled: true });
+    let (s, right) = sign_in_from(s, " ANN ", GOOD, "");
+    assert_eq!(right.map(|a| a.username), Ok("ann".to_string()));
+    let (s, wrong) = sign_in_from(s, "ann", "not it at all", "");
+    let (s, nobody) = sign_in_from(s, "nobody", GOOD, "");
+    let (_, disabled) = sign_in_from(s, "gone", GOOD, "");
+    let (wrong, nobody, disabled) = (wrong.unwrap_err(), nobody.unwrap_err(), disabled.unwrap_err());
+    for r in [&wrong, &nobody, &disabled] {
+        assert_eq!(r.why, "That username and password don't match.");
+    }
+    assert_eq!((reason(&wrong), reason(&nobody), reason(&disabled)), ("wrong password", "no such account", "wrong password"));
+}
+
+#[test]
+fn sign_in_from_abroad() {
+    let (s, _) = ask(State::default(), 100, AccountOp::Create { username: "dave".into(), name: "Dave".into(), password: GOOD.into(), role: Role::Owner, status: Status::Approved });
+    let (s, _) = create(s, "ann", GOOD);
+    let (s, _) = create(s, "bea", GOOD);
+    let (s, _) = ask(s, 100, AccountOp::SetAbroad { user: 3, allowed: true });
+    const ABROAD: &str = "That didn't work. If you should be able to get in, ask the person who told you about Theo.";
+    // At home, or where nobody knows: as usual. The US's territories are home.
+    let mut s = s;
+    for country in ["", "US", "PR", "GU", "VI", "AS", "MP"] {
+        let (next, home) = sign_in_from(s, "ann", GOOD, country);
+        assert!(home.is_ok(), "{country}");
+        s = next;
+    }
+    // Abroad: a reader with the right password is refused, in the words a wrong one gets there.
+    let (s, right) = sign_in_from(s, "ann", GOOD, "BE");
+    let right = right.unwrap_err();
+    assert_eq!((right.why.as_str(), reason(&right)), (ABROAD, "right password, but outside the US"));
+    let (s, wrong) = sign_in_from(s, "ann", "not it at all", "BE");
+    let wrong = wrong.unwrap_err();
+    assert_eq!((wrong.why.as_str(), reason(&wrong)), (ABROAD, "wrong password"));
+    let (s, nobody) = sign_in_from(s, "nobody", GOOD, "BE");
+    assert_eq!(nobody.unwrap_err().why, ABROAD);
+    // The owner, and someone the owner allows abroad, get in from anywhere.
+    let (s, owner) = sign_in_from(s, "dave", GOOD, "BE");
+    assert!(owner.is_ok());
+    let (_, allowed) = sign_in_from(s, "bea", GOOD, "FR");
+    assert!(allowed.is_ok());
+}
+
+#[test]
+fn a_change_is_whole_and_not_against_oneself() {
+    use shared::AccountChange;
+    let (s, _) = ask(State::default(), 100, AccountOp::Create { username: "dave".into(), name: "Dave".into(), password: GOOD.into(), role: Role::Owner, status: Status::Approved });
+    let (s, _) = ask(s, 100, AccountOp::Create { username: "ann".into(), name: "Ann".into(), password: GOOD.into(), role: Role::Friend, status: Status::Trial });
+    let change = |by, user, change| AccountOp::Change { by, user, change };
+    // The owner may not disable or demote their own account; anything else of their own is fine.
+    let (s, o) = ask(s, 100, change(1, 1, AccountChange { disabled: Some(true), ..Default::default() }));
+    assert_eq!(o.replies[0].result, Err("You can't disable or demote your own account.".into()));
+    let (s, o) = ask(s, 100, change(1, 1, AccountChange { approved: Some(false), ..Default::default() }));
+    assert_eq!(o.replies[0].result, Err("You can't disable or demote your own account.".into()));
+    let (s, o) = ask(s, 100, change(1, 1, AccountChange { abroad: Some(true), disabled: Some(false), ..Default::default() }));
+    assert_eq!(o.replies[0].result, Ok(PeopleAnswer::Done));
+    // A limit out of range changes nothing else asked with it.
+    let (s, o) = ask(s, 100, change(1, 2, AccountChange { approved: Some(true), limit: Some(Some(1001)), ..Default::default() }));
+    assert_eq!(o.replies[0].result, Err("A daily limit is between 0 and 1000 questions.".into()));
+    assert!(o.events.is_empty());
+    // A whole change is made at once and announced once.
+    let (s, o) = ask(s, 300, change(1, 2, AccountChange { approved: Some(true), disabled: Some(true), abroad: Some(true), limit: Some(Some(4)) }));
+    assert_eq!(o.replies[0].result, Ok(PeopleAnswer::Done));
+    let [e] = o.events.as_slice() else { panic!("{:?}", o.events) };
+    assert_eq!((e.account.status, e.account.approved_at, e.account.disabled, e.account.abroad, e.account.own_limit), (Status::Approved, Some(300), true, true, Some(4)));
+    let (s, o) = ask(s, 300, change(1, 2, AccountChange { limit: Some(None), ..Default::default() }));
+    assert!(matches!(o.events.as_slice(), [e] if e.account.own_limit.is_none()));
+    // Nobody: refused, unless nothing was asked.
+    let (s, o) = ask(s, 300, change(1, 9, AccountChange { abroad: Some(true), ..Default::default() }));
+    assert_eq!(o.replies[0].result, Err("No user 9".into()));
+    let (_, o) = ask(s, 300, change(1, 9, AccountChange::default()));
+    assert_eq!(o.replies[0].result, Ok(PeopleAnswer::Done));
+}

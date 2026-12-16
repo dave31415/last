@@ -5,6 +5,8 @@
 pub enum In {
     /// Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question and answer
     Requests(shared::JoinRequest),
+    /// The reply to site
+    SiteReply(shared::PeopleReply),
     /// The reply to new_account
     NewAccountReply(shared::AccountResult),
 }
@@ -14,6 +16,8 @@ pub enum In {
 pub enum Out {
     /// The reply to requests
     RequestsReply(shared::PeopleReply),
+    /// Requires site to say the limits on sign-ups in a day
+    Site(shared::SiteRequest),
     /// Requires accounts to make the account, and learns whether it could
     NewAccount(shared::NewAccount),
 }

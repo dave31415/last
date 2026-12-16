@@ -80,7 +80,8 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         }
         LogOp::Events { days, most } => {
             let since = now.saturating_sub(days * DAY);
-            let mut list: Vec<Event> = state.events.iter().filter(|e| e.at > since).cloned().collect();
+            // Newest first; of two in the same second, the later recorded first.
+            let mut list: Vec<Event> = state.events.iter().rev().filter(|e| e.at > since).cloned().collect();
             list.sort_by(|a, b| b.at.cmp(&a.at));
             list.truncate(most as usize);
             Ok(PeopleAnswer::Events(list))

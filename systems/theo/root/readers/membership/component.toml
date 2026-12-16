@@ -9,6 +9,7 @@ joining_requests = { dir = "provides", request = "JoinRequest", reply = "PeopleR
 preference_requests = { dir = "provides", request = "PreferenceRequest", reply = "PeopleReply", about = "Read or save a person's answer settings" }
 hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
 account_events = { dir = "out", type = "AccountEvent", about = "Every change to an account, for parts that keep their own copy" }
+site_limits = { dir = "requires", request = "SiteRequest", reply = "PeopleReply", about = "Requires site to say the limits on sign-ups in a day" }
 
 [bundles]
 requests = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests from outside, one port for each of the four parts" }
@@ -62,3 +63,8 @@ why = "Accounts records when each person was last active. Sessions is the part t
 from = "joining.new_account"
 to = "accounts.new_account"
 why = "Joining decides whether someone may come in, but only accounts can make an account. Joining requests one and waits to hear whether it worked, because the username may be taken or the password too weak."
+
+[[wires]]
+from = "joining.site"
+to = "self.site_limits"
+why = "Joining decides whether there is room for one more sign-up today, but the limits are the owner's general settings, kept outside membership by site."

@@ -1,9 +1,9 @@
 purpose = "What the owner sets that belongs to no single part: the site's address, how many people may sign up in a day (from one place, and in all), and how many answers may be written at once."
-role = "Stands alone at this level. It holds the owner's general settings and talks only to the outside."
+role = "It holds the owner's general settings. The outside reads and changes them; membership asks it for the limits on sign-ups."
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "SiteRequest", reply = "PeopleReply", about = "Read or change a setting, read or change these limits, read the site address" }
+requests = { dir = "provides", request = "SiteRequest", reply = "PeopleReply", many = true, about = "Read or change a setting, read or change these limits, read the site address. Asked from outside, and by membership for the limits on sign-ups" }
 
 [[contract]]
 text = "A limit outside its allowed range is refused, and then none of the limits sent with it are changed."

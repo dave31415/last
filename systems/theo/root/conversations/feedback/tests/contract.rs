@@ -124,8 +124,10 @@ fn feedback_is_kept_as_sent() {
     let (s, m) = kept(s, ANNA, T, FeedbackOp::Message { kind: FeedbackKind::Content, text: text.into(), about: Some(about) });
     let about = AnswerSeen { conversation: Some("conv-1".into()), question: "What is\ngrace?".into(), answer: "Grace is a gift.\n\nSee Eph 2.".into() };
     let (s, n) = kept(s, ANNA, T + 60, FeedbackOp::Note { about, rating: Some(2), text: " Missed Berkhof. ".into() });
-    let note_entry = FeedbackEntry { entry: n, at: T + 60, reader: ANNA, name: "Anna".into(), username: "anna".into(), kind: FeedbackKind::Answer, conversation: Some("conv-1".into()), question: "What is\ngrace?".into(), answer: "Grace is a gift.\n\nSee Eph 2.".into(), rating: Some(2), text: " Missed Berkhof. ".into(), dealt_with: false };
-    let message_entry = FeedbackEntry { entry: m, at: T, reader: ANNA, name: "Anna".into(), username: "anna".into(), kind: FeedbackKind::Content, conversation: Some("conv_9".into()), question: "Who wrote\non Job?".into(), answer: " Many did. ".into(), rating: None, text: text.into(), dealt_with: false };
+    // Spaces and line breaks in a message, a comment or a question become one space; the copy of
+    // the answer is kept exactly.
+    let note_entry = FeedbackEntry { entry: n, at: T + 60, reader: ANNA, name: "Anna".into(), username: "anna".into(), kind: FeedbackKind::Answer, conversation: Some("conv-1".into()), question: "What is grace?".into(), answer: "Grace is a gift.\n\nSee Eph 2.".into(), rating: Some(2), text: "Missed Berkhof.".into(), dealt_with: false };
+    let message_entry = FeedbackEntry { entry: m, at: T, reader: ANNA, name: "Anna".into(), username: "anna".into(), kind: FeedbackKind::Content, conversation: Some("conv_9".into()), question: "Who wrote on Job?".into(), answer: " Many did. ".into(), rating: None, text: "Gill is missing. Please add him.".into(), dealt_with: false };
     let (s, mine) = listed(s, ANNA, T + 61, FeedbackOp::Mine);
     assert_eq!(mine, [note_entry.clone(), message_entry.clone()]);
     // Marking an entry dealt with changes that mark and nothing else; later requests change nothing.
@@ -136,6 +138,9 @@ fn feedback_is_kept_as_sent() {
     // A message with no answer open has none; each kind of message is kept as named.
     assert_eq!((all[0].entry, all[0].kind, all[0].conversation.clone(), all[0].question.as_str(), all[0].answer.as_str(), all[0].rating), (b, FeedbackKind::Suggestion, None, "", "", None));
     assert_eq!(s.count(), 3);
+    // A question asked about is tidied the same way before it is looked for.
+    let (_, found) = listed(s, ANNA, T + 65, FeedbackOp::OnAnswer { question: " What  is\ngrace? ".into(), conversation: None });
+    assert_eq!(found.iter().map(|e| e.entry).collect::<Vec<_>>(), [n]);
 }
 
 #[test]

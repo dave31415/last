@@ -15,8 +15,8 @@ use shared::{check_limit, Account, ActivePerson, Allowance, AllowanceKind, Allow
 
 /// The two question limits the owner sets.
 pub const LIMITS: [LimitSpec; 2] = [
-    LimitSpec { key: "daily_questions", default: 10, min: 0, max: 1000, label: "Questions a day" },
-    LimitSpec { key: "trial_questions", default: 10, min: 0, max: 1000, label: "Free questions" },
+    LimitSpec { key: "daily_questions", default: 10, min: 0, max: 1000, label: "Questions a day", help: "For each approved reader, unless set for them under People. You have no limit." },
+    LimitSpec { key: "trial_questions", default: 10, min: 0, max: 1000, label: "Free questions", help: "What someone who signs up may ask before you approve them." },
 ];
 
 #[derive(Default)]
@@ -153,7 +153,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         UsageOp::Limits => Ok(PeopleAnswer::Limits(
             LIMITS
                 .iter()
-                .map(|s| LimitValue { key: s.key.to_string(), label: s.label.to_string(), default: s.default, min: s.min, max: s.max, value: limit(&state, s.key) })
+                .map(|s| LimitValue { key: s.key.to_string(), label: s.label.to_string(), default: s.default, min: s.min, max: s.max, value: limit(&state, s.key), help: s.help.to_string() })
                 .collect(),
         )),
         UsageOp::SetLimits(values) => {

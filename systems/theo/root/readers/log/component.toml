@@ -14,7 +14,7 @@ text = "It can say how many sign-ups there were in the last 24 hours, from one a
 test = "counts_sign_ups_today"
 
 [[contract]]
-text = "Events are listed newest first."
+text = "Events are listed newest first; of two in the same second, the one recorded later comes first."
 test = "newest_first"
 
 [[contract]]

@@ -121,10 +121,10 @@ impl World {
 fn an_invitation_becomes_an_account_that_can_sign_in() {
     let mut w = World::new();
     let Ok(PeopleAnswer::Text(code)) = w.join(JoinOp::Invite { role: Role::Friend, note: "for Ann".into(), days: None }) else { panic!() };
-    let Ok(PeopleAnswer::Account(ann)) = w.join(JoinOp::Accept { code: code.to_lowercase(), username: "ann".into(), name: "Ann  Lee".into(), password: GOOD.into() }) else { panic!() };
+    let Ok(PeopleAnswer::Account(ann)) = w.join(JoinOp::Accept { code: code.to_lowercase(), username: "ann".into(), name: "Ann  Lee".into(), password: GOOD.into(), country: String::new() }) else { panic!() };
     assert_eq!((ann.name.as_str(), ann.status, ann.role), ("Ann Lee", Status::Approved, Role::Friend));
     assert_eq!(w.join(JoinOp::Invitation { code: code.clone() }), Ok(PeopleAnswer::Invitation(None)), "the invitation is used up");
-    assert!(w.join(JoinOp::Accept { code, username: "bea".into(), name: "Bea".into(), password: GOOD.into() }).is_err());
+    assert!(matches!(w.join(JoinOp::Accept { code, username: "bea".into(), name: "Bea".into(), password: GOOD.into(), country: String::new() }), Ok(PeopleAnswer::Refused(_))));
 
     assert_eq!(w.sign_in("ann", "wrong password"), None);
     let token = w.sign_in("ann", GOOD).expect("signs in");
@@ -138,12 +138,12 @@ fn an_accept_that_fails_leaves_the_invitation_usable() {
     let mut w = World::new();
     w.create("ann", Role::Friend, Status::Approved);
     let Ok(PeopleAnswer::Text(code)) = w.join(JoinOp::Invite { role: Role::Friend, note: String::new(), days: None }) else { panic!() };
-    let taken = w.join(JoinOp::Accept { code: code.clone(), username: "ann".into(), name: "Other Ann".into(), password: GOOD.into() });
-    assert_eq!(taken, Err("That username is taken.".into()));
-    let weak = w.join(JoinOp::Accept { code: code.clone(), username: "bea".into(), name: "Bea".into(), password: "password12345".into() });
-    assert_eq!(weak, Err(TOO_EASY.into()));
+    let taken = w.join(JoinOp::Accept { code: code.clone(), username: "ann".into(), name: "Other Ann".into(), password: GOOD.into(), country: String::new() });
+    assert!(matches!(taken, Ok(PeopleAnswer::Refused(r)) if r.why == "That username is taken."));
+    let weak = w.join(JoinOp::Accept { code: code.clone(), username: "bea".into(), name: "Bea".into(), password: "password12345".into(), country: String::new() });
+    assert!(matches!(weak, Ok(PeopleAnswer::Refused(r)) if r.why == TOO_EASY));
     assert!(matches!(w.join(JoinOp::Invitation { code: code.clone() }), Ok(PeopleAnswer::Invitation(Some(_)))));
-    assert!(w.join(JoinOp::Accept { code, username: "bea".into(), name: "Bea".into(), password: GOOD.into() }).is_ok());
+    assert!(w.join(JoinOp::Accept { code, username: "bea".into(), name: "Bea".into(), password: GOOD.into(), country: String::new() }).is_ok());
 }
 
 #[test]
@@ -180,9 +180,9 @@ fn sign_up_gives_a_trial_and_approval_starts_the_daily_allowance() {
     w.create("dave", Role::Owner, Status::Approved);
     w.join(JoinOp::SetQuestion { question: String::new(), answer: "Main Street".into() }).unwrap();
     w.usage(UsageOp::SetLimits(vec![("trial_questions".into(), 2), ("daily_questions".into(), 5)])).unwrap();
-    let Ok(PeopleAnswer::Account(bea)) = w.join(JoinOp::SignUp { email: "Bea@Example.org".into(), name: "Bea".into(), password: GOOD.into(), answer: "99 main st".into() }) else { panic!() };
+    let Ok(PeopleAnswer::Account(bea)) = w.join(JoinOp::SignUp { email: "Bea@Example.org".into(), name: "Bea".into(), password: GOOD.into(), answer: "99 main st".into(), address: "1.2.3.4".into(), country: String::new() }) else { panic!() };
     assert_eq!((bea.username.as_str(), bea.status), ("bea@example.org", Status::Trial));
-    assert_eq!(w.join(JoinOp::SignUp { email: "bea@example.org".into(), name: "Bea".into(), password: GOOD.into(), answer: "main".into() }), Err("There's already an account with that email address. Sign in instead.".into()));
+    assert_eq!(w.join(JoinOp::SignUp { email: "bea@example.org".into(), name: "Bea".into(), password: GOOD.into(), answer: "main".into(), address: "1.2.3.4".into(), country: String::new() }).map(|a| match a { PeopleAnswer::Refused(r) => r.why, other => format!("{other:?}") }), Ok("There's already an account with that email address. Sign in instead.".into()));
 
     for _ in 0..2 {
         w.usage(UsageOp::UseQuestion { user: bea.id, kind: "answer".into() }).unwrap();
