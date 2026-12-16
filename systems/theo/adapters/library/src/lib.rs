@@ -14,15 +14,20 @@ pub mod bible;
 pub mod books;
 pub mod catalog;
 pub mod cite;
+pub mod cited;
+pub mod events;
 pub mod index;
 pub mod names;
+pub mod people;
+pub mod places;
 pub mod scripture;
+pub mod verselist;
 
 use std::cell::OnceCell;
 use std::path::Path;
 
 use rusqlite::Connection;
-use shared::{FamilyTree, Library, LibraryLine, MapPlace, NameRecord, TimelineEvent, PassageText, Reference, SearchHit, SearchWithin, Verse, Work, WrittenOn};
+use shared::{BiblePerson, CitedWork, EventFull, Family, HistoryKind, Library, LibraryLine, NameRecord, PassageText, PersonHere, PersonPage, Place, PlaceDetail, PlaceHere, PlacePage, Reference, SearchHit, SearchWithin, TimelineEvent, Verse, Work, WrittenOn};
 
 pub(crate) use books::fts_query as fts_words;
 
@@ -93,6 +98,9 @@ impl Library for IndexLibrary {
         scripture::introductions_to(&self.db, &self.catalog, book)
     }
 
+    fn cited_by(&self, reference: &Reference, proofs: bool, prose: bool, per_work: u32) -> Vec<CitedWork> {
+        cited::cited_by(&self.db, &self.catalog, reference, proofs, prose, per_work)
+    }
     fn names_in(&self, reference: &Reference) -> Vec<NameRecord> {
         names::names_in(&self.db, &self.catalog, reference)
     }
@@ -118,14 +126,47 @@ impl Library for IndexLibrary {
         names::events_for(&self.db, &self.catalog, events, periods, reference, words)
     }
 
-    fn family_tree(&self, who: &str) -> Option<FamilyTree> {
-        names::family_tree(&self.db, who)
+    fn people_like(&self, words: &str, most: u32) -> Vec<BiblePerson> {
+        people::search(&self.db, words, most)
     }
-    fn map_places(&self, places: &[String], reference: Option<&Reference>) -> Vec<MapPlace> {
-        names::map_places(&self.db, places, reference)
+    fn places_like(&self, words: &str, most: u32) -> Vec<Place> {
+        places::search(&self.db, words, most)
     }
-    fn timeline(&self, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<TimelineEvent> {
-        names::timeline(&self.db, events, periods, reference, words)
+    fn family_of(&self, who: &str) -> Option<Family> {
+        people::resolve(&self.db, who).and_then(|p| people::family(&self.db, &p.id))
+    }
+    fn person_page(&self, who: &str, bible: &str) -> Option<PersonPage> {
+        people::page(&self.db, &self.catalog, who, bible)
+    }
+    fn people_in(&self, reference: &Reference) -> Vec<PersonHere> {
+        people::in_passage(&self.db, reference)
+    }
+    fn places_named(&self, names: &[String]) -> (Vec<Place>, Vec<String>) {
+        places::by_ids(&self.db, names)
+    }
+    fn places_in(&self, reference: &Reference) -> Vec<PlaceHere> {
+        places::for_refs(&self.db, reference)
+    }
+    fn place_detail(&self, id: &str) -> Option<PlaceDetail> {
+        places::detail(&self.db, &self.catalog, id)
+    }
+    fn place_page(&self, place: &str, bible: &str) -> Option<PlacePage> {
+        places::page(&self.db, &self.catalog, place, bible)
+    }
+    fn events_named(&self, names: &[String]) -> (Vec<TimelineEvent>, Vec<String>) {
+        events::by_ids(&self.db, names)
+    }
+    fn events_in(&self, reference: &Reference, kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        events::for_refs(&self.db, reference, kind)
+    }
+    fn events_between(&self, from: i32, to: i32, kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        events::in_range(&self.db, from, to, kind)
+    }
+    fn events_matching(&self, words: &str, kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        events::lookup(&self.db, words, kind)
+    }
+    fn event_full(&self, event: &str) -> Option<EventFull> {
+        events::detail(&self.db, &self.catalog, event)
     }
 
     /// Every search here is by words, so the flag is always true.

@@ -270,7 +270,7 @@ fn a_public_page_is_made_from_the_record_shows_only_what_was_chosen_and_outlives
     assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 0 }), Ok(LinkAnswer::Picture(PagePicture { kind: PictureKind::Map, source: "places: jericho\n".into() })));
     assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 1 }), Err("No such picture.".into()));
     let look = |names: &[&str]| LinkOp::Look { key: key.clone(), wanted: PictureData::Places { names: names.iter().map(|n| n.to_string()).collect(), passage: String::new() } };
-    assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jericho"]) })), Ok(Answer::Browse(BrowseAnswer::Map(vec![]))), "allowed; this test's library is empty");
+    assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jericho"]) })), Ok(Answer::Browse(BrowseAnswer::Map { places: vec![], missing: vec![] })), "allowed; this test's library is empty");
     assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jerusalem"]) })), Err("Not shown on this page.".into()));
 
     // Publishing the same thing again gives the same link; that answer alone is another page.

@@ -369,8 +369,8 @@ fn visitors_are_answered_by_showing_and_lookups() {
     assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 33, result: Err(why) })] if why == "Not shown on this page."));
     let (state, out) = step(state, request(34, T, None, LinkOp::Look { key: key.clone(), wanted: wanted.clone() }));
     let [Out::Looking(look)] = out.as_slice() else { panic!("{out:?}") };
-    let (state, out) = step(state, In::LookingReply(LookReply { id: look.id, result: Ok(BrowseAnswer::Map(vec![])) }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 34, result: Ok(Answer::Browse(BrowseAnswer::Map(_))) })]));
+    let (state, out) = step(state, In::LookingReply(LookReply { id: look.id, result: Ok(BrowseAnswer::Map { places: vec![], missing: vec![] }) }));
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 34, result: Ok(Answer::Browse(BrowseAnswer::Map { .. })) })]));
 
     // A key that is no page, and a page that was emptied: nothing is handed on.
     for op in [LinkOp::Picture { key: "zz".into(), number: 0 }, LinkOp::Look { key: "zz".into(), wanted: wanted.clone() }] {
