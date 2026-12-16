@@ -1,4 +1,4 @@
-purpose = "The reader's own search of the library: by its words, by exact words for a quoted phrase, and inside the reader's Bible by its words. Each result says whose work it is from and where in it, with a short excerpt cut round the best sentence and the matches marked. It uses the library's search index and no AI service. It counts each reader's searches, without their words, and limits how many may be made in a minute."
+purpose = "The reader's own search of the library: by its words and their meaning, by exact words for a quoted phrase, and inside the reader's Bible by its words. Each result says whose work it is from and where in it, with a short excerpt cut round the best sentence and the matches marked. It uses the library's search index and no AI service. It counts each reader's searches, without their words, and limits how many may be made in a minute."
 role = "The other way into the library beside reading, and the only one that remembers anything: how many searches each reader has made."
 leaf = true
 reads = ["library"]

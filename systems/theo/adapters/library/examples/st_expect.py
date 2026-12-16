@@ -3,8 +3,9 @@ lookups here against (`st_run.rs` beside this file runs the same list through th
 
 The original's code must be run without writing anything into the original's folder, so make a
 scratch copy first: its `src/`, its `catalog.yaml` beside that, the small `data/*.yaml` files
-under `data/`, and a link `data/theology.db` to the index being compared. Leave the vectors out:
-the adapter searches by words, and without vectors so does the original. Then, from anywhere:
+under `data/`, and a link `data/theology.db` to the index being compared. Without the vectors
+both search by words; with them (a link `data/vectors`), run this through `meaning_expect.py --st`,
+which finds the original's model in the library's folder. Then, from anywhere:
 
     ST_DIRECT=1 ST_DATA=<scratch>/data PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<scratch>/src:<the original's installed libraries> \
         python3 -B st_expect.py <commands.json> <expected.json>

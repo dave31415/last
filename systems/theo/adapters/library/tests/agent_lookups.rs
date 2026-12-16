@@ -48,12 +48,20 @@ fn a_work_left_out_is_not_there_for_any_command() {
 fn the_tool_says_plainly_what_it_did() {
     let Some(library) = library() else { return };
     let say = |command: &[&str]| library.agent_lookup(&words(command), &[]).text;
-    assert!(say(&["search", "does God change his mind"]).starts_with("**Note: this search was by words only.**"));
+    if library.meaning().is_some() {
+        // With the vectors, a search is by words and meaning, as the original's, and says nothing.
+        assert!(!say(&["search", "does God change his mind"]).contains("**Note"));
+        assert!(say(&["search", "does God change his mind", "--rerank"]).starts_with("**Note: --rerank was not applied.** This library has no judging service; the search below is by words and meaning, not reranked."));
+        let topic = say(&["topic", "justification", "-k", "1"]);
+        assert!(topic.starts_with("# Justification") && topic.contains("**Note: these passages were found as the original finds its candidates") && topic.contains("· not judged"), "{topic}");
+    } else {
+        assert!(say(&["search", "does God change his mind"]).starts_with("**Note: this search was by words only.**"));
+        let topic = say(&["topic", "justification", "-k", "1"]);
+        assert!(topic.starts_with("# Justification") && topic.contains("**Note: these passages were found by the topic's name") && topic.contains("· found by words, not judged"), "{topic}");
+    }
     // Asked for words, or given a Bible reference (found as the books write it), it adds no note.
     assert!(!say(&["search", "does God change his mind", "--keyword"]).contains("**Note"));
-    assert!(!say(&["search", "Rom 5:12"]).contains("by words only"));
-    let topic = say(&["topic", "justification", "-k", "1"]);
-    assert!(topic.starts_with("# Justification") && topic.contains("**Note: these passages were found by the topic's name") && topic.contains("· found by words, not judged"), "{topic}");
+    assert!(!say(&["search", "Rom 5:12"]).contains("**Note"));
     assert!(say(&["topic"]).contains("- **justification**: Justification"));
     assert!(say(&["harmony", "wcf.11.1", "lbcf.11.1"]).starts_with("This index was built before the confession harmony"));
     assert!(say(&["xref", "Rom 8:28"]).starts_with("This index was built before the cross-references"));

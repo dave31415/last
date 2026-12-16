@@ -163,6 +163,34 @@ fn a_search_finds_the_words_and_says_where_they_are() {
 }
 
 #[test]
+fn a_search_by_meaning_finds_what_the_words_alone_do_not() {
+    let Some(lib) = library() else { return };
+    let Some(meaning) = lib.meaning() else {
+        eprintln!("SKIPPED: the vectors or the model for search by meaning are not with the library");
+        return;
+    };
+    // The query is read and embedded as the original's model does it (its numbers, from the original's Python).
+    assert_eq!(meaning.embedder().tokens("the prodigal son"), [101, 1996, 4013, 4305, 9692, 2365, 102]);
+    let v = meaning.embedder().embed("the prodigal son").unwrap();
+    assert_eq!(v.len(), 384);
+    for (got, want) in v.iter().zip([-0.02705533f32, 0.04618111, 0.01142014, -0.02602792]) {
+        assert!((got - want).abs() < 1e-7, "{:?}", &v[..4]);
+    }
+    // The Heidelberg Catechism's answer on why believers die has none of the words, and is found.
+    let (_, hits) = lib.search("what happens when we die", &SearchWithin::Everywhere, &[], 3, 25);
+    let found = hits.iter().find(|h| h.place == "hc.ld16.q42").expect("found by meaning");
+    assert!(found.marks.is_empty() && found.piece.is_some(), "{found:?}");
+    assert_eq!(lib.page(&found.place, found.piece).expect("it can be opened").work, "hc");
+    // What narrows a search narrows the search by meaning too.
+    let (_, inside) = lib.search("what happens when we die", &SearchWithin::Place("hodge.vol3".into()), &[], 5, 25);
+    assert!(!inside.is_empty() && inside.iter().all(|h| h.place.starts_with("hodge.vol3.")), "{inside:?}");
+    let (_, without) = lib.search("what happens when we die", &SearchWithin::Everywhere, &["hc".to_string()], 3, 25);
+    assert!(without.iter().all(|h| h.work != "hc"));
+    let (_, shelf) = lib.search("what happens when we die", &SearchWithin::Shelf("standards".into()), &[], 3, 25);
+    assert!(!shelf.is_empty() && shelf.iter().all(|h| lib.works().iter().any(|w| w.place == h.work && w.shelf.starts_with("standards"))), "{shelf:?}");
+}
+
+#[test]
 fn the_list_of_the_library_has_each_works_year_size_and_cover() {
     let Some(lib) = library() else { return };
     let works = lib.works_in_full();

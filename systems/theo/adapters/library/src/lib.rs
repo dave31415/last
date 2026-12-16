@@ -8,7 +8,10 @@
 //! It finds and never decides: no lookup is told who is asking. Everything that comes from a
 //! work carries that work's marks, and the part that asked does the withholding.
 //!
-//! Not here yet: search by meaning. Every search is by words.
+//! Search by meaning (`meaning`, `embed`) uses the vectors the original made of every piece of
+//! the library, kept beside the index, and the original's own model to embed a query. They are
+//! read when the first search needs them, once in a process. Without them every search is by
+//! words, as in the original.
 //!
 //! `listing`, `page`, `finding` and `excerpt` answer what the pages read (the list of the
 //! library, a passage for the side panel, the reader's search). `books` keeps the lookups the
@@ -19,11 +22,13 @@ pub mod books;
 pub mod catalog;
 pub mod cite;
 pub mod cited;
+pub mod embed;
 pub mod events;
 pub mod excerpt;
 pub mod finding;
 pub mod index;
 pub mod listing;
+pub mod meaning;
 pub mod names;
 pub mod page;
 pub mod people;
@@ -38,6 +43,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use rusqlite::Connection;
 use shared::{BibleListed, GlossaryTerm, OnPassage, PageFound, ProofFound, Shelf, StandardCiting, VerseFound, WorkFound};
@@ -57,12 +63,20 @@ pub struct IndexLibrary {
     /// without some works, and such a view is opened once and kept.
     data: PathBuf,
     without: RefCell<BTreeMap<String, Rc<Connection>>>,
+    /// The vectors and the model for search by meaning, when the first search asks for them.
+    meaning: OnceCell<Option<Arc<meaning::Meaning>>>,
 }
 
 impl IndexLibrary {
     /// Open the library in a data folder holding `theology.db` and `catalog.json`.
     pub fn open(data: &Path) -> Result<IndexLibrary, String> {
-        Ok(IndexLibrary { db: index::open(&data.join("theology.db"))?, catalog: catalog::Catalog::load(&data.join("catalog.json"))?, works: OnceCell::new(), works_in_full: OnceCell::new(), glossary: OnceCell::new(), data: data.to_path_buf(), without: RefCell::default() })
+        Ok(IndexLibrary { db: index::open(&data.join("theology.db"))?, catalog: catalog::Catalog::load(&data.join("catalog.json"))?, works: OnceCell::new(), works_in_full: OnceCell::new(), glossary: OnceCell::new(), data: data.to_path_buf(), without: RefCell::default(), meaning: OnceCell::new() })
+    }
+
+    /// Search by meaning, if the vectors and the model are in the data folder and belong to this
+    /// build of the index. Read the first time; a host may ask at start, so no reader waits.
+    pub fn meaning(&self) -> Option<&meaning::Meaning> {
+        self.meaning.get_or_init(|| meaning::of(&self.data, &self.db)).as_deref()
     }
 
     /// Which build of the index this is.
@@ -263,9 +277,9 @@ impl Library for IndexLibrary {
         events::detail(&self.db, &self.catalog, event)
     }
 
-    /// Every search here is by words; the flag says whether a quoted phrase was searched for exactly.
+    /// Plain words are searched for by words and by meaning; the flag says whether a quoted phrase was searched for exactly.
     fn search(&self, words: &str, within: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> (bool, Vec<SearchHit>) {
-        finding::search(&self.db, &self.catalog, words, within, leave_out, per_work, most_works)
+        finding::search(&self.db, &self.catalog, self.meaning(), words, within, leave_out, per_work, most_works)
     }
     fn find_verses(&self, words: &str, bible: &str) -> (bool, Vec<VerseFound>) {
         scripture::find_verses(&self.db, &self.catalog, words, bible)
@@ -276,7 +290,7 @@ impl Library for IndexLibrary {
             Ok(db) => db,
             Err(why) => return AgentFound { text: format!("Error: {why}.\n"), works: Vec::new() },
         };
-        let run = st::St { db: &db, catalog: &self.catalog, data: &self.data, out: RefCell::default(), drawn: RefCell::default() };
+        let run = st::St { db: &db, catalog: &self.catalog, data: &self.data, meaning: self.meaning(), out: RefCell::default(), drawn: RefCell::default() };
         run.run(words);
         AgentFound { text: run.out.into_inner(), works: run.drawn.into_inner().into_iter().map(|w| (self.catalog.marks(&w), w)).map(|(marks, w)| (w, marks)).collect() }
     }

@@ -52,8 +52,8 @@ You have no shell and no files. You look things up with one tool, `st`. Wherever
 This library has these commands: search, topic, works, toc, read, find, near, sources, cite, term, verse, commentary, cited, proofs, intros, bible-search, bibles, places, place, people, person, events, event, log-improvement. They take the options the instructions give.
 
 Three things differ from what the instructions describe, and the tool says so itself when it matters:
-- `search` finds by words, not by meaning (a Bible reference is still found as the books write it). Try the words a book would use, and other words if the first find little. `--rerank` does nothing here.
-- `topic NAME` lists passages found by the topic's name and its other names; none has been judged, so read before relying on one.
+- There is no judging service: `search --rerank` searches as without `--rerank`. (`search` finds by words and by meaning, as the instructions describe; if the library lacks what search by meaning needs, the tool says it searched by words only.)
+- `topic NAME` lists the passages found for the topic, as candidates; none has been judged, so read before relying on one.
 - `harmony` and `xref` are not in this library. Compare confessions by reading each one's section; use `cited` for where a verse is cited.
 
 Never mention any of this to the reader.
