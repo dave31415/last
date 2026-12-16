@@ -50,7 +50,7 @@ impl World {
                     RootOut::AgentCommands(c) => self.agent.push(c),
                     RootOut::ChatEvents(e) => self.events.push(e),
                     RootOut::AccountRequestsReply(r) | RootOut::SessionRequestsReply(r) | RootOut::JoiningRequestsReply(r) | RootOut::PreferenceRequestsReply(r)
-                    | RootOut::SettingsRequestsReply(r) | RootOut::UsageRequestsReply(r) | RootOut::LogRequestsReply(r) | RootOut::CostRequestsReply(r) => self.people.push(r),
+                    | RootOut::SettingsRequestsReply(r) | RootOut::UsageRequestsReply(r) | RootOut::LogRequestsReply(r) | RootOut::CostRequestsReply(r) | RootOut::OverviewRequestsReply(r) => self.people.push(r),
                     RootOut::ChatRequestsReply(r) | RootOut::AskRequestsReply(r) | RootOut::MissedRequestsReply(r) | RootOut::SavedRequestsReply(r) | RootOut::SearchRequestsReply(r)
                     | RootOut::ExportRequestsReply(r) | RootOut::LinkRequestsReply(r) | RootOut::SummaryRequestsReply(r) | RootOut::FeedbackRequestsReply(r)
                     | RootOut::ChapterSummaryRequestsReply(r) | RootOut::ExplanationRequestsReply(r) | RootOut::IntroductionRequestsReply(r) | RootOut::FinderRequestsReply(r)
@@ -95,6 +95,26 @@ impl World {
             self.now += 1;
             self.deliver(RootIn::AgentEvents(AgentEvent { chat: chat.into(), now_ms: self.now * 1000, report }));
         }
+    }
+    fn agent_fails(&mut self, chat: &str, why: &str) {
+        self.now += 1;
+        let report = AgentReport::Finished { cost_micros: None, model_ms: None, steps: 0, reused: Reused::None, error: Some(why.into()) };
+        self.deliver(RootIn::AgentEvents(AgentEvent { chat: chat.into(), now_ms: self.now * 1000, report }));
+    }
+    fn open_chat(&mut self, reader: &Reader, seed: u8) -> String {
+        let reader = reader.clone();
+        match self.ask(|id, now| RootIn::ChatRequests(ChatRequest { id, now, reader, op: ChatOp::Open { random: vec![seed; 16], settings: Settings::default() } })) { Ok(Answer::Asking(AskAnswer::Chat(chat))) => chat, other => panic!("{other:?}") }
+    }
+    /// One of the owner's pages that draws on several parts.
+    fn overview(&mut self, reader: &Reader, op: OverviewOp) -> Result<PeopleAnswer, String> {
+        let reader = reader.clone();
+        self.people(|id, now| RootIn::OverviewRequests(OverviewRequest { id, now, reader, op }))
+    }
+    fn attention(&mut self, reader: &Reader, op: OverviewOp) -> AttentionReport {
+        match self.overview(reader, op) { Ok(PeopleAnswer::Attention(a)) => a, other => panic!("{other:?}") }
+    }
+    fn usage(&mut self, op: UsageOp) -> Result<PeopleAnswer, String> {
+        self.people(|id, now| RootIn::UsageRequests(UsageRequest { id, now, op }))
     }
     fn costs(&mut self, reader: &Reader) -> Result<Vec<CostLine>, String> {
         let reader = reader.clone();
@@ -149,4 +169,93 @@ fn a_new_reader_signs_in_asks_reads_and_runs_out_and_the_owner_sees_what_it_cost
     // The owner approves her, and she may ask again.
     assert!(w.people(|id, now| RootIn::AccountRequests(AccountRequest { id, now, random: vec![], op: AccountOp::SetStatus { user: ann.id, status: Status::Approved } })).is_ok());
     assert_eq!(w.question(&ann, &chat, "And mercy?"), Ok(Answer::Asking(AskAnswer::Asked)));
+}
+
+/// The owner's pages cut across the parts: the chats and feedback and public links are kept by
+/// conversations, the names, the sign-in log and the money by readers. Nothing outside Theo puts
+/// them together: each page is one request and one reply.
+#[test]
+fn the_owners_pages_are_put_together_inside_theo() {
+    let mut w = World::new();
+    w.create("david", Role::Owner, Status::Approved);
+    w.create("ann", Role::Friend, Status::Trial);
+    let (david, ann) = (w.sign_in("david"), w.sign_in("ann"));
+    assert!(w.usage(UsageOp::SetLimits(vec![("trial_questions".into(), 1)])).is_ok());
+    // Nothing is waiting in a new Theo.
+    assert_eq!(w.attention(&david, OverviewOp::Attention).total(), 0);
+
+    // ---- who is using Theo now: the chats are conversations', the names readers'.
+    let anns = w.open_chat(&ann, 3);
+    let davids = w.open_chat(&david, 4);
+    assert_eq!(w.question(&ann, &anns, "What is grace?"), Ok(Answer::Asking(AskAnswer::Asked)));
+    w.now += 20;
+    let Ok(PeopleAnswer::HappeningNow(now)) = w.overview(&david, OverviewOp::HappeningNow) else { panic!() };
+    assert_eq!(now.answering, [NowAnswering { name: "ann Smith".into(), question: "What is grace?".into(), seconds: 20 }]);
+    assert_eq!(now.open, [NowOpen { name: "david Smith".into(), idle_seconds: 20, questions: 0, asleep: true }]);
+    // Both signed in at the same moment, so either may come first.
+    let mut recent: Vec<&str> = now.recent.iter().map(|p| p.account.name.as_str()).collect();
+    recent.sort();
+    assert_eq!(recent, ["ann Smith", "david Smith"]);
+    // Ann is refused all of it, and the refusal changes nothing.
+    for op in [OverviewOp::Attention, OverviewOp::MarkSeen(SeenList::Answers), OverviewOp::HappeningNow, OverviewOp::PublicLinks] {
+        assert_eq!(w.overview(&ann, op), Err("Only the owner can do that.".into()));
+    }
+
+    // ---- how answers ended: Ann's finishes, the owner's own fails.
+    w.agent_answers(&anns, "Grace is unmerited favour.", 80_000);
+    assert_eq!(w.question(&david, &davids, "And mercy?"), Ok(Answer::Asking(AskAnswer::Asked)));
+    w.agent_fails(&davids, "The agent broke.");
+    let reader = david.clone();
+    let Ok(PeopleAnswer::AnswerReport(answers)) = w.usage(UsageOp::Answers { reader, days: 7 }) else { panic!() };
+    assert_eq!(answers.counts, AnswerCounts { finished: 1, failed: 1, stopped: 0, empty: 0 });
+    assert_eq!(answers.problems.iter().map(|p| (p.who.as_str(), p.kind, p.outcome.clone())).collect::<Vec<_>>(), [("david Smith", AskKind::Answer, Outcome::Failed("The agent broke.".into()))]);
+    let reader = ann.clone();
+    assert_eq!(w.usage(UsageOp::Answers { reader, days: 7 }), Err("Only the owner can do that.".into()));
+
+    // ---- what is waiting: Ann has used her one free question, sends feedback, and someone fails to sign in.
+    let reader = ann.clone();
+    let op = FeedbackOp::Message { kind: FeedbackKind::Suggestion, text: "More maps, please.".into(), about: None };
+    assert!(w.ask(|id, now| RootIn::FeedbackRequests(FeedbackRequest { id, now, reader, name: "ann Smith".into(), username: "ann".into(), op })).is_ok());
+    assert!(w.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Record { kind: EventKind::LoginFailed, address: "1.2.3.4".into(), who: "ann".into(), detail: String::new() } })).is_ok());
+    assert!(w.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Record { kind: EventKind::SignUp, address: "1.2.3.4".into(), who: "bob".into(), detail: String::new() } })).is_ok());
+    let a = w.attention(&david, OverviewOp::Attention);
+    assert_eq!(a, AttentionReport { waiting: 1, feedback: 1, answers: 1, signins: 1, signups: 1, seen_answers: None, seen_signins: None, seen_signups: None });
+    // It agrees with each part asked on its own.
+    let Ok(PeopleAnswer::People(people)) = w.usage(UsageOp::People) else { panic!() };
+    assert_eq!(people.iter().filter(|p| p.waiting).count(), 1);
+    let reader = david.clone();
+    let Ok(Answer::Feedback(FeedbackAnswer::Entries(open))) = w.ask(|id, now| RootIn::FeedbackRequests(FeedbackRequest { id, now, reader, name: String::new(), username: String::new(), op: FeedbackOp::All { days: None, open_only: true } })) else { panic!() };
+    assert_eq!(open.len(), 1);
+    // The owner looks at the answers, and deals with the feedback: neither is counted any more.
+    w.now += 5;
+    let seen_at = w.now;
+    let a = w.attention(&david, OverviewOp::MarkSeen(SeenList::Answers));
+    assert_eq!((a.answers, a.seen_answers, a.total()), (0, Some(seen_at), 4));
+    let reader = david.clone();
+    assert!(w.ask(|id, now| RootIn::FeedbackRequests(FeedbackRequest { id, now, reader, name: String::new(), username: String::new(), op: FeedbackOp::MarkDealtWith { entry: open[0].entry, dealt_with: true } })).is_ok());
+    let a = w.attention(&david, OverviewOp::Attention);
+    assert_eq!((a.feedback, a.answers, a.total()), (0, 0, 3));
+
+    // ---- every public link, with who made it.
+    let reader = Some(ann.clone());
+    let made = w.ask(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader, op: LinkOp::Make { conversation: anns.clone(), question: "What is grace?".into(), earlier: true, extended: false, random: vec![5; 16] } }));
+    let Ok(Answer::Link(LinkAnswer::Made(key))) = made else { panic!("{made:?}") };
+    for _ in 0..2 {
+        let key = key.clone();
+        assert!(w.ask(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: LinkOp::Page { key, draw: true } })).is_ok());
+    }
+    let Ok(PeopleAnswer::PublicLinks(links)) = w.overview(&david, OverviewOp::PublicLinks) else { panic!() };
+    assert_eq!(links.iter().map(|l| (l.key.as_str(), l.title.as_str(), l.questions, l.views, l.name.as_deref())).collect::<Vec<_>>(), [(key.as_str(), "What is grace?", 1, 2, Some("ann Smith"))]);
+
+    // ---- what it cost, day by day, with names; and Ann's own.
+    let reader = david.clone();
+    let Ok(PeopleAnswer::CostReport(report)) = w.usage(UsageOp::Costs { reader, days: 7 }) else { panic!() };
+    assert_eq!(report.total, CostSum { count: 2, unpriced: 1, cost_micros: 80_000 });
+    assert_eq!(report.readers.iter().map(|r| (r.name.as_str(), r.username.as_deref(), r.questions, r.sum.cost_micros)).collect::<Vec<_>>(), [("ann Smith", Some("ann"), 1, 80_000), ("david Smith", Some("david"), 1, 0)]);
+    assert_eq!(report.daily, [(w.now / DAY, report.total)]);
+    assert_eq!(report.speed.iter().map(|s| (s.kind, s.answers)).collect::<Vec<_>>(), [(AskKind::Answer, 1)], "the failed answer is left out");
+    let reader = ann.clone();
+    let Ok(PeopleAnswer::MyUsage(mine)) = w.usage(UsageOp::MyCosts { reader, days: 30 }) else { panic!() };
+    assert_eq!((mine.questions, mine.report.total.cost_micros, mine.allowance), (1, 80_000, Allowance { kind: AllowanceKind::Trial, used: 1, limit: Some(1) }));
+    assert_eq!(mine.report.readers.len(), 1, "only her own");
 }

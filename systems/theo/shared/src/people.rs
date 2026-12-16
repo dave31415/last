@@ -236,6 +236,15 @@ pub enum UsageOp {
     Roster { reader: crate::Reader, days: u32 },
     /// People seen in the last so many hours, most recent first.
     RecentlyActive { hours: u64 },
+    /// The owner only: what Theo has cost over the last so many days, with each reader named and
+    /// the questions they asked beside their cost.
+    Costs { reader: crate::Reader, days: u32 },
+    /// What this reader's own questions have cost over the last so many days, how many they
+    /// asked, and what they may still ask.
+    MyCosts { reader: crate::Reader, days: u32 },
+    /// The owner only: how the answers of the last so many days ended, and those that went
+    /// wrong, each with the name of the reader it was for.
+    Answers { reader: crate::Reader, days: u32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -278,4 +287,13 @@ pub struct RosterLine {
 pub struct ActivePerson {
     pub account: Account,
     pub questions: u32,
+}
+crate::stored!(struct ActivePerson { account, questions });
+
+/// A reader's own usage: what their questions cost, how many they asked, what they may still ask.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MyUsage {
+    pub report: crate::CostReport,
+    pub questions: u32,
+    pub allowance: Allowance,
 }

@@ -22,6 +22,8 @@ pub enum ChatOp {
     Open { random: Vec<u8>, settings: Settings },
     /// The owner only.
     OpenChats,
+    /// The owner only: the chats an answer is being written in, and the other open chats.
+    RightNow,
 }
 
 /// A request about a question in a chat.
@@ -70,8 +72,18 @@ pub enum AskAnswer {
     Pieces(Vec<ChatEvent>),
     OpenChats(Vec<OpenChat>),
     BeingAnswered(Vec<AnswerInProgress>),
+    RightNow(RightNow),
 }
-crate::stored!(enum AskAnswer { Chat(a), Asked, Stopping, Pieces(a), OpenChats(a), BeingAnswered(a) });
+crate::stored!(enum AskAnswer { Chat(a), Asked, Stopping, Pieces(a), OpenChats(a), BeingAnswered(a), RightNow(a) });
+
+/// The chats as they stand at one moment: those an answer is being written in (the longest
+/// under way first), and the others that are open (the most recently used first).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RightNow {
+    pub answering: Vec<AnswerInProgress>,
+    pub open: Vec<OpenChat>,
+}
+crate::stored!(struct RightNow { answering, open });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenChat {
@@ -151,6 +163,10 @@ pub struct AllowanceRequest {
 pub enum AllowanceOp {
     MayAsk,
     Asked { kind: AskKind, cost_micros: Option<u64> },
+    /// One answer has ended: what it was for, how it ended and where its time went. Sent for
+    /// every answer, the restoring ones of a fresh answer too. It counts no question and carries
+    /// no money; `Asked` does that, once for the whole.
+    Ended { kind: AskKind, outcome: Outcome, timing: Timing, reused: Reused },
 }
 
 /// Yes with how many are left (none: no limit), or the sentence the reader is shown.
@@ -208,6 +224,10 @@ pub struct AnswerEnded {
     pub kind: AskKind,
     pub outcome: Outcome,
     pub cost_micros: Option<u64>,
+    /// Where the answer's time went.
+    pub timing: Timing,
+    /// How much of it came from answers kept before.
+    pub reused: Reused,
 }
 
 // ---------------------------------------------------------------- chats -> directing

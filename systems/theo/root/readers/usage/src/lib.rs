@@ -3,14 +3,15 @@
 extern crate alloc;
 
 mod ports;
-pub use ports::{In, Out};
+mod reports;
+pub use ports::{Caller, In, Out};
 
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{check_limit, Account, ActivePerson, Allowance, AllowanceKind, AllowanceOp, AllowanceReply, CostOp, CostRequest, PeopleAnswer, LimitSpec, LimitValue, Person, PeopleReply, QuestionCost, RosterLine, Status, UsageOp, DAY};
+use shared::{check_limit, Account, ActivePerson, Allowance, AllowanceKind, AllowanceOp, AllowanceReply, AnswerEnding, PeopleAnswer, LimitSpec, LimitValue, Person, PeopleReply, QuestionCost, Status, UsageOp, DAY};
 
 /// The two question limits the owner sets.
 pub const LIMITS: [LimitSpec; 2] = [
@@ -27,19 +28,12 @@ pub struct State {
     /// Conversation -> the person it belongs to.
     chats: BTreeMap<String, u64>,
     limits: BTreeMap<String, i64>,
-    /// Requests for the table of people that wait for costs to answer: the number usage gave its
-    /// own question to costs, and the request it is for.
-    waiting: BTreeMap<u64, Waiting>,
+    /// Requests that wait for costs to answer: the number usage gave its own question to costs,
+    /// and the request it is for.
+    waiting: BTreeMap<u64, reports::Waiting>,
     last_asked: u64,
 }
 shared::stored!(struct State { accounts, questions, chats, limits, waiting, last_asked });
-
-/// A request for the table of people, while costs is asked.
-struct Waiting {
-    id: u64,
-    now: u64,
-}
-shared::stored!(struct Waiting { id, now });
 
 /// Everyone, with their questions today and in all, and whether they wait for the owner.
 fn people(state: &State, now: u64) -> Vec<Person> {
@@ -107,7 +101,7 @@ fn no_user(user: u64) -> String {
 }
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
-    let req = match msg {
+    let (who, req) = match msg {
         In::AccountEvents(event) => {
             state.accounts.insert(event.account.id, event.account);
             return (state, vec![]);
@@ -127,35 +121,19 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                     state.questions.entry(reader).or_default().push(now);
                     (state, vec![Out::QuestionCosts(QuestionCost { at: now, reader, kind, cost_micros }), Out::AllowanceReply(AllowanceReply { id: req.id, allowed: Ok(None) })])
                 }
+                // How one answer ended: costs keeps that record, so it is passed on. No question is counted.
+                AllowanceOp::Ended { kind, outcome, timing, reused } => {
+                    (state, vec![Out::AnswerEndings(AnswerEnding { at: now, reader, kind, outcome, timing, reused }), Out::AllowanceReply(AllowanceReply { id: req.id, allowed: Ok(None) })])
+                }
             };
         }
-        // Costs has answered: put what each person cost beside their questions, and reply at last.
-        In::CostTotalsReply(costs) => {
-            let Some(asked) = state.waiting.remove(&costs.id) else { return (state, vec![]) };
-            let result = match costs.result {
-                Ok(PeopleAnswer::Costs(lines)) => Ok(PeopleAnswer::Roster(
-                    people(&state, asked.now)
-                        .into_iter()
-                        .map(|person| {
-                            let theirs = lines.iter().filter(|l| l.reader == Some(person.account.id));
-                            let (cost_micros, unpriced) = theirs.fold((0u64, 0u32), |(cost, unpriced), l| (cost.saturating_add(l.cost_micros), unpriced.saturating_add(l.unpriced)));
-                            RosterLine { person, cost_micros, unpriced }
-                        })
-                        .collect(),
-                )),
-                Ok(_) => Err("Costs did not answer with costs.".to_string()),
-                Err(refused) => Err(refused),
-            };
-            return (state, vec![Out::RequestsReply(PeopleReply { id: asked.id, result })]);
-        }
-        // The table of people needs what each has cost, which costs keeps. Ask it, and reply when it answers.
-        In::Requests(shared::UsageRequest { id, now, op: UsageOp::Roster { reader, days } }) => {
-            state.last_asked += 1;
-            state.waiting.insert(state.last_asked, Waiting { id, now });
-            let ask = CostRequest { id: state.last_asked, now, reader, op: CostOp::Totals { days } };
-            return (state, vec![Out::CostTotals(ask)]);
-        }
-        In::Requests(req) => req,
+        // Costs has answered: put names and questions beside its sums, and reply at last.
+        In::CostTotalsReply(costs) => return reports::answered(state, costs),
+        In::Requests(who, req) => match reports::wanted(&req.op) {
+            // A report needs what costs keeps. Ask it, and reply when it answers.
+            Some((reader, wanted, ask)) => return reports::ask(state, who, req.id, req.now, reader, wanted, ask),
+            None => (who, req),
+        },
     };
     let now = req.now;
     let result = match req.op {
@@ -200,7 +178,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         UsageOp::ForgetChat { conversation } => Ok(PeopleAnswer::Number(state.chats.remove(&conversation).is_some() as i64)),
         UsageOp::ChatUsers => Ok(PeopleAnswer::ChatUsers(state.chats.iter().map(|(c, u)| (c.clone(), *u)).collect())),
         UsageOp::People => Ok(PeopleAnswer::People(people(&state, now))),
-        UsageOp::Roster { .. } => Err("The table of people is asked for above.".to_string()),
+        UsageOp::Roster { .. } | UsageOp::Costs { .. } | UsageOp::MyCosts { .. } | UsageOp::Answers { .. } => Err("That report is asked for above.".to_string()),
         UsageOp::RecentlyActive { hours } => {
             let since = now.saturating_sub(hours * 3600);
             let mut active: Vec<ActivePerson> = state
@@ -213,5 +191,5 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             Ok(PeopleAnswer::Active(active))
         }
     };
-    (state, vec![Out::RequestsReply(PeopleReply { id: req.id, result })])
+    (state, vec![Out::RequestsReply(who, PeopleReply { id: req.id, result })])
 }

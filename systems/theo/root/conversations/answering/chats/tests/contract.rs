@@ -1,7 +1,7 @@
-use c_conversations__answering__chats::{step, In, Out, State, IDLE, SUSPEND};
+use c_conversations__answering__chats::{step, Caller, In, Out, State, IDLE, SUSPEND};
 use shared::{
     AgentOrder, Answer, AnswerEnded, AskAnswer, AskKind, ChatOp, ChatRequest, LiveChat, LiveChatOp, LiveChatReply,
-    LiveChatRequest, OpenChat, Outcome, Put, PutOp, PutReply, PutRequest, Reader, Reply, Settings,
+    LiveChatRequest, OpenChat, Outcome, Put, PutOp, PutReply, PutRequest, Reader, Reply, Reused, RightNow, Settings, Timing,
 };
 
 const T: u64 = 1_000_000;
@@ -19,9 +19,9 @@ fn orders(out: &[Out]) -> Vec<AgentOrder> {
 }
 
 fn open(s: State, now: u64, reader: Reader, seed: u8) -> (State, String) {
-    let (s, out) = step(s, In::Requests(ChatRequest { id: 7, now, reader, op: ChatOp::Open { random: random(seed), settings: settings() } }));
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 7, now, reader, op: ChatOp::Open { random: random(seed), settings: settings() } }));
     match out.as_slice() {
-        [Out::RequestsReply(Reply { id: 7, result: Ok(Answer::Asking(AskAnswer::Chat(c))) })] => (s, c.clone()),
+        [Out::RequestsReply(Caller(0), Reply { id: 7, result: Ok(Answer::Asking(AskAnswer::Chat(c))) })] => (s, c.clone()),
         other => panic!("{other:?}"),
     }
 }
@@ -51,7 +51,7 @@ fn resume(s: State, now: u64, conversation: &str, seed: u8) -> (State, Result<Li
 }
 
 fn ended(chat: &str, at: u64) -> AnswerEnded {
-    AnswerEnded { chat: chat.into(), reader: 1, at, kind: AskKind::Answer, outcome: Outcome::Finished, cost_micros: Some(5) }
+    AnswerEnded { chat: chat.into(), reader: 1, at, kind: AskKind::Answer, outcome: Outcome::Finished, cost_micros: Some(5), timing: Timing::default(), reused: Reused::None }
 }
 
 fn end(s: State, chat: &str, at: u64) -> (State, Vec<Out>) {
@@ -59,9 +59,9 @@ fn end(s: State, chat: &str, at: u64) -> (State, Vec<Out>) {
 }
 
 fn open_chats(s: State, now: u64) -> (State, Vec<OpenChat>) {
-    let (s, out) = step(s, In::Requests(ChatRequest { id: 3, now, reader: owner(), op: ChatOp::OpenChats }));
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 3, now, reader: owner(), op: ChatOp::OpenChats }));
     match out.last() {
-        Some(Out::RequestsReply(Reply { result: Ok(Answer::Asking(AskAnswer::OpenChats(c))), .. })) => (s, c.clone()),
+        Some(Out::RequestsReply(Caller(0), Reply { result: Ok(Answer::Asking(AskAnswer::OpenChats(c))), .. })) => (s, c.clone()),
         other => panic!("{other:?}"),
     }
 }
@@ -95,8 +95,8 @@ fn chats_are_private() {
     let (s, r, _) = put(s, T + 5, ann(), over(()));
     assert!(matches!(r, Ok(Put::StartedOver { .. })));
     // Only the owner sees the list of open chats.
-    let (_, out) = step(s, In::Requests(ChatRequest { id: 3, now: T + 6, reader: ann(), op: ChatOp::OpenChats }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 3, result: Err(_) })]));
+    let (_, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 3, now: T + 6, reader: ann(), op: ChatOp::OpenChats }));
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(Caller(0), Reply { id: 3, result: Err(_) })]));
 }
 
 #[test]
@@ -163,14 +163,14 @@ fn busy_chats_are_left_alone() {
     // Just short of the suspend time nothing happens; after it the idle chat sleeps, once.
     let (s, list) = open_chats(s, T + 5 + SUSPEND);
     assert_eq!(list, vec![OpenChat { reader: 2, idle_seconds: SUSPEND, questions: 1, asleep: false }]);
-    let (s, out) = step(s, In::Requests(ChatRequest { id: 3, now: T + 6 + SUSPEND, reader: owner(), op: ChatOp::OpenChats }));
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 3, now: T + 6 + SUSPEND, reader: owner(), op: ChatOp::OpenChats }));
     assert_eq!(orders(&out), vec![AgentOrder::Sleep { chat: idle.clone() }]);
-    let (s, out) = step(s, In::Requests(ChatRequest { id: 3, now: T + 9 + SUSPEND, reader: owner(), op: ChatOp::OpenChats }));
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 3, now: T + 9 + SUSPEND, reader: owner(), op: ChatOp::OpenChats }));
     assert_eq!(orders(&out), vec![]);
     // Half a day on, the idle chat is closed; the one still answering is neither slept nor closed.
     let (s, list) = open_chats(s, T + 5 + IDLE);
     assert_eq!((list.len(), list[0].asleep, s.open()), (1, true, 2));
-    let (s, out) = step(s, In::Requests(ChatRequest { id: 3, now: T + 6 + IDLE, reader: owner(), op: ChatOp::OpenChats }));
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 3, now: T + 6 + IDLE, reader: owner(), op: ChatOp::OpenChats }));
     assert_eq!((orders(&out), s.open()), (vec![], 1));
     let (s, r, _) = ask(s, T + 7 + IDLE, bob(), &idle, "Again?");
     assert_eq!(r, Err(NO_CHAT.into()));
@@ -244,7 +244,39 @@ fn starting_over_replaces_the_chat() {
     let Ok(LiveChat::Opened(cont)) = r else { panic!("{r:?}") };
     let (s, r, _) = put(s, T + 12, ann(), PutOp::StartOver { chat: cont, turn: 0, question: "x".into(), random: random(4) });
     assert_eq!(r, Err("Answers in a continued conversation can't be refreshed yet.".into()));
-    let (s, out) = step(s, In::Requests(ChatRequest { id: 1, now: T + 13, reader: ann(), op: ChatOp::Open { random: vec![1; 15], settings: settings() } }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 1, result: Err(_) })]));
+    let (s, out) = step(s, In::Requests(Caller(0), ChatRequest { id: 1, now: T + 13, reader: ann(), op: ChatOp::Open { random: vec![1; 15], settings: settings() } }));
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(Caller(0), Reply { id: 1, result: Err(_) })]));
     assert_eq!(s.open(), 2);
+}
+
+#[test]
+fn only_the_owner_sees_the_chats() {
+    let now = |s: State, at: u64, reader: Reader| {
+        let (s, out) = step(s, In::Requests(Caller(4), ChatRequest { id: 5, now: at, reader, op: ChatOp::RightNow }));
+        match out.last() {
+            Some(Out::RequestsReply(Caller(4), Reply { id: 5, result })) => (s, result.clone()),
+            other => panic!("{other:?}"),
+        }
+    };
+    let (s, anns) = open(State::default(), T, ann(), 1);
+    let (s, bobs) = open(s, T + 1, bob(), 2);
+    let (s, idle) = open(s, T + 2, bob(), 3);
+    let ask = |s: State, at: u64, who: Reader, chat: &str, question: &str| put(s, at, who, PutOp::Ask { chat: chat.into(), question: question.into(), kind: AskKind::Answer, step: None }).0;
+    let s = ask(s, T + 10, ann(), &anns, "What is grace?");
+    let s = ask(s, T + 30, bob(), &bobs, "Who was Melchizedek?");
+    // Anyone but the owner is refused.
+    let (s, refused) = now(s, T + 40, ann());
+    assert_eq!(refused, Err("Only the owner can do that.".to_string()));
+    // The owner: the answers under way, the longest first, and apart from them the chats that are only open.
+    let (s, got) = now(s, T + 40, owner());
+    let Ok(Answer::Asking(AskAnswer::RightNow(RightNow { answering, open }))) = got else { panic!("{got:?}") };
+    assert_eq!(answering.iter().map(|a| (a.reader, a.question.as_str(), a.seconds)).collect::<Vec<_>>(), [(1, "What is grace?", 30), (2, "Who was Melchizedek?", 10)]);
+    assert_eq!(open, [OpenChat { reader: 2, idle_seconds: 38, questions: 0, asleep: true }]);
+    // When an answer ends its chat moves to the other list, and none of its words go with it.
+    let (s, _) = end(s, &anns, T + 50);
+    let (_, got) = now(s, T + 60, owner());
+    let Ok(Answer::Asking(AskAnswer::RightNow(RightNow { answering, open }))) = got else { panic!("{got:?}") };
+    assert_eq!(answering.iter().map(|a| a.reader).collect::<Vec<_>>(), [2]);
+    assert_eq!(open, [OpenChat { reader: 1, idle_seconds: 10, questions: 1, asleep: false }, OpenChat { reader: 2, idle_seconds: 58, questions: 0, asleep: true }]);
+    let _ = idle;
 }

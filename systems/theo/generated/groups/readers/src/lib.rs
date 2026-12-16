@@ -16,6 +16,10 @@ pub enum RootIn {
     ChatAllowance(shared::AllowanceRequest),
     WritingUsage(shared::UsageReport),
     HasherReply(shared::HasherAnswer),
+    OverviewRequests(shared::OverviewRequest),
+    FeedbackReply(shared::Reply),
+    OpenChatsReply(shared::Reply),
+    PublicLinksReply(shared::AllLinksReply),
 }
 
 #[derive(Debug, Clone)]
@@ -30,6 +34,10 @@ pub enum RootOut {
     CostRequestsReply(shared::PeopleReply),
     ChatAllowanceReply(shared::AllowanceReply),
     Hasher(shared::HasherRequest),
+    OverviewRequestsReply(shared::PeopleReply),
+    Feedback(shared::FeedbackRequest),
+    OpenChats(shared::ChatRequest),
+    PublicLinks(shared::AllLinksRequest),
 }
 
 enum Task {
@@ -41,6 +49,7 @@ enum Task {
     L5(c_readers__usage::In),
     L6(c_readers__log::In),
     L7(c_readers__costs::In),
+    L8(c_readers__overview::In),
 }
 
 /// Holds every component's state value between messages.
@@ -54,6 +63,7 @@ pub struct System {
     s5: c_readers__usage::State, // readers/usage
     s6: c_readers__log::State, // readers/log
     s7: c_readers__costs::State, // readers/costs
+    s8: c_readers__overview::State, // readers/overview
     /// The parts that have run since `take_changed` was last asked.
     changed: std::collections::BTreeSet<usize>,
     /// Every message delivered so far, in order.
@@ -92,11 +102,11 @@ impl System {
             }
             RootIn::UsageRequests(v) => {
                 self.trace.push(format!("(outside).usage_requests -> readers/usage.requests: {:?}", v));
-                q.push_back(Task::L5(c_readers__usage::In::Requests(v.clone())));
+                q.push_back(Task::L5(c_readers__usage::In::Requests(c_readers__usage::Caller(3679213198), v.clone())));
             }
             RootIn::LogRequests(v) => {
                 self.trace.push(format!("(outside).log_requests -> readers/log.requests: {:?}", v));
-                q.push_back(Task::L6(c_readers__log::In::Requests(v.clone())));
+                q.push_back(Task::L6(c_readers__log::In::Requests(c_readers__log::Caller(4072844492), v.clone())));
             }
             RootIn::CostRequests(v) => {
                 self.trace.push(format!("(outside).cost_requests -> readers/costs.requests: {:?}", v));
@@ -113,6 +123,22 @@ impl System {
             RootIn::HasherReply(v) => {
                 self.trace.push(format!("(outside).hasher_reply -> readers/membership/accounts.hasher_reply: {:?}", v));
                 q.push_back(Task::L0(c_readers__membership__accounts::In::HasherReply(v.clone())));
+            }
+            RootIn::OverviewRequests(v) => {
+                self.trace.push(format!("(outside).overview_requests -> readers/overview.requests: {:?}", v));
+                q.push_back(Task::L8(c_readers__overview::In::Requests(v.clone())));
+            }
+            RootIn::FeedbackReply(v) => {
+                self.trace.push(format!("(outside).feedback_reply -> readers/overview.feedback_reply: {:?}", v));
+                q.push_back(Task::L8(c_readers__overview::In::FeedbackReply(v.clone())));
+            }
+            RootIn::OpenChatsReply(v) => {
+                self.trace.push(format!("(outside).open_chats_reply -> readers/overview.open_chats_reply: {:?}", v));
+                q.push_back(Task::L8(c_readers__overview::In::OpenChatsReply(v.clone())));
+            }
+            RootIn::PublicLinksReply(v) => {
+                self.trace.push(format!("(outside).public_links_reply -> readers/overview.public_links_reply: {:?}", v));
+                q.push_back(Task::L8(c_readers__overview::In::PublicLinksReply(v.clone())));
             }
         }
         while let Some(task) = q.pop_front() {
@@ -219,9 +245,15 @@ impl System {
                     self.changed.insert(5);
                     for o in outs {
                         match o {
-                            c_readers__usage::Out::RequestsReply(v) => {
-                                self.trace.push(format!("readers/usage.requests_reply -> (outside).usage_requests_reply: {:?}", v));
-                                out.push(RootOut::UsageRequestsReply(v.clone()));
+                            c_readers__usage::Out::RequestsReply(who, v) => {
+                                if who.0 == 3679213198 {
+                                    self.trace.push(format!("readers/usage.requests_reply -> (outside).usage_requests_reply: {:?}", v));
+                                    out.push(RootOut::UsageRequestsReply(v.clone()));
+                                }
+                                if who.0 == 2310006361 {
+                                    self.trace.push(format!("readers/usage.requests_reply -> readers/overview.people_reply: {:?}", v));
+                                    q.push_back(Task::L8(c_readers__overview::In::PeopleReply(v.clone())));
+                                }
                             }
                             c_readers__usage::Out::AllowanceReply(v) => {
                                 self.trace.push(format!("readers/usage.allowance_reply -> (outside).chat_allowance_reply: {:?}", v));
@@ -235,6 +267,10 @@ impl System {
                                 self.trace.push(format!("readers/usage.cost_totals -> readers/costs.requests: {:?}", v));
                                 q.push_back(Task::L7(c_readers__costs::In::Requests(c_readers__costs::Caller(1531953096), v.clone())));
                             }
+                            c_readers__usage::Out::AnswerEndings(v) => {
+                                self.trace.push(format!("readers/usage.answer_endings -> readers/costs.answer_endings: {:?}", v));
+                                q.push_back(Task::L7(c_readers__costs::In::AnswerEndings(v.clone())));
+                            }
                         }
                     }
                 }
@@ -245,9 +281,15 @@ impl System {
                     self.changed.insert(6);
                     for o in outs {
                         match o {
-                            c_readers__log::Out::RequestsReply(v) => {
-                                self.trace.push(format!("readers/log.requests_reply -> (outside).log_requests_reply: {:?}", v));
-                                out.push(RootOut::LogRequestsReply(v.clone()));
+                            c_readers__log::Out::RequestsReply(who, v) => {
+                                if who.0 == 4072844492 {
+                                    self.trace.push(format!("readers/log.requests_reply -> (outside).log_requests_reply: {:?}", v));
+                                    out.push(RootOut::LogRequestsReply(v.clone()));
+                                }
+                                if who.0 == 959264850 {
+                                    self.trace.push(format!("readers/log.requests_reply -> readers/overview.log_reply: {:?}", v));
+                                    q.push_back(Task::L8(c_readers__overview::In::LogReply(v.clone())));
+                                }
                             }
                         }
                     }
@@ -272,6 +314,40 @@ impl System {
                         }
                     }
                 }
+                Task::L8(m) => {
+                    let state = std::mem::take(&mut self.s8);
+                    let (state, outs): (c_readers__overview::State, Vec<c_readers__overview::Out>) = c_readers__overview::step(state, m);
+                    self.s8 = state;
+                    self.changed.insert(8);
+                    for o in outs {
+                        match o {
+                            c_readers__overview::Out::RequestsReply(v) => {
+                                self.trace.push(format!("readers/overview.requests_reply -> (outside).overview_requests_reply: {:?}", v));
+                                out.push(RootOut::OverviewRequestsReply(v.clone()));
+                            }
+                            c_readers__overview::Out::People(v) => {
+                                self.trace.push(format!("readers/overview.people -> readers/usage.requests: {:?}", v));
+                                q.push_back(Task::L5(c_readers__usage::In::Requests(c_readers__usage::Caller(2310006361), v.clone())));
+                            }
+                            c_readers__overview::Out::Log(v) => {
+                                self.trace.push(format!("readers/overview.log -> readers/log.requests: {:?}", v));
+                                q.push_back(Task::L6(c_readers__log::In::Requests(c_readers__log::Caller(959264850), v.clone())));
+                            }
+                            c_readers__overview::Out::Feedback(v) => {
+                                self.trace.push(format!("readers/overview.feedback -> (outside).feedback: {:?}", v));
+                                out.push(RootOut::Feedback(v.clone()));
+                            }
+                            c_readers__overview::Out::OpenChats(v) => {
+                                self.trace.push(format!("readers/overview.open_chats -> (outside).open_chats: {:?}", v));
+                                out.push(RootOut::OpenChats(v.clone()));
+                            }
+                            c_readers__overview::Out::PublicLinks(v) => {
+                                self.trace.push(format!("readers/overview.public_links -> (outside).public_links: {:?}", v));
+                                out.push(RootOut::PublicLinks(v.clone()));
+                            }
+                        }
+                    }
+                }
             }
         }
         out
@@ -288,6 +364,7 @@ impl System {
             5 => shared::stored::keep(&self.s5),
             6 => shared::stored::keep(&self.s6),
             7 => shared::stored::keep(&self.s7),
+            8 => shared::stored::keep(&self.s8),
             _ => Vec::new(),
         }
     }
@@ -305,6 +382,7 @@ impl System {
             5 => self.s5 = shared::stored::bring_back(bytes).map_err(named)?,
             6 => self.s6 = shared::stored::bring_back(bytes).map_err(named)?,
             7 => self.s7 = shared::stored::bring_back(bytes).map_err(named)?,
+            8 => self.s8 = shared::stored::bring_back(bytes).map_err(named)?,
             _ => return Err(format!("there is no part numbered {part}")),
         }
         Ok(())
@@ -322,6 +400,7 @@ impl System {
             5 => shared::Stored::take_rows(&mut self.s5),
             6 => shared::Stored::take_rows(&mut self.s6),
             7 => shared::Stored::take_rows(&mut self.s7),
+            8 => shared::Stored::take_rows(&mut self.s8),
             _ => Vec::new(),
         }
     }
@@ -337,6 +416,7 @@ impl System {
             5 => shared::Stored::rows(&self.s5),
             6 => shared::Stored::rows(&self.s6),
             7 => shared::Stored::rows(&self.s7),
+            8 => shared::Stored::rows(&self.s8),
             _ => Vec::new(),
         }
     }
@@ -354,6 +434,7 @@ impl System {
             5 => shared::Stored::put_row(&mut self.s5, table, key, value).map_err(named),
             6 => shared::Stored::put_row(&mut self.s6, table, key, value).map_err(named),
             7 => shared::Stored::put_row(&mut self.s7, table, key, value).map_err(named),
+            8 => shared::Stored::put_row(&mut self.s8, table, key, value).map_err(named),
             _ => Err(format!("there is no part numbered {part}")),
         }
     }
@@ -380,7 +461,7 @@ impl System {
 }
 
 /// The parts, by path, in the order `kept` and `put_back` number them.
-pub const PARTS: [&str; 8] = [
+pub const PARTS: [&str; 9] = [
     "readers/membership/accounts",
     "readers/membership/sessions",
     "readers/membership/joining",
@@ -389,11 +470,12 @@ pub const PARTS: [&str; 8] = [
     "readers/usage",
     "readers/log",
     "readers/costs",
+    "readers/overview",
 ];
 
 /// The name each part's state is kept under, in the same order. It is the part's path unless its manifest
 /// says another (`kept`): a part that is renamed or moved keeps its name, so what it held follows it.
-pub const KEPT: [&str; 8] = [
+pub const KEPT: [&str; 9] = [
     "readers/membership/accounts",
     "readers/membership/sessions",
     "readers/membership/joining",
@@ -402,6 +484,7 @@ pub const KEPT: [&str; 8] = [
     "readers/usage",
     "readers/log",
     "readers/costs",
+    "readers/overview",
 ];
 
 /// How one table of one part is laid out in the store. The part does not know.

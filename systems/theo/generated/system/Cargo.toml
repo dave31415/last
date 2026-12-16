@@ -15,6 +15,7 @@ c_readers__site = { path = "../../root/readers/site" }
 c_readers__usage = { path = "../../root/readers/usage" }
 c_readers__log = { path = "../../root/readers/log" }
 c_readers__costs = { path = "../../root/readers/costs" }
+c_readers__overview = { path = "../../root/readers/overview" }
 c_conversations__answering__questions = { path = "../../root/conversations/answering/questions" }
 c_conversations__answering__chats = { path = "../../root/conversations/answering/chats" }
 c_conversations__answering__directing = { path = "../../root/conversations/answering/directing" }

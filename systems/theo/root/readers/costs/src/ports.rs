@@ -8,8 +8,10 @@ shared::stored!(struct Caller(a));
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// The owner sees what Theo has cost: by reader, and by whether it was for answers, short versions or study aids. Asked from outside, and by usage for the owner's table of people
+    /// The owner sees what Theo has cost: by reader, by what it was for and by day, and how answers ended. A reader sees their own costs. Asked from outside, and by usage, which adds the names
     Requests(Caller, shared::CostRequest),
+    /// How each answer ended and where its time went
+    AnswerEndings(shared::AnswerEnding),
     /// Each question a reader asked, and what the AI agent charged for its answer
     QuestionCosts(shared::QuestionCost),
     /// A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost

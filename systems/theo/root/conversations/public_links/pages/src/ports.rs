@@ -13,6 +13,8 @@ pub enum In {
     WordingReply(shared::WordingReply),
     /// The reply to looking
     LookingReply(shared::LookReply),
+    /// The owner's list of every link: how many questions each holds, how often it was opened, whether it is a front-page example, and which reader made it
+    Everyone(shared::AllLinksRequest),
 }
 
 /// Messages this component can send.
@@ -26,4 +28,6 @@ pub enum Out {
     Wording(shared::WordingRequest),
     /// Requires lookups to answer what a picture on one page asks to look up
     Looking(shared::LookRequest),
+    /// The reply to everyone
+    EveryoneReply(shared::AllLinksReply),
 }

@@ -17,6 +17,7 @@ members = [
     "root/readers/usage",
     "root/readers/log",
     "root/readers/costs",
+    "root/readers/overview",
     "root/conversations/answering/questions",
     "root/conversations/answering/chats",
     "root/conversations/answering/directing",

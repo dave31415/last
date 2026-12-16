@@ -3,7 +3,7 @@
 extern crate alloc;
 
 mod ports;
-pub use ports::{In, Out};
+pub use ports::{Caller, In, Out};
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -36,10 +36,10 @@ impl State {
 }
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
-    let In::Requests(request) = msg;
+    let In::Requests(who, request) = msg;
     let id = request.id;
     let result = handle(&mut state, request);
-    (state, alloc::vec![Out::RequestsReply(Reply { id, result })])
+    (state, alloc::vec![Out::RequestsReply(who, Reply { id, result })])
 }
 
 fn handle(state: &mut State, request: FeedbackRequest) -> Result<Answer, String> {

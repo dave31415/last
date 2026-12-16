@@ -3,6 +3,10 @@
 
 use std::collections::VecDeque;
 
+/// Says which part inside sent a request out. Hand it back unchanged with the reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Caller(pub u32);
+
 #[derive(Debug, Clone)]
 pub enum RootIn {
     ChatRequests(shared::ChatRequest),
@@ -61,7 +65,7 @@ impl System {
         match msg {
             RootIn::ChatRequests(v) => {
                 self.trace.push(format!("(outside).chat_requests -> conversations/answering/chats.requests: {:?}", v));
-                q.push_back(Task::L1(c_conversations__answering__chats::In::Requests(v.clone())));
+                q.push_back(Task::L1(c_conversations__answering__chats::In::Requests(c_conversations__answering__chats::Caller(1694267944), v.clone())));
             }
             RootIn::QuestionRequests(v) => {
                 self.trace.push(format!("(outside).question_requests -> conversations/answering/questions.requests: {:?}", v));
@@ -116,9 +120,11 @@ impl System {
                     self.changed.insert(1);
                     for o in outs {
                         match o {
-                            c_conversations__answering__chats::Out::RequestsReply(v) => {
-                                self.trace.push(format!("conversations/answering/chats.requests_reply -> (outside).chat_requests_reply: {:?}", v));
-                                out.push(RootOut::ChatRequestsReply(v.clone()));
+                            c_conversations__answering__chats::Out::RequestsReply(who, v) => {
+                                if who.0 == 1694267944 {
+                                    self.trace.push(format!("conversations/answering/chats.requests_reply -> (outside).chat_requests_reply: {:?}", v));
+                                    out.push(RootOut::ChatRequestsReply(v.clone()));
+                                }
                             }
                             c_conversations__answering__chats::Out::QuestionsReply(v) => {
                                 self.trace.push(format!("conversations/answering/chats.questions_reply -> conversations/answering/questions.chats_reply: {:?}", v));

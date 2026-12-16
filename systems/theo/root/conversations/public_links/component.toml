@@ -6,6 +6,7 @@ children = ["pages", "showing", "lookups"]
 requests = { dir = "provides", request = "LinkRequest", reply = "Reply", about = "Preview or make a public link, list or take down links, choose the front page's examples, and show a page or one of its pictures to a visitor" }
 turns = { dir = "requires", request = "TurnsRequest", reply = "TurnsReply", about = "Requires saved to give the questions and answers to publish" }
 removed = { dir = "in", type = "ConversationRemoved", about = "News that a conversation was deleted, so its pages must be emptied" }
+everyone = { dir = "provides", request = "AllLinksRequest", reply = "AllLinksReply", about = "The owner's list of every link: how many questions each holds, how often it was opened, whether it is a front-page example, and which reader made it" }
 
 [[wires]]
 from = "self.requests"
@@ -31,3 +32,8 @@ why = "Pages keeps what was published and counts who opens it; what a visitor is
 from = "pages.looking"
 to = "lookups.requests"
 why = "A picture on a public page may look up only what that page's own answers name. Pages has the answers and lookups has the rule, so pages hands lookups the answers with what was asked for."
+
+[[wires]]
+from = "self.everyone"
+to = "pages.everyone"
+why = "Pages keeps every link, with who made it and how often it was opened, so the owner's list of them all is asked of pages."

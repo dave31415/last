@@ -6,7 +6,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::{Account, ActivePerson, Allowance, AskKind, InviteInfo, Person, Pref, Reader, ReaderId, WritingKind};
+use crate::{Account, ActivePerson, Allowance, AskKind, InviteInfo, Outcome, Person, Pref, Reader, ReaderId, Reused, Timing, WritingKind};
 
 /// The reply to any request made of readers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +38,12 @@ pub enum PeopleAnswer {
     Roster(Vec<crate::RosterLine>),
     Active(Vec<ActivePerson>),
     Costs(Vec<CostLine>),
+    CostReport(CostReport),
+    MyUsage(crate::MyUsage),
+    AnswerReport(AnswerReport),
+    Attention(AttentionReport),
+    HappeningNow(HappeningNow),
+    PublicLinks(Vec<crate::OwnerLink>),
 }
 
 // ---------------------------------------------------------------- site
@@ -166,6 +172,12 @@ pub struct CostRequest {
 pub enum CostOp {
     /// The owner only: what Theo has cost in the last so many days, by reader and by what it was for.
     Totals { days: u32 },
+    /// What Theo has cost in the last so many days: in all, by reader, by what it was for and
+    /// day by day, with how long answers took. `of` none: everyone's, for the owner only.
+    /// `of` a reader: that reader's alone, for the owner or for that reader.
+    Report { days: u32, of: Option<ReaderId> },
+    /// The owner only: how the answers of the last so many days ended, and those that went wrong.
+    Answers { days: u32 },
 }
 
 /// What the AI was paid for.
@@ -192,4 +204,246 @@ pub struct CostLine {
     /// How many of them came without a price, and so are not in the sum.
     pub unpriced: u32,
     pub cost_micros: u64,
+}
+
+/// Exactly what the AI was paid for: the finer kinds behind `CostFor`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CostKind {
+    Answer,
+    Deeper,
+    Fresh,
+    Restore,
+    ShortVersion,
+    ChapterSummary,
+    Explanation,
+    Introduction,
+    FindPassage,
+}
+crate::stored!(enum CostKind { Answer, Deeper, Fresh, Restore, ShortVersion, ChapterSummary, Explanation, Introduction, FindPassage });
+
+impl CostKind {
+    pub fn asked(kind: AskKind) -> CostKind {
+        match kind {
+            AskKind::Answer => CostKind::Answer,
+            AskKind::Deeper => CostKind::Deeper,
+            AskKind::Fresh => CostKind::Fresh,
+            AskKind::Restore => CostKind::Restore,
+        }
+    }
+    pub fn written(kind: WritingKind) -> CostKind {
+        match kind {
+            WritingKind::ShortVersion => CostKind::ShortVersion,
+            WritingKind::ChapterSummary => CostKind::ChapterSummary,
+            WritingKind::Explanation => CostKind::Explanation,
+            WritingKind::Introduction => CostKind::Introduction,
+            WritingKind::FindPassage => CostKind::FindPassage,
+        }
+    }
+    /// The short name the pages know this kind by.
+    pub fn name(self) -> &'static str {
+        match self {
+            CostKind::Answer => "answer",
+            CostKind::Deeper => "deeper",
+            CostKind::Fresh => "refresh",
+            CostKind::Restore => "restore",
+            CostKind::ShortVersion => "summary",
+            CostKind::ChapterSummary => "notes",
+            CostKind::Explanation => "explain",
+            CostKind::Introduction => "intro",
+            CostKind::FindPassage => "find",
+        }
+    }
+    /// The words the owner and the readers are shown for it.
+    pub fn label(self) -> &'static str {
+        match self {
+            CostKind::Answer => "Answers",
+            CostKind::Deeper => "Go deeper",
+            CostKind::Fresh => "Refreshed answers",
+            CostKind::Restore => "Restoring a chat (refresh)",
+            CostKind::ShortVersion => "Terse summaries",
+            CostKind::ChapterSummary => "Commentary summaries",
+            CostKind::Explanation => "Quick explanations",
+            CostKind::Introduction => "Book introductions",
+            CostKind::FindPassage => "Finding a passage",
+        }
+    }
+}
+
+/// A sum of costs: how many things were paid for, how many of them came without a price (and so
+/// are not in the sum), and the money.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CostSum {
+    pub count: u32,
+    pub unpriced: u32,
+    pub cost_micros: u64,
+}
+
+/// One reader's line of the cost report. Costs gives the reader and the sum. It does not know
+/// names or question counts and leaves them empty; usage, which does, fills them in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CostReader {
+    /// None: written for no one in particular.
+    pub reader: Option<ReaderId>,
+    pub sum: CostSum,
+    pub name: String,
+    pub username: Option<String>,
+    pub questions: u32,
+}
+
+/// How long answers of one kind took, on average. Failed answers, and those made wholly from
+/// answers kept before, are left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpeedLine {
+    pub kind: AskKind,
+    pub answers: u32,
+    pub total_ms: u64,
+    pub slowest_ms: u64,
+    pub start_ms: u64,
+    pub model_ms: u64,
+    pub lookups_ms: u64,
+    /// The agent's steps and lookups for one answer, on average, in thousandths.
+    pub steps_thousandths: u64,
+    pub lookups_thousandths: u64,
+}
+
+/// What Theo has cost over a stretch of days.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CostReport {
+    pub days: u32,
+    pub total: CostSum,
+    /// The dearest first.
+    pub readers: Vec<CostReader>,
+    /// The dearest first.
+    pub kinds: Vec<(CostKind, CostSum)>,
+    /// One line for each day something was paid for, the latest first. The day is counted in
+    /// whole days since 1970.
+    pub daily: Vec<(u64, CostSum)>,
+    /// The kind with the most answers first.
+    pub speed: Vec<SpeedLine>,
+}
+
+/// Usage tells costs how one answer ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnswerEnding {
+    pub at: u64,
+    pub reader: ReaderId,
+    pub kind: AskKind,
+    pub outcome: Outcome,
+    pub timing: Timing,
+    pub reused: Reused,
+}
+crate::stored!(struct AnswerEnding { at, reader, kind, outcome, timing, reused });
+
+/// How many answers ended each way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AnswerCounts {
+    pub finished: u32,
+    pub failed: u32,
+    pub stopped: u32,
+    pub empty: u32,
+}
+
+/// An answer that went wrong: it failed, or ended with nothing written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnswerProblem {
+    pub at: u64,
+    pub reader: ReaderId,
+    /// The reader's name. Costs does not know names and leaves this empty; usage fills it in.
+    pub who: String,
+    pub kind: AskKind,
+    pub outcome: Outcome,
+    pub total_ms: u64,
+}
+
+/// How the answers of a stretch of days ended, and the latest that went wrong, newest first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnswerReport {
+    pub days: u32,
+    pub counts: AnswerCounts,
+    pub problems: Vec<AnswerProblem>,
+}
+
+// ---------------------------------------------------------------- overview
+
+/// A request for one of the owner's pages that draws on several parts. All are the owner's only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverviewRequest {
+    pub id: u64,
+    pub now: u64,
+    pub reader: Reader,
+    pub op: OverviewOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OverviewOp {
+    /// What is waiting for the owner.
+    Attention,
+    /// The owner has looked at one of the lists: from now on only newer entries are counted.
+    /// The reply is what is waiting now.
+    MarkSeen(SeenList),
+    /// Who is using Theo right now.
+    HappeningNow,
+    /// Every public link, newest first, with who made it.
+    PublicLinks,
+}
+crate::stored!(enum OverviewOp { Attention, MarkSeen(a), HappeningNow, PublicLinks });
+
+/// A list the owner looks through, of which only what is new since the last look is counted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SeenList {
+    /// Answers that went wrong.
+    Answers,
+    /// Sign-in problems.
+    SignIns,
+    SignUps,
+}
+crate::stored!(enum SeenList { Answers, SignIns, SignUps });
+
+/// What is waiting for the owner. The first two wait until dealt with; the other three count
+/// only what is newer than the owner's last look, and never more than a week back.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AttentionReport {
+    /// People who have used their free questions and wait to be approved.
+    pub waiting: u32,
+    /// Feedback not yet marked as dealt with.
+    pub feedback: u32,
+    pub answers: u32,
+    pub signins: u32,
+    pub signups: u32,
+    /// When the owner last looked at each list; none if never.
+    pub seen_answers: Option<u64>,
+    pub seen_signins: Option<u64>,
+    pub seen_signups: Option<u64>,
+}
+
+impl AttentionReport {
+    pub fn total(&self) -> u32 {
+        self.waiting + self.feedback + self.answers + self.signins + self.signups
+    }
+}
+
+/// Who is using Theo right now.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HappeningNow {
+    /// Answers being written, the longest under way first.
+    pub answering: Vec<NowAnswering>,
+    /// The other open chats, the most recently used first.
+    pub open: Vec<NowOpen>,
+    /// People seen in the last day, the most recent first, with their questions in that time.
+    pub recent: Vec<ActivePerson>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NowAnswering {
+    pub name: String,
+    pub question: String,
+    pub seconds: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NowOpen {
+    pub name: String,
+    pub idle_seconds: u64,
+    pub questions: u32,
+    pub asleep: bool,
 }

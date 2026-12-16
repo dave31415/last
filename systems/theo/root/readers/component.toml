@@ -1,6 +1,6 @@
-purpose = "Who may use Theo and how much they have used: accounts and sign-in, joining by invitation or sign-up, what the owner has set, each reader's question allowance, the sign-in log, and what the AI has cost. Every request gets exactly one reply."
+purpose = "Who may use Theo and how much they have used: accounts and sign-in, joining by invitation or sign-up, what the owner has set, each reader's question allowance, the sign-in log, what the AI has cost, and the owner's overview of it all. Every request gets exactly one reply."
 role = "The centre of this picture. Conversations and the Bible reader each connect to it and not to each other, so what one does can reach the other only through what readers records."
-children = ["membership", "site", "usage", "log", "costs"]
+children = ["membership", "site", "usage", "log", "costs", "overview"]
 
 [ports]
 account_requests = { dir = "provides", request = "AccountRequest", reply = "PeopleReply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts" }
@@ -14,10 +14,15 @@ cost_requests = { dir = "provides", request = "CostRequest", reply = "PeopleRepl
 chat_allowance = { dir = "provides", request = "AllowanceRequest", reply = "AllowanceReply", about = "Says whether a reader may ask another question, and records each question asked and what it cost" }
 writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
 hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
+overview_requests = { dir = "provides", request = "OverviewRequest", reply = "PeopleReply", about = "The owner asks what is waiting for them, who is using Theo now, or for every public link" }
+feedback = { dir = "requires", request = "FeedbackRequest", reply = "Reply", about = "Requires conversations to say what feedback has not been dealt with" }
+open_chats = { dir = "requires", request = "ChatRequest", reply = "Reply", about = "Requires conversations to say which chats are open and which are being answered" }
+public_links = { dir = "requires", request = "AllLinksRequest", reply = "AllLinksReply", about = "Requires conversations to list every public link" }
 
 [bundles]
 people = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests about the people themselves: their accounts, signing in, joining and their own settings" }
 records = { ports = ["settings_requests", "usage_requests", "log_requests"], about = "Requests about what is kept on record: the owner's settings, how many questions each reader has asked, and what happened at sign-in" }
+overview = { ports = ["overview_requests", "feedback", "open_chats", "public_links"], about = "The owner's overview: the request for it coming in, and the three things it has to ask conversations before it can answer" }
 
 [[wires]]
 from = "self.account_requests"
@@ -68,6 +73,41 @@ why = "Usage needs to know who exists, who is approved and each person's own lim
 from = "self.chat_allowance"
 to = "usage.allowance"
 why = "Usage keeps each reader's count of questions, so it is the part that can say whether one more is allowed, and the part that is told when one was asked."
+
+[[wires]]
+from = "usage.answer_endings"
+to = "costs.answer_endings"
+why = "Conversations tells usage how each answer ended, on the same line it reports questions. Costs keeps the record of every answer, so usage passes it on."
+
+[[wires]]
+from = "self.overview_requests"
+to = "overview.requests"
+why = "The overview answers for the owner's pages that draw on several parts."
+
+[[wires]]
+from = "overview.people"
+to = "usage.requests"
+why = "Usage knows who everyone is and who is waiting to be approved, and can ask costs which answers went wrong. The overview asks it instead of keeping a copy."
+
+[[wires]]
+from = "overview.log"
+to = "log.requests"
+why = "The log keeps the sign-ups and sign-in problems. The overview counts the ones the owner has not yet seen."
+
+[[wires]]
+from = "overview.feedback"
+to = "self.feedback"
+why = "Feedback is kept by conversations, so the overview must ask outside readers for it."
+
+[[wires]]
+from = "overview.open_chats"
+to = "self.open_chats"
+why = "The open chats are kept by conversations, so the overview must ask outside readers for them."
+
+[[wires]]
+from = "overview.public_links"
+to = "self.public_links"
+why = "The public links are kept by conversations, so the overview must ask outside readers for them."
 
 [[wires]]
 from = "usage.question_costs"

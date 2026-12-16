@@ -307,30 +307,6 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
             }
         }
 
-        // ---- usage
-        // What a reader's own questions cost, and what they may still ask.
-        ["costs"] if get => {
-            let days = asked.param("days").and_then(|d| d.parse().ok()).unwrap_or(30u32).clamp(1, 365);
-            let user = reader.id;
-            // The cost part answers the owner only, with a line for each reader; this reader's
-            // own lines are picked out here, so the request is made in the owner's name.
-            let lines = match theo.people(|id, now| RootIn::CostRequests(CostRequest { id, now, reader: Reader { id: user, owner: true }, op: CostOp::Totals { days } })) {
-                Ok(PeopleAnswer::Costs(lines)) => lines.into_iter().filter(|l| l.reader == Some(user)).collect::<Vec<_>>(),
-                _ => Vec::new(),
-            };
-            let questions = match theo.people(|id, now| RootIn::UsageRequests(UsageRequest { id, now, op: UsageOp::QuestionsIn { user, days: days.into() } })) { Ok(PeopleAnswer::Number(n)) => n, _ => 0 };
-            let quota = match theo.people(|id, now| RootIn::UsageRequests(UsageRequest { id, now, op: UsageOp::Allowance { user } })) {
-                Ok(PeopleAnswer::Allowance(a)) => json!({ "kind": match a.kind { AllowanceKind::None => "none", AllowanceKind::Trial => "trial", AllowanceKind::Daily => "daily" }, "used": a.used, "limit": a.limit }),
-                _ => json!({ "kind": "none", "used": 0, "limit": null }),
-            };
-            let label = |what: &CostFor| match what { CostFor::Answers => "Answers", CostFor::ShortVersions => "Short versions", CostFor::StudyAids => "Study aids" };
-            Ok(ok(json!({
-                "days": days, "cost": lines.iter().map(|l| l.cost_micros).sum::<u64>() as f64 / 1e6, "questions": questions,
-                "kinds": lines.iter().map(|l| json!({ "label": label(&l.what), "cost": l.cost_micros as f64 / 1e6 })).collect::<Vec<_>>(),
-                // Theo keeps totals for the period, not a figure for each day.
-                "daily": [], "quota": quota,
-            })))
-        }
         // How long answers usually take. Theo keeps no record of that yet, so these are the
         // original's starting values. The chat page reads both entries while an answer is
         // being written, and breaks without them.

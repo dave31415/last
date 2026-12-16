@@ -44,8 +44,15 @@ impl World {
                     pending.extend(self.sys.deliver(RootIn::HasherReply(HasherAnswer { id: req.id, result })));
                 }
                 RootOut::AccountRequestsReply(r) | RootOut::SessionRequestsReply(r) | RootOut::JoiningRequestsReply(r) | RootOut::PreferenceRequestsReply(r)
-                | RootOut::SettingsRequestsReply(r) | RootOut::UsageRequestsReply(r) | RootOut::LogRequestsReply(r) | RootOut::CostRequestsReply(r) => replies.push(r),
+                | RootOut::SettingsRequestsReply(r) | RootOut::UsageRequestsReply(r) | RootOut::LogRequestsReply(r) | RootOut::CostRequestsReply(r) | RootOut::OverviewRequestsReply(r) => replies.push(r),
                 RootOut::ChatAllowanceReply(r) => self.allowed.push(r),
+                // The overview asks conversations, which this test plays: two pieces of feedback wait, no chat is open, there are no links.
+                RootOut::Feedback(req) => {
+                    let entry = |entry| FeedbackEntry { entry, at: 0, reader: 0, name: String::new(), username: String::new(), kind: FeedbackKind::Other, conversation: None, question: String::new(), answer: String::new(), rating: None, text: "?".into(), dealt_with: false };
+                    pending.extend(self.sys.deliver(RootIn::FeedbackReply(Reply { id: req.id, result: Ok(Answer::Feedback(FeedbackAnswer::Entries(vec![entry(1), entry(2)]))) })));
+                }
+                RootOut::OpenChats(req) => pending.extend(self.sys.deliver(RootIn::OpenChatsReply(Reply { id: req.id, result: Ok(Answer::Asking(AskAnswer::RightNow(RightNow::default()))) }))),
+                RootOut::PublicLinks(req) => pending.extend(self.sys.deliver(RootIn::PublicLinksReply(AllLinksReply { id: req.id, result: Ok(vec![]) }))),
             }
         }
         assert_eq!(replies.len(), 1, "every request gets exactly one reply");
@@ -303,4 +310,44 @@ fn questions_reported_by_conversations_use_up_the_allowance_and_reach_the_costs(
     assert_eq!(later.iter().map(|l| (l.person.total, l.cost_micros)).collect::<Vec<_>>(), [(0, 0), (2, 0)]);
     // Anyone else is refused by costs, in its words, through usage.
     assert_eq!(w.usage(UsageOp::Roster { reader: Reader { id: ann.id, owner: false }, days: 7 }), Err("Only the owner can do that.".into()));
+}
+
+/// What is waiting for the owner, through the real wiring of readers: the overview asks usage (which
+/// asks costs), the log, and conversations (played by this test), and one reply comes out.
+#[test]
+fn what_is_waiting_for_the_owner_is_gathered_inside_readers() {
+    let mut w = World::new();
+    let owner = w.create("david", Role::Owner, Status::Approved);
+    let ann = w.create("ann", Role::Friend, Status::Trial);
+    let david = Reader { id: owner.id, owner: true };
+    assert!(w.usage(UsageOp::SetLimits(vec![("trial_questions".into(), 1)])).is_ok());
+    // Conversations reports a question of Ann's, and that its answer wrote nothing.
+    for op in [AllowanceOp::Ended { kind: AskKind::Answer, outcome: Outcome::Empty, timing: Timing::default(), reused: Reused::None }, AllowanceOp::Asked { kind: AskKind::Answer, cost_micros: Some(50_000) }] {
+        let id = w.id();
+        let out = w.sys.deliver(RootIn::ChatAllowance(AllowanceRequest { id, now: w.now, reader: ann.id, op }));
+        assert_eq!(out.len(), 1, "only the acknowledgement leaves readers: {out:?}");
+    }
+    assert!(w.log(LogOp::Record { kind: EventKind::Blocked, address: "9.9.9.9".into(), who: "x".into(), detail: String::new() }).is_ok());
+    w.now += 60;
+    let overview = |w: &mut World, reader: &Reader, op: OverviewOp| {
+        let (id, now) = (w.id(), w.now);
+        w.send(id, RootIn::OverviewRequests(OverviewRequest { id, now, reader: reader.clone(), op }))
+    };
+    // Ann waits (her one free question is used), two pieces of feedback, one answer gone wrong, one sign-in problem.
+    let Ok(PeopleAnswer::Attention(a)) = overview(&mut w, &david, OverviewOp::Attention) else { panic!() };
+    assert_eq!((a.waiting, a.feedback, a.answers, a.signins, a.signups, a.total()), (1, 2, 1, 1, 0, 5));
+    // It agrees with the parts asked apart.
+    let Ok(PeopleAnswer::AnswerReport(report)) = w.usage(UsageOp::Answers { reader: david.clone(), days: 7 }) else { panic!() };
+    assert_eq!(report.problems.iter().map(|p| (p.who.as_str(), p.outcome.clone())).collect::<Vec<_>>(), [("Some Person", Outcome::Empty)]);
+    let Ok(PeopleAnswer::Events(events)) = w.log(LogOp::Events { days: 7, most: 200 }) else { panic!() };
+    assert_eq!(events.len(), 1);
+    // Looked at, they are not counted again; that is remembered.
+    let seen_at = w.now;
+    let Ok(PeopleAnswer::Attention(a)) = overview(&mut w, &david, OverviewOp::MarkSeen(SeenList::SignIns)) else { panic!() };
+    assert_eq!((a.signins, a.answers, a.seen_signins), (0, 1, Some(seen_at)));
+    // Anyone else is refused.
+    assert_eq!(overview(&mut w, &Reader { id: ann.id, owner: false }, OverviewOp::Attention), Err("Only the owner can do that.".into()));
+    // A reader's own usage: asked of usage, which asks costs in her name.
+    let Ok(PeopleAnswer::MyUsage(mine)) = w.usage(UsageOp::MyCosts { reader: Reader { id: ann.id, owner: false }, days: 30 }) else { panic!() };
+    assert_eq!((mine.questions, mine.report.total.cost_micros, mine.report.daily.len()), (1, 50_000, 1));
 }
