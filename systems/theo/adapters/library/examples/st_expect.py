@@ -85,6 +85,11 @@ def sample(index, out):
     places = [r[0] for r in db.execute("select id from places where rowid % 47 = 0")] + ["Antioch", "Bethel", "Jerusalem", "Zzz", "philippi", "Red Sea", "Babylon", "Dan"]
     for p in places:
         add("place", p); add("events", p)
+    for p in people[::2]:
+        add("person", p, "--page"); add("person", p, "--page", "-v", "bsb", hide=readers)
+    for p in places[::2]:
+        add("place", p, "--page"); add("place", p, "--page", "-v", "asv", hide=readers)
+    add("person", "Abraham", "--page", "-v", "zz"); add("place", "philippi", "--page", "-v", "zz")
     events = [r[0] for r in db.execute("select id from events where rowid % 13 = 0")] + ["council", "exodus-from-egypt", "zzzz", "fall"]
     for e in events:
         add("event", e)
