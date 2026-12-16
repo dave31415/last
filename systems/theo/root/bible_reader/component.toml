@@ -9,9 +9,10 @@ introduction_requests = { dir = "provides", request = "IntroductionRequest", rep
 finder_requests = { dir = "provides", request = "FindPassageRequest", reply = "Reply", about = "Find the passage a reader describes in their own words" }
 writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model to write the study aid from passages of the library" }
 usage = { dir = "out", type = "UsageReport", about = "Reports each study aid written: for whom, and what it cost" }
+writer_words = { dir = "in", type = "WritingWords", about = "The words of a study aid as the small AI model writes them, so that a reader can watch it being written" }
 
 [bundles]
-paid_writing = { ports = ["writer", "usage"], about = "The paid work behind a study aid: the request to the small AI model, and the report of what it cost" }
+paid_writing = { ports = ["writer", "writer_words", "usage"], about = "The paid work behind a study aid: the request to the small AI model, its words as it writes them, and the report of what it cost" }
 
 [[wires]]
 from = "self.summary_requests"
@@ -62,3 +63,18 @@ why = "Writing is the only part that uses the small AI model."
 from = "writing.usage"
 to = "self.usage"
 why = "Writing sees every piece the model writes and what it cost, so it is the part that reports the cost."
+
+[[wires]]
+from = "self.writer_words"
+to = "writing.words"
+why = "Writing asked the model for the piece, so it is the part that knows whose words these are."
+
+[[wires]]
+from = "writing.summary_words"
+to = "chapter_summaries.words"
+why = "A reader watches a summary being written. Chapter summaries keeps what has been written so far, so writing passes the words on as they come."
+
+[[wires]]
+from = "writing.explanation_words"
+to = "verse_explanations.words"
+why = "A reader watches an explanation being written. Verse explanations keeps what has been written so far, so writing passes the words on as they come."

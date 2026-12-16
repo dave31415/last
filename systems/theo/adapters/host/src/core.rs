@@ -119,7 +119,8 @@ fn route(out: RootOut, waiting: &Mutex<HashMap<u64, Sender<Replied>>>, outside: 
         | RootOut::WorksRequestsReply(r) | RootOut::BibleRequestsReply(r) | RootOut::NamesRequestsReply(r) | RootOut::LibrarySearchRequestsReply(r) => reply(r.id, Replied::Other(r.result)),
         RootOut::Hasher(request) => outside.hash(request),
         RootOut::Summarizer(request) => outside.write(request, false),
-        RootOut::Writer(request) => outside.write(request, true),
+        // A study aid: its words are sent on as they are written.
+        RootOut::Writer(request) => outside.write_aloud(request),
         RootOut::AgentCommands(command) => outside.agent(command),
         // The pieces of an answer are kept inside Theo for readers who missed some; the browser
         // asks for them from there, so the host passes none on itself.

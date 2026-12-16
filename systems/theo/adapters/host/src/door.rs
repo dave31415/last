@@ -282,9 +282,13 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             };
         }
         ["login"] if post => {
+            crate::door_guard::attempt(theo, asked, &asked.text("username"), &asked.text("username"))?;
             let op = AccountOp::Authenticate { username: asked.text("username"), password: asked.text("password") };
             return match people(theo, |id, now| RootIn::AccountRequests(AccountRequest { id, now, random: vec![], op }))? {
-                PeopleAnswer::MaybeAccount(Some(account)) => Ok(sign_in(theo, &account)),
+                PeopleAnswer::MaybeAccount(Some(account)) => {
+                    crate::door_guard::not_a_failure(theo, asked, &asked.text("username"));
+                    Ok(sign_in(theo, &account))
+                }
                 _ => {
                     let (address, who) = (asked.address.clone(), asked.text("username"));
                     let _ = theo.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Record { kind: EventKind::LoginFailed, address, who, detail: String::new() } }));
@@ -307,6 +311,7 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             return Ok(ok(json!({ "open": open, "question": question, "trial": trial })));
         }
         ["signup"] if post => {
+            crate::door_guard::attempt(theo, asked, &asked.text("email"), "")?;
             let op = JoinOp::SignUp { email: asked.text("email"), name: asked.text("name"), password: asked.text("password"), answer: asked.text("answer") };
             // A sign-up, or one that was refused and why, goes into the log the owner reads.
             let note = |kind: EventKind, detail: String| {
@@ -315,28 +320,50 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
             };
             return match theo.people(|id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: random(32), op })) {
                 Ok(PeopleAnswer::Account(account)) => {
+                    crate::door_guard::not_a_failure(theo, asked, "");
                     note(EventKind::SignUp, String::new());
                     Ok(sign_in(theo, &account))
                 }
                 Ok(_) => Err(wrong()),
                 Err(why) => {
+                    if !crate::door_guard::a_wrong_guess(&why) {
+                        crate::door_guard::not_a_failure(theo, asked, "");
+                    }
                     note(EventKind::SignUpFailed, why.clone());
                     Err(refused(400, why))
                 }
             };
         }
         ["invitations", code] if get => {
+            crate::door_guard::attempt(theo, asked, "", "")?;
             let code = code.to_string();
             return match people(theo, |id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: vec![], op: JoinOp::Invitation { code } }))? {
-                PeopleAnswer::Invitation(Some(_)) => Ok(ok(json!({ "ok": true }))),
-                _ => Err(refused(404, "This invitation has expired or has already been used.")),
+                PeopleAnswer::Invitation(Some(_)) => {
+                    crate::door_guard::not_a_failure(theo, asked, "");
+                    Ok(ok(json!({ "ok": true })))
+                }
+                _ => {
+                    crate::door_guard::bad_code(theo, asked);
+                    Err(refused(404, "This invitation has expired or has already been used."))
+                }
             };
         }
         ["invitations", code] if post => {
+            crate::door_guard::attempt(theo, asked, &asked.text("username"), "")?;
             let op = JoinOp::Accept { code: code.to_string(), username: asked.text("username"), name: asked.text("name"), password: asked.text("password") };
-            return match people(theo, |id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: random(32), op }))? {
-                PeopleAnswer::Account(account) => Ok(sign_in(theo, &account)),
-                _ => Err(wrong()),
+            return match theo.people(|id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: random(32), op })) {
+                Ok(PeopleAnswer::Account(account)) => {
+                    crate::door_guard::not_a_failure(theo, asked, "");
+                    Ok(sign_in(theo, &account))
+                }
+                Ok(_) => Err(wrong()),
+                Err(why) => {
+                    // A good code with a username or password that will not do is no guess at a code.
+                    if !crate::door_guard::a_bad_code(&why) {
+                        crate::door_guard::not_a_failure(theo, asked, "");
+                    }
+                    Err(refused(400, why))
+                }
             };
         }
         // The front page, before signing in: the examples the owner chose, and the library as
@@ -366,12 +393,14 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
                 _ => return Err(wrong()),
             };
             let base = match theo.people(|id, now| RootIn::SettingsRequests(SiteRequest { id, now, op: SiteOp::SiteUrl })) { Ok(PeopleAnswer::Text(url)) => url, _ => String::new() };
+            // What a friend may ask in a day, for the owner to pass on with the link.
+            let daily = match theo.people(|id, now| RootIn::UsageRequests(UsageRequest { id, now, op: UsageOp::Limit("daily_questions".into()) })) { Ok(PeopleAnswer::Number(n)) => Some(n), _ => None };
             let code_for = code.clone();
             let days = match theo.people(|id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: vec![], op: JoinOp::Invitation { code: code_for } })) {
                 Ok(PeopleAnswer::Invitation(Some(info))) => info.expires.saturating_sub(crate::core::now_ms() / 1000).div_ceil(86_400),
                 _ => 0,
             };
-            Ok(ok(json!({ "link": format!("{}/join/{code}", base.trim_end_matches('/')), "path": format!("/join/{code}"), "days": days, "daily_questions": null })))
+            Ok(ok(json!({ "link": format!("{}/join/{code}", base.trim_end_matches('/')), "path": format!("/join/{code}"), "days": days, "daily_questions": daily })))
         }
 
         // ---- chats

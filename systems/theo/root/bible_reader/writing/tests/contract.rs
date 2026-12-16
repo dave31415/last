@@ -77,3 +77,27 @@ fn failures_are_passed_back() {
     assert_eq!(out.len(), 1);
     assert_eq!(state.waiting(), 0);
 }
+
+#[test]
+fn words_go_to_the_part_that_asked() {
+    use shared::WritingWords;
+    let words = |id: u64, text: &str| In::Words(WritingWords { id, text: text.to_string() });
+    let (state, summary) = ask(State::default(), Caller(0), request(7, 1000, Some(42), WritingKind::ChapterSummary));
+    let (state, explanation) = ask(state, Caller(1), request(7, 1000, Some(42), WritingKind::Explanation));
+    let (state, intro) = ask(state, Caller(2), request(3, 1000, None, WritingKind::Introduction));
+    // Each under the asker's own number (both are 7), and on the asker's own line.
+    let (state, out) = step(state, words(summary, "Paul "));
+    assert!(matches!(&out[..], [Out::SummaryWords(w)] if *w == WritingWords { id: 7, text: "Paul ".into() }), "{out:?}");
+    let (state, out) = step(state, words(explanation, "It means"));
+    assert!(matches!(&out[..], [Out::ExplanationWords(w)] if *w == WritingWords { id: 7, text: "It means".into() }), "{out:?}");
+    // An introduction is not shown while it is written; words for nothing awaited go nowhere.
+    let (state, out) = step(state, words(intro, "Romans is"));
+    assert!(out.is_empty());
+    let (state, out) = step(state, words(999, "?"));
+    assert!(out.is_empty());
+    // Words cost nothing and end nothing: the piece is still awaited, and words after its end are dropped.
+    assert_eq!(state.waiting(), 3);
+    let (state, _) = step(state, In::WriterReply(WritingResult { id: summary, result: written("Paul writes.", 10) }));
+    let (_, out) = step(state, words(summary, "late"));
+    assert!(out.is_empty());
+}

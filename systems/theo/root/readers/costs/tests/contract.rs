@@ -173,3 +173,67 @@ fn speed_leaves_out_failed_and_reused_answers() {
     let (_, mine) = report(state, Reader { id: 1, owner: false }, T + 10, 7, Some(1));
     assert_eq!(mine.unwrap().speed.iter().map(|s| (s.kind, s.answers)).collect::<Vec<_>>(), [(AskKind::Answer, 2)]);
 }
+
+fn typical(state: State, reader: Reader, now: u64) -> (State, Vec<TypicalTime>) {
+    let (state, got) = ask(state, reader, now, CostOp::Typical);
+    (state, match got { Ok(PeopleAnswer::Typical(t)) => t, other => panic!("{other:?}") })
+}
+
+/// One made-up history of answers, the same as `typical_orig.py` makes from the same seed for
+/// the original's own code: how long an answer and a deeper one usually take, as one line.
+fn made_up_case(seed: u64) -> String {
+    let mut x = seed;
+    let mut next = |n: u64| {
+        x = (x * 1103515245 + 12345) % (1 << 31);
+        (x >> 8) % n
+    };
+    let mut msgs = Vec::new();
+    for _ in 0..next(40) {
+        let kind = [AskKind::Answer, AskKind::Deeper, AskKind::Fresh, AskKind::Restore][(if next(5) == 0 { next(4) } else { next(2) }) as usize];
+        let ms = 1000 + next(400) * 500 + if next(3) != 0 { next(1000) } else { 0 };
+        let reused = [Reused::None, Reused::Some, Reused::All][(if next(4) == 0 { next(3) } else { 0 }) as usize];
+        let outcome = [Outcome::Finished, Outcome::Stopped, Outcome::Empty, Outcome::Failed("x".into())][(if next(4) == 0 { next(4) } else { 0 }) as usize].clone();
+        let days = if next(6) == 0 { next(90) } else { next(30) };
+        msgs.push(ended(T - days * DAY - 3600, 1, kind, outcome, ms, reused));
+    }
+    // Oldest first, as they would have arrived.
+    msgs.sort_by_key(|m| if let In::AnswerEndings(e) = m { e.at } else { 0 });
+    let (_, t) = typical(run(msgs), Reader { id: 1, owner: false }, T);
+    format!("answer:{}/{}/{} deeper:{}/{}/{}", t[0].usual, t[0].long, t[0].answers, t[1].usual, t[1].long, t[1].answers)
+}
+
+#[test]
+fn what_to_expect_of_an_answer() {
+    // With nothing to go on, the starting values, for any reader.
+    let (state, t) = typical(State::default(), Reader { id: 5, owner: false }, T);
+    assert_eq!(t, [TypicalTime { kind: AskKind::Answer, usual: 75, long: 180, answers: 0 }, TypicalTime { kind: AskKind::Deeper, usual: 150, long: 300, answers: 0 }]);
+    assert_eq!(typical(state, owner(), T).1, t);
+    // Four answers are still too few: they are counted, and the starting values stand.
+    let four = |kind| (0..4).map(move |i| ended(T - 100 + i, 1, kind, Outcome::Finished, 10_000 + i * 1_000, Reused::None));
+    let state = run(four(AskKind::Answer).collect());
+    let (state, t) = typical(state, Reader { id: 2, owner: false }, T);
+    assert_eq!((t[0].usual, t[0].long, t[0].answers), (75, 180, 4));
+    // The fifth makes them believed: the middle one, and the one nine in ten came within. A
+    // failed answer and one made wholly from kept answers are left out; a stopped one counts.
+    let state = [
+        ended(T - 90, 2, AskKind::Answer, Outcome::Stopped, 14_500, Reused::Some),
+        ended(T - 80, 2, AskKind::Answer, Outcome::Failed("x".into()), 900_000, Reused::None),
+        ended(T - 70, 2, AskKind::Answer, Outcome::Finished, 1_000, Reused::All),
+    ].into_iter().fold(state, |s, m| step(s, m).0);
+    let (state, t) = typical(state, Reader { id: 2, owner: false }, T);
+    assert_eq!(t[0], TypicalTime { kind: AskKind::Answer, usual: 12, long: 14, answers: 5 }, "of 10, 11, 12, 13 and 14.5 seconds; a half goes to the even second");
+    assert_eq!((t[1].usual, t[1].long, t[1].answers), (150, 300, 0), "going deeper has its own");
+    // Sixty days on, they no longer count.
+    let (_, t) = typical(state, Reader { id: 2, owner: false }, T + 60 * DAY);
+    assert_eq!((t[0].usual, t[0].long, t[0].answers), (75, 180, 0));
+
+    // The same made-up histories given to the original's own code gave these.
+    for (seed, original) in [(1, "answer:75/180/4 deeper:181/198/6"), (2, "answer:98/160/5 deeper:150/300/4"), (3, "answer:78/182/6 deeper:150/300/4"), (4, "answer:46/137/9 deeper:176/198/6"), (5, "answer:134/199/9 deeper:133/178/8")] {
+        assert_eq!(made_up_case(seed), original, "history {seed}");
+    }
+    // To compare many more: TYPICAL_OUT=file TYPICAL_CASES=2000 writes one line a history.
+    if let (Ok(file), Ok(cases)) = (std::env::var("TYPICAL_OUT"), std::env::var("TYPICAL_CASES")) {
+        let lines: Vec<String> = (1..=cases.parse::<u64>().unwrap()).map(|seed| format!("{seed} {}", made_up_case(seed))).collect();
+        std::fs::write(file, lines.join("\n") + "\n").unwrap();
+    }
+}

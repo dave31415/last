@@ -33,6 +33,11 @@ impl Library for Shelf {
         all.push(WrittenOn { kind: WrittenKind::Sermon, ..on("Sermons", "Spurgeon", "Isaiah 53:5", "A sermon, not commentary.".into()) });
         all
     }
+    fn listed_on(&self, references: &[Reference]) -> Vec<OnPassage> {
+        (references.iter().flat_map(|r| self.written_on(r)))
+            .map(|w| OnPassage { place: w.place, work: w.work.clone(), sermon: w.kind == WrittenKind::Sermon, author: format!("John {}", w.author), title: w.work, span: w.on, citation: w.citation, words: 0, marks: w.marks })
+            .collect()
+    }
 }
 
 fn ann() -> Reader { Reader { id: 1, owner: false } }
@@ -49,21 +54,37 @@ fn wrote(id: u64, text: &str) -> In {
 }
 fn go(state: State, msg: In) -> (State, Vec<Out>) { step(state, msg, &Shelf) }
 fn asked(out: &[Out]) -> &WritingRequest {
-    match out { [Out::Writing(w)] => w, other => panic!("expected one request to the model, got {other:?}") }
+    match out { [Out::RequestsReply(_), Out::Writing(w)] => w, other => panic!("expected a reply and one request to the model, got {other:?}") }
 }
 fn reply(out: &[Out]) -> &Reply {
-    match out { [Out::RequestsReply(r)] => r, other => panic!("expected one reply, got {other:?}") }
+    match out { [Out::RequestsReply(r)] | [Out::RequestsReply(r), Out::Writing(_)] => r, other => panic!("expected one reply, got {other:?}") }
+}
+/// The number of the writing a reader was told to follow.
+fn writing(out: &[Out]) -> u64 {
+    match &reply(out).result { Ok(Answer::Study(StudyAnswer::Writing(n))) => *n, other => panic!("expected a writing to follow, got {other:?}") }
+}
+fn follow(state: State, reader: Reader, writing: u64, after: u32, now: u64) -> (State, Result<SoFar, String>) {
+    let (state, out) = go(state, In::Requests(ExplanationRequest { id: 77, now, reader, op: ExplanationOp::Follow { writing, after } }));
+    let so_far = match &reply(&out).result { Ok(Answer::Study(StudyAnswer::SoFar(s))) => Ok(s.clone()), Err(why) => Err(why.clone()), other => panic!("{other:?}") };
+    (state, so_far)
+}
+fn source(author: &str, work: &str, on: &str) -> AidSource {
+    AidSource { place: format!("{author}.{on}"), author: format!("John {author}"), name: author.into(), work: work.into(), on: on.into(), heading: String::new(), kind: SourceKind::Commentary }
 }
 fn aid(out: &[Out]) -> StudyAid {
     match &reply(out).result { Ok(Answer::Study(StudyAnswer::Aid(a))) => a.clone(), other => panic!("expected an explanation, got {other:?}") }
 }
 /// Asks, and has the model answer with `text`.
 fn written(state: State, id: u64, now: u64, reader: Reader, verses: &str, question: &str, text: &str) -> (State, StudyAid) {
-    let (state, out) = go(state, explain(id, now, reader, verses, question, plain()));
-    let writing = asked(&out).id;
-    let (state, out) = go(state, wrote(writing, text));
-    assert_eq!(reply(&out).id, id);
-    (state, aid(&out))
+    let (state, out) = go(state, explain(id, now, reader.clone(), verses, question, plain()));
+    assert_eq!((reply(&out).id, writing(&out)), (id, asked(&out).id));
+    let n = asked(&out).id;
+    let (state, out) = go(state, wrote(n, text));
+    assert!(out.is_empty());
+    let (state, so_far) = follow(state, reader, n, 0, now);
+    let so_far = so_far.unwrap();
+    assert!(so_far.ended && so_far.error.is_none());
+    (state, StudyAid { text: so_far.more.trim().into(), sources: so_far.sources, written: now, model: "small".into() })
 }
 
 #[test]
@@ -73,17 +94,18 @@ fn plain_explanations_are_reused() {
     assert_eq!((w.kind, w.reader, w.now), (WritingKind::Explanation, Some(1), T));
     assert!(w.instructions.contains("about 100 to 150 words") && w.instructions.contains("About you: New to the faith"));
     assert!(w.passages.starts_with("Isaiah 53:4–6 (KJV):\n53:4 the words of Isaiah 53:4–6 in KJV\n\nThe reader asks what these verses mean."));
-    assert!(w.passages.contains("## Calvin: Commentary on Isaiah (on Isaiah 53:4, Isaiah 53:5–6)\nHe bore our griefs. word"));
-    assert!(w.passages.contains("## Henry: Whole Bible (on Isaiah 53:4–9)\nThe sufferings of Christ."));
+    assert!(w.passages.contains("## Calvin: John Calvin, Commentary on Isaiah (on Isaiah 53:4, Isaiah 53:5–6)\nHe bore our griefs. word"));
+    assert!(w.passages.contains("## Henry: John Henry, Whole Bible (on Isaiah 53:4–9)\nThe sufferings of Christ."));
     assert!(!w.passages.contains("Owner only") && !w.passages.contains("A sermon"), "it is written only from commentaries every reader may see");
     // Each commentary is cut to its share of the words.
     assert!(w.passages.contains("word […]") && w.passages.split_whitespace().count() < 6_200);
 
     let (state, out) = go(state, wrote(w.id, "  He suffered for us.\n"));
-    let first = aid(&out);
-    assert_eq!(reply(&out).id, 1);
-    assert_eq!(first, StudyAid { text: "He suffered for us.".into(), sources: vec!["Calvin on Isaiah 53:4".into(), "Calvin on Isaiah 53:5–6".into(), "Henry on Isaiah 53:4–9".into()], written: T, model: "small".into() });
+    assert!(out.is_empty());
     assert_eq!(state.kept(), 1);
+    let (state, out) = go(state, explain(11, T + 1, ann(), "isa 53:4-6", "", plain()));
+    let first = aid(&out);
+    assert_eq!(first, StudyAid { text: "He suffered for us.".into(), sources: vec![source("Calvin", "Commentary on Isaiah", "Isaiah 53:4"), source("Calvin", "Commentary on Isaiah", "Isaiah 53:5–6"), source("Henry", "Whole Bible", "Isaiah 53:4–9")], written: T, model: "small".into() });
 
     // Another reader, the same settings, the same verses typed another way: given at once.
     let (state, out) = go(state, explain(2, T + 50, ben(), "Isaiah 53:4–6", "", plain()));
@@ -91,7 +113,8 @@ fn plain_explanations_are_reused() {
     // Other settings: written again, and kept beside the first.
     let (state, out) = go(state, explain(3, T + 60, ben(), "Isaiah 53:4–6", "", scholar()));
     let id = asked(&out).id;
-    let (state, out) = go(state, wrote(id, "The servant bears sin vicariously."));
+    let (state, _) = go(state, wrote(id, "The servant bears sin vicariously."));
+    let (state, out) = go(state, explain(33, T + 61, ben(), "Isaiah 53:4–6", "", scholar()));
     assert_eq!(aid(&out).text, "The servant bears sin vicariously.");
     assert_eq!(state.kept(), 2);
     let (_, out) = go(state, explain(4, T + 70, ann(), "isa 53", "", plain()));
@@ -103,8 +126,9 @@ fn questions_are_not_kept() {
     let (state, out) = go(State::default(), explain(1, T, ann(), "isa 53:4-6", "Who is 'he'?", plain()));
     let w = asked(&out).clone();
     assert!(w.passages.contains("The reader's question: Who is 'he'?"));
-    let (state, out) = go(state, wrote(w.id, "The servant."));
-    assert_eq!(aid(&out).text, "The servant.");
+    let (state, _) = go(state, wrote(w.id, "The servant."));
+    let (state, so_far) = follow(state, ann(), w.id, 0, T);
+    assert_eq!(so_far.unwrap().more, "The servant.");
     assert_eq!(state.kept(), 0);
     // The same question again is written again; and it did not become the kept explanation.
     let (state, out) = go(state, explain(2, T + 1, ann(), "isa 53:4-6", "Who is 'he'?", plain()));
@@ -138,7 +162,7 @@ fn daily_limit_is_enforced() {
     // The owner has no limit.
     let mut state = state;
     for i in 0..5 {
-        let (s, out) = go(state, explain(10 + i, T + 40, owner(), "John 3:16", "Why?", plain()));
+        let (s, out) = go(state, explain(10 + i, T + 40, owner(), "John 3:16", &format!("Why {i}?"), plain()));
         assert!(asked(&out).passages.contains("John 3:16"));
         state = s;
     }
@@ -160,7 +184,7 @@ fn bad_references_are_refused() {
     }
     // Nor did it count against the reader's day.
     for i in 0..DEFAULT_LIMIT as u64 {
-        let (s, out) = go(state, explain(i, T, ann(), "John 3:16", "Why?", plain()));
+        let (s, out) = go(state, explain(i, T, ann(), "John 3:16", &format!("Why {i}?"), plain()));
         asked(&out);
         state = s;
     }
@@ -191,14 +215,25 @@ fn readers_waiting_for_the_same_explanation_share_it() {
     let (state, out) = go(State::default(), explain(1, T, ann(), "isa 53:4-6", "", plain()));
     let id = asked(&out).id;
     let (state, out) = go(state, explain(2, T + 1, ben(), "Isaiah 53:4-6", "", plain()));
-    assert!(out.is_empty(), "the model is not asked twice");
-    let (state, out) = go(state, wrote(id, "He suffered for us."));
-    let ids: Vec<u64> = out.iter().map(|o| match o { Out::RequestsReply(r) => { assert!(r.result.is_ok()); r.id } other => panic!("{other:?}") }).collect();
-    assert_eq!(ids, vec![1, 2]);
-    // A reply nobody is waiting for changes nothing.
+    assert_eq!(out.len(), 1, "the model is not asked twice");
+    assert_eq!(writing(&out), id, "the second reader follows the first writing");
+    let (state, _) = go(state, wrote(id, "He suffered for us."));
+    assert_eq!(follow(State::default(), ann(), id, 0, T).1, Err("That is no longer being written. Ask for it again.".into()));
+    let (state, a) = follow(state, ann(), id, 0, T + 2);
+    let (state, b) = follow(state, ben(), id, 0, T + 2);
+    assert_eq!(a, b);
+    assert_eq!(a.unwrap().more, "He suffered for us.");
+    // A result nobody is waiting for changes nothing.
     let (state, out) = go(state, wrote(id, "Again."));
     assert!(out.is_empty());
     assert_eq!(state.kept(), 1);
+    // The same reader's same question, asked twice at once, is one writing; another reader's is another.
+    let (state, out) = go(state, explain(3, T + 3, ann(), "isa 53:4-6", "Who is he?", plain()));
+    let mine = asked(&out).id;
+    let (state, out) = go(state, explain(4, T + 4, ann(), "isa 53:4-6", "Who is he?", plain()));
+    assert_eq!((out.len(), writing(&out)), (1, mine));
+    let (_, out) = go(state, explain(5, T + 5, ben(), "isa 53:4-6", "Who is he?", plain()));
+    assert_ne!(asked(&out).id, mine);
 }
 
 #[test]
@@ -206,8 +241,82 @@ fn a_failed_writing_is_reported_and_not_kept() {
     let (state, out) = go(State::default(), explain(1, T, ann(), "isa 53:4-6", "", plain()));
     let id = asked(&out).id;
     let (state, out) = go(state, In::WritingReply(WritingResult { id, result: Err("The model could not be reached.".into()) }));
-    assert_eq!(reply(&out), &Reply { id: 1, result: Err("The model could not be reached.".into()) });
+    assert!(out.is_empty());
+    let (state, so_far) = follow(state, ann(), id, 0, T);
+    let so_far = so_far.unwrap();
+    assert_eq!((so_far.ended, so_far.error.as_deref(), so_far.sources.len()), (true, Some("The model could not be reached."), 3));
     assert_eq!(state.kept(), 0);
+    // Nothing is kept of it, and the next reader to ask has it written afresh.
+    let (state, out) = go(state, explain(2, T + 1, ben(), "isa 53:4-6", "", plain()));
+    let again = asked(&out).id;
+    assert_ne!(again, id);
+    // So with one that came back empty.
+    let (state, _) = go(state, wrote(again, " \n"));
+    assert_eq!(follow(state, ben(), again, 0, T + 2).1.unwrap().error.as_deref(), Some("Nothing was written. Try again."));
+}
+
+#[test]
+fn a_writing_can_be_followed() {
+    let words = |id: u64, text: &str| In::Words(WritingWords { id, text: text.into() });
+    let (state, out) = go(State::default(), explain(1, T, ann(), "isa 53:4-6", "", plain()));
+    // Answered at once, before the model has written a word.
+    let n = writing(&out);
+    assert_eq!(n, asked(&out).id);
+    let (state, so_far) = follow(state, ann(), n, 0, T);
+    assert_eq!(so_far, Ok(SoFar { more: String::new(), ended: false, error: None, sources: vec![] }));
+    // The words as they come: each time, only what is new to the asker. Counted in characters.
+    let (state, _) = go(state, words(n, "He suffered — "));
+    let (state, so_far) = follow(state, ann(), n, 0, T + 1);
+    assert_eq!(so_far.unwrap().more, "He suffered — ");
+    let (state, _) = go(state, words(n, "for us."));
+    let (state, so_far) = follow(state, ann(), n, 14, T + 2);
+    assert_eq!(so_far, Ok(SoFar { more: "for us.".into(), ended: false, error: None, sources: vec![] }));
+    // Another reader who chose the same verses joins it part-way and is given all of it so far.
+    let (state, out) = go(state, explain(2, T + 3, ben(), "isa 53:4-6", "", plain()));
+    assert_eq!(writing(&out), n);
+    let (state, so_far) = follow(state, ben(), n, 0, T + 3);
+    assert_eq!(so_far.unwrap().more, "He suffered — for us.");
+    // The end: nothing more, and what it was written from.
+    let (state, _) = go(state, wrote(n, "He suffered — for us."));
+    let (state, so_far) = follow(state, ann(), n, 21, T + 4);
+    let so_far = so_far.unwrap();
+    assert_eq!((so_far.more.as_str(), so_far.ended, &so_far.error), ("", true, &None));
+    assert_eq!(so_far.sources, vec![source("Calvin", "Commentary on Isaiah", "Isaiah 53:4"), source("Calvin", "Commentary on Isaiah", "Isaiah 53:5–6"), source("Henry", "Whole Bible", "Isaiah 53:4–9")]);
+    // Words that come after the end are dropped. An hour on, it can no longer be followed.
+    let (state, _) = go(state, words(n, " And more."));
+    let (state, so_far) = follow(state, ann(), n, 0, T + 3599);
+    assert_eq!(so_far.unwrap().more, "He suffered — for us.");
+    let (state, so_far) = follow(state, ann(), n, 0, T + 3600);
+    assert_eq!(so_far, Err("That is no longer being written. Ask for it again.".into()));
+
+    // An answer to a reader's own question is followed by that reader only.
+    let (state, out) = go(state, explain(5, T + 4000, ann(), "isa 53:4-6", "Who is he?", plain()));
+    let own = writing(&out);
+    let (state, _) = go(state, words(own, "The servant."));
+    let (state, so_far) = follow(state, ben(), own, 0, T + 4001);
+    assert_eq!(so_far, Err("That is no longer being written. Ask for it again.".into()));
+    let (_, so_far) = follow(state, ann(), own, 0, T + 4001);
+    assert_eq!(so_far.unwrap().more, "The servant.");
+}
+
+#[test]
+fn words_do_not_rewrite_the_explanations() {
+    let (mut state, _) = written(State::default(), 1, T, ann(), "isa 53:4-6", "", "He suffered for us.");
+    let (s, out) = go(state, explain(2, T + 1, ann(), "John 3:16", "", plain()));
+    state = s;
+    let n = writing(&out);
+    state.take_rows();
+    let (mut state, _) = go(state, In::Words(WritingWords { id: n, text: "God so loved".into() }));
+    let rows = state.take_rows();
+    assert_eq!(rows.iter().map(|r| r.table).collect::<Vec<_>>(), ["writings"], "one row: the writing itself");
+    // The end keeps the explanation: its own row, and the writing's.
+    let (mut state, _) = go(state, wrote(n, "God so loved the world."));
+    let mut tables: Vec<&str> = state.take_rows().iter().map(|r| r.table).collect();
+    tables.sort();
+    assert_eq!(tables, ["explanations", "writings"]);
+    // Following changes nothing that is kept.
+    let (mut state, _) = follow(state, ann(), n, 0, T + 2);
+    assert!(state.take_rows().is_empty());
 }
 
 #[test]

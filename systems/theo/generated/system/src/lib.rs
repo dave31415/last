@@ -35,6 +35,7 @@ pub enum RootIn {
     AgentEvents(shared::AgentEvent),
     SummarizerReply(shared::WritingResult),
     WriterReply(shared::WritingResult),
+    WriterWords(shared::WritingWords),
 }
 
 #[derive(Debug, Clone)]
@@ -277,6 +278,10 @@ impl System {
             RootIn::WriterReply(v) => {
                 self.trace.push(format!("(outside).writer_reply -> bible_reader/writing.writer_reply: {:?}", v));
                 q.push_back(Task::L25(c_bible_reader__writing::In::WriterReply(v.clone())));
+            }
+            RootIn::WriterWords(v) => {
+                self.trace.push(format!("(outside).writer_words -> bible_reader/writing.words: {:?}", v));
+                q.push_back(Task::L25(c_bible_reader__writing::In::Words(v.clone())));
             }
         }
         while let Some(task) = q.pop_front() {
@@ -868,6 +873,14 @@ impl System {
                             c_bible_reader__writing::Out::Usage(v) => {
                                 self.trace.push(format!("bible_reader/writing.usage -> readers/costs.writing_usage: {:?}", v));
                                 q.push_back(Task::L7(c_readers__costs::In::WritingUsage(v.clone())));
+                            }
+                            c_bible_reader__writing::Out::SummaryWords(v) => {
+                                self.trace.push(format!("bible_reader/writing.summary_words -> bible_reader/chapter_summaries.words: {:?}", v));
+                                q.push_back(Task::L21(c_bible_reader__chapter_summaries::In::Words(v.clone())));
+                            }
+                            c_bible_reader__writing::Out::ExplanationWords(v) => {
+                                self.trace.push(format!("bible_reader/writing.explanation_words -> bible_reader/verse_explanations.words: {:?}", v));
+                                q.push_back(Task::L22(c_bible_reader__verse_explanations::In::Words(v.clone())));
                             }
                         }
                     }

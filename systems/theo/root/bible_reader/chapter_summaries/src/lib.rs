@@ -5,12 +5,12 @@ extern crate alloc;
 mod ports;
 pub use ports::{In, Out};
 
-use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, ChapterSummaryOp, Library, Reader, ReaderId, Reference, Reply, Standing, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, DAY};
+use shared::stored::Table;
+use shared::{AidSource, Answer, ChapterSummaryOp, Library, Reader, ReaderId, Reference, Reply, SoFar, Standing, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
 
 /// How much commentary one summary reads. Each commentator gets a share of it, so that a long
 /// one cannot crowd out the rest.
@@ -19,6 +19,10 @@ pub const MIN_SHARE: usize = 3_000;
 /// New summaries a reader may have written in a day, unless the owner says otherwise.
 pub const DEFAULT_PER_DAY: u32 = 10;
 pub const MOST_PER_DAY: u32 = 1000;
+/// How long a writing can be followed after it was asked for, and how long one is waited for
+/// before it is taken to be lost.
+pub const FOLLOWED_FOR: u64 = 3600;
+pub const WAITED_FOR: u64 = 600;
 
 pub const INSTRUCTIONS: &str = "You write study notes on a chapter of the Bible for a church's adult Bible study,
 like the notes in a good study Bible. You are given what several commentaries in the library say
@@ -39,6 +43,8 @@ about the chapter. Summarise them; add nothing of your own.
 - About 350 to 500 words, in Markdown: the opening paragraph, then the notes as a list. No
   headings, no closing summary, nothing about these instructions.";
 
+const NOT_BEING_WRITTEN: &str = "That is no longer being written. Ask for it again.";
+
 type Chapter = (String, u32);
 
 struct Kept {
@@ -50,26 +56,37 @@ struct Kept {
 }
 shared::stored!(struct Kept { aid, by, asked, withdrawn });
 
-/// A summary being written.
+/// A summary being written, or one that has just ended: its words so far, for whoever follows it.
 struct Job {
     chapter: Chapter,
     by: ReaderId,
     asked: u64,
-    sources: Vec<String>,
-    /// The requests to answer when it arrives.
-    waiting: Vec<u64>,
+    sources: Vec<AidSource>,
+    text: String,
+    ended: bool,
+    error: Option<String>,
 }
-shared::stored!(struct Job { chapter, by, asked, sources, waiting });
+shared::stored!(struct Job { chapter, by, asked, sources, text, ended, error });
 
+impl Job {
+    /// Still expected from the model.
+    fn live(&self, now: u64) -> bool {
+        !self.ended && self.asked + WAITED_FOR > now
+    }
+}
+
+/// Both are tables, kept a row at a time: the words of a summary as they arrive rewrite only
+/// that writing's row, never the summaries already kept.
 #[derive(Default)]
 pub struct State {
-    kept: BTreeMap<Chapter, Kept>,
-    /// My request to writing -> what it is writing.
-    writing: BTreeMap<u64, Job>,
     last_request: u64,
     per_day: Option<u32>,
+    /// The summaries kept, by chapter.
+    summaries: Table<Chapter, Kept>,
+    /// Each writing by its number, which is also my request to writing for it.
+    writings: Table<u64, Job>,
 }
-shared::stored!(struct State { kept, writing, last_request, per_day });
+shared::stored!(struct State { last_request, per_day } tables { summaries, writings });
 
 impl State {
     pub fn daily_limit(&self) -> u32 {
@@ -77,62 +94,56 @@ impl State {
     }
 }
 
-/// The commentary on a passage: the sources as the reader lists them, and the text for the
-/// model, each work's sections together and cut to its share of the words.
+/// The commentary on a chapter: its sources as the reader lists them, and the text for the model.
 /// A summary is kept for everyone, so whoever asks, it is written only from commentaries every
 /// reader may see and a model may be given.
-fn gather(library: &dyn Library, reference: &Reference) -> (Vec<String>, String) {
-    let mut items = library.written_on(reference);
-    items.retain(|i| i.kind == WrittenKind::Commentary && i.marks.for_everyone_through_a_model());
-    let mut works: Vec<(&str, &str)> = Vec::new();
-    for i in &items {
-        if !works.contains(&(i.work.as_str(), i.author.as_str())) {
-            works.push((&i.work, &i.author));
-        }
-    }
-    let share = MIN_SHARE.max(TOTAL_WORDS / works.len().max(1));
-    let mut blocks = Vec::new();
-    for (work, author) in works {
-        let mine = || items.iter().filter(|i| i.work == work && i.author == author);
-        let mut words: Vec<&str> = mine().flat_map(|i| i.text.split_whitespace()).take(share + 1).collect();
-        if words.len() > share {
-            words[share] = "[…]";
-        }
-        let mut spans: Vec<&str> = Vec::new();
-        for i in mine() {
-            if !spans.contains(&i.on.as_str()) {
-                spans.push(&i.on);
+fn gather(library: &dyn Library, reference: &Reference) -> (Vec<AidSource>, String) {
+    let mut listed = library.listed_on(core::slice::from_ref(reference));
+    listed.retain(|l| !l.sermon && l.marks.for_everyone_through_a_model());
+    let text = shared::commentary_for_a_model(&listed, &library.written_on(reference), TOTAL_WORDS, MIN_SHARE);
+    (shared::commentary_sources(&listed), text)
+}
+
+/// What the model has reported: more words, or the end.
+fn from_the_model(mut state: State, msg: In) -> State {
+    match msg {
+        In::Words(w) => {
+            if state.writings.get(&w.id).is_some_and(|job| !job.ended) {
+                if let Some(job) = state.writings.get_mut(&w.id) {
+                    job.text.push_str(&w.text);
+                }
             }
         }
-        blocks.push(format!("## {author}: {work} (on {})\n{}", spans.join(", "), words.join(" ")));
-    }
-    let sources = items.iter().map(|i| if i.citation.is_empty() { format!("{}, {}", i.author, i.work) } else { i.citation.clone() }).collect();
-    (sources, blocks.join("\n\n"))
-}
-
-fn aid(text: Result<StudyAid, String>) -> Result<Answer, String> {
-    text.map(|a| Answer::Study(StudyAnswer::Aid(a)))
-}
-
-pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
-    let req = match msg {
         In::WritingReply(done) => {
-            let Some(job) = state.writing.remove(&done.id) else { return (state, vec![]) };
-            let result = match done.result {
-                Ok(w) if !w.text.trim().is_empty() => Ok(StudyAid { text: w.text.trim().to_string(), sources: job.sources, written: job.asked, model: w.model }),
-                Ok(_) => Err("It couldn't be written. Please try again.".to_string()),
-                Err(why) => Err(why),
-            };
-            if let Ok(a) = &result {
-                state.kept.insert(job.chapter, Kept { aid: a.clone(), by: job.by, asked: job.asked, withdrawn: false });
+            if state.writings.get(&done.id).is_none_or(|job| job.ended) {
+                return state;
             }
-            let out = job.waiting.into_iter().map(|id| Out::RequestsReply(Reply { id, result: aid(result.clone()) })).collect();
-            return (state, out);
+            let Some(job) = state.writings.get_mut(&done.id) else { return state };
+            job.ended = true;
+            match done.result {
+                Ok(w) if !w.text.trim().is_empty() => {
+                    // The finished piece is the whole of it, whether or not its words came first.
+                    job.text = w.text;
+                    let aid = StudyAid { text: job.text.trim().to_string(), sources: job.sources.clone(), written: job.asked, model: w.model };
+                    let (chapter, kept) = (job.chapter.clone(), Kept { aid, by: job.by, asked: job.asked, withdrawn: false });
+                    state.summaries.insert(chapter, kept);
+                }
+                Ok(_) => job.error = Some("It couldn't be written. Please try again.".to_string()),
+                Err(why) => job.error = Some(why),
+            }
         }
-        In::Requests(req) => req,
-    };
+        In::Requests(_) => {}
+    }
+    state
+}
+
+pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
+    let In::Requests(req) = msg else { return (from_the_model(state, msg), vec![]) };
+    let mut state = state;
     let (id, now, Reader { id: who, owner }) = (req.id, req.now, req.reader);
+    state.writings.retain(|_, job| job.asked + FOLLOWED_FOR > now);
     let reply = |result| vec![Out::RequestsReply(Reply { id, result })];
+    let study = |answer| Ok(Answer::Study(answer));
     let (book, chapter) = match &req.op {
         ChapterSummaryOp::SetDailyLimit(n) => {
             let result = if !owner {
@@ -145,55 +156,69 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
             };
             return (state, reply(result));
         }
+        ChapterSummaryOp::Follow { writing, after } => {
+            let result = match state.writings.get(writing) {
+                None => Err(NOT_BEING_WRITTEN.to_string()),
+                Some(job) => study(StudyAnswer::SoFar(SoFar {
+                    more: job.text.chars().skip(*after as usize).collect(),
+                    ended: job.ended,
+                    error: job.error.clone(),
+                    sources: if job.ended { job.sources.clone() } else { vec![] },
+                })),
+            };
+            return (state, reply(result));
+        }
         ChapterSummaryOp::Look { book, chapter } | ChapterSummaryOp::Get { book, chapter } | ChapterSummaryOp::Forget { book, chapter } | ChapterSummaryOp::Withdraw { book, chapter, .. } => (book, *chapter),
     };
     let typed = format!("{book} {chapter}");
     let Some(reference) = library.understand(&typed) else { return (state, reply(Err(format!("Not a Bible chapter: '{typed}'")))) };
     let key: Chapter = (reference.book.clone(), reference.from.0);
-    let being_written = state.writing.iter_mut().find(|(_, j)| j.chapter == key).map(|(_, j)| j);
+    let being_written = state.writings.iter().find(|(_, j)| j.chapter == key && j.live(now)).map(|(n, _)| *n);
     let none = || Err("There is no summary of this chapter.".to_string());
     let result = match req.op {
-        ChapterSummaryOp::Look { .. } => Ok(Answer::Study(StudyAnswer::Standing(match state.kept.get(&key) {
+        ChapterSummaryOp::Look { .. } => study(StudyAnswer::Standing(match state.summaries.get(&key) {
             Some(k) if k.withdrawn => Standing::Withdrawn,
             Some(k) => Standing::Kept(k.aid.clone()),
             None if being_written.is_some() => Standing::BeingWritten,
             None => Standing::NoneYet,
-        }))),
+        })),
         ChapterSummaryOp::Withdraw { .. } | ChapterSummaryOp::Forget { .. } if !owner => Err("Only the owner can do that.".to_string()),
-        ChapterSummaryOp::Withdraw { withdrawn, .. } => match state.kept.get_mut(&key) {
+        ChapterSummaryOp::Withdraw { withdrawn, .. } => match state.summaries.get_mut(&key) {
             Some(k) => {
                 k.withdrawn = withdrawn;
                 Ok(Answer::Done)
             }
             None => none(),
         },
-        ChapterSummaryOp::Forget { .. } => state.kept.remove(&key).map_or_else(none, |_| Ok(Answer::Done)),
-        ChapterSummaryOp::Get { .. } => match state.kept.get(&key) {
-            Some(k) if k.withdrawn => Err("The summary of this chapter has been withdrawn.".to_string()),
-            Some(k) => aid(Ok(k.aid.clone())),
-            None => {
-                if let Some(job) = being_written {
-                    job.waiting.push(id);
-                    return (state, vec![]);
-                }
+        ChapterSummaryOp::Forget { .. } => state.summaries.remove(&key).map_or_else(none, |_| Ok(Answer::Done)),
+        ChapterSummaryOp::Get { .. } => match (state.summaries.get(&key), being_written) {
+            (Some(k), _) if k.withdrawn => Err("The summary of this chapter has been withdrawn.".to_string()),
+            (Some(k), _) => study(StudyAnswer::Aid(k.aid.clone())),
+            (None, Some(writing)) => study(StudyAnswer::Writing(writing)),
+            (None, None) => {
                 let per_day = state.daily_limit();
                 let fresh = |by: ReaderId, asked: u64| by == who && asked + DAY > now;
-                let today = state.kept.values().filter(|k| fresh(k.by, k.asked)).count() + state.writing.values().filter(|j| fresh(j.by, j.asked)).count();
+                let today = state.summaries.iter().filter(|(_, k)| fresh(k.by, k.asked)).count() + state.writings.iter().filter(|(_, j)| j.by == who && j.live(now)).count();
                 if !owner && today >= per_day as usize {
                     return (state, reply(Err(format!("You've asked for {per_day} new summaries today. Ones already written are still there to read; try a new one tomorrow."))));
                 }
                 let (sources, text) = gather(library, &reference);
-                if sources.is_empty() {
-                    return (state, reply(Err("No commentary in the library is on this chapter yet.".to_string())));
-                }
                 state.last_request += 1;
                 let mine = state.last_request;
-                let passages = format!("Study notes on {} {}, from these commentaries:\n\n{text}", key.0, key.1);
-                state.writing.insert(mine, Job { chapter: key, by: who, asked: now, sources, waiting: vec![id] });
-                return (state, vec![Out::Writing(WritingRequest { id: mine, now, reader: Some(who), kind: WritingKind::ChapterSummary, instructions: INSTRUCTIONS.to_string(), passages })]);
+                let mut job = Job { chapter: key.clone(), by: who, asked: now, sources, text: String::new(), ended: false, error: None };
+                let mut out = reply(study(StudyAnswer::Writing(mine)));
+                if job.sources.is_empty() {
+                    // Nothing to write from: the writing ends at once, and whoever follows it is told why.
+                    (job.ended, job.error) = (true, Some("No commentary in the library is on this chapter yet.".to_string()));
+                } else {
+                    let passages = format!("Study notes on {} {}, from these commentaries:\n\n{text}", key.0, key.1);
+                    out.push(Out::Writing(WritingRequest { id: mine, now, reader: Some(who), kind: WritingKind::ChapterSummary, instructions: INSTRUCTIONS.to_string(), passages }));
+                }
+                state.writings.insert(mine, job);
+                return (state, out);
             }
         },
-        ChapterSummaryOp::SetDailyLimit(_) => Ok(Answer::Done), // answered above
+        ChapterSummaryOp::SetDailyLimit(_) | ChapterSummaryOp::Follow { .. } => Ok(Answer::Done), // answered above
     };
     (state, reply(result))
 }

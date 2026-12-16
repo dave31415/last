@@ -44,6 +44,7 @@ pub enum PeopleAnswer {
     Attention(AttentionReport),
     HappeningNow(HappeningNow),
     PublicLinks(Vec<crate::OwnerLink>),
+    Typical(Vec<TypicalTime>),
 }
 
 // ---------------------------------------------------------------- site
@@ -109,6 +110,14 @@ pub enum LogOp {
     SignUpsToday { address: String },
     /// The latest events, newest first.
     Events { days: u64, most: u32 },
+    /// Someone at this address is about to try a password, a sign-up answer or an invitation
+    /// code. The try is counted as a failure until `NotAFailure` takes it back, so that tries
+    /// sent together are all counted. Refused once the address has failed too often lately.
+    /// `username` is the account tried, if it is a sign-in; `who` is for the owner's list.
+    Try { address: String, who: String, username: String },
+    /// The last try from this address did not fail. After a sign-in, the earlier failures at
+    /// the same username are forgotten too, but never those at another's.
+    NotAFailure { address: String, username: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -178,6 +187,9 @@ pub enum CostOp {
     Report { days: u32, of: Option<ReaderId> },
     /// The owner only: how the answers of the last so many days ended, and those that went wrong.
     Answers { days: u32 },
+    /// How long an answer usually takes, for telling a reader what to expect while one is being
+    /// written. Anyone signed in may ask.
+    Typical,
 }
 
 /// What the AI was paid for.
@@ -304,6 +316,18 @@ pub struct SpeedLine {
     /// The agent's steps and lookups for one answer, on average, in thousandths.
     pub steps_thousandths: u64,
     pub lookups_thousandths: u64,
+}
+
+/// How long answers of one kind have usually taken lately, in whole seconds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypicalTime {
+    pub kind: AskKind,
+    /// The middle one: half took longer.
+    pub usual: u32,
+    /// One in ten took longer than this.
+    pub long: u32,
+    /// How many answers this rests on. With too few, `usual` and `long` are fixed starting values.
+    pub answers: u32,
 }
 
 /// What Theo has cost over a stretch of days.

@@ -15,13 +15,16 @@ mod outside;
 mod st;
 mod door;
 mod door_admin;
+mod door_aids;
 mod door_books;
+mod door_guard;
 mod door_library;
 mod door_names;
 mod door_owner;
 mod door_public;
 mod http;
 mod own_page;
+mod status;
 
 use std::path::PathBuf;
 

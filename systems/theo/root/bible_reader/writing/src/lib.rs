@@ -8,7 +8,7 @@ pub use ports::{Caller, In, Out};
 use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{ReaderId, UsageReport, WritingKind, WritingRequest, WritingResult};
+use shared::{ReaderId, UsageReport, WritingKind, WritingRequest, WritingResult, WritingWords};
 
 /// A piece the model has been asked for and has not yet answered.
 struct Asked {
@@ -42,6 +42,12 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             state.waiting.insert(state.last_request, Asked { caller, id: req.id, at: req.now, reader: req.reader, kind: req.kind });
             vec![Out::Writer(WritingRequest { id: state.last_request, ..req })]
         }
+        // The model's words on the way: only a summary and an explanation are shown meanwhile.
+        In::Words(w) => match state.waiting.get(&w.id).map(|asked| (asked.kind, WritingWords { id: asked.id, text: w.text })) {
+            Some((WritingKind::ChapterSummary, words)) => vec![Out::SummaryWords(words)],
+            Some((WritingKind::Explanation, words)) => vec![Out::ExplanationWords(words)],
+            _ => vec![],
+        },
         In::WriterReply(done) => match state.waiting.remove(&done.id) {
             None => vec![],
             Some(asked) => {

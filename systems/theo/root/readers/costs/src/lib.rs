@@ -3,6 +3,7 @@
 extern crate alloc;
 
 mod ports;
+pub mod typical;
 pub use ports::{Caller, In, Out};
 
 use alloc::collections::BTreeMap;
@@ -159,6 +160,8 @@ fn answers(state: &State, now: u64, days: u32) -> AnswerReport {
 
 fn answer(state: &State, now: u64, reader: &Reader, op: CostOp) -> Result<PeopleAnswer, String> {
     let (days, own) = match op {
+        // What to expect of an answer is for every reader.
+        CostOp::Typical => return Ok(PeopleAnswer::Typical(typical::typical(&state.endings, now))),
         CostOp::Totals { days } | CostOp::Answers { days } => (days, false),
         CostOp::Report { days, of } => (days, of == Some(reader.id)),
     };
@@ -172,6 +175,7 @@ fn answer(state: &State, now: u64, reader: &Reader, op: CostOp) -> Result<People
         CostOp::Totals { days } => PeopleAnswer::Costs(totals(state, now.saturating_sub(days as u64 * DAY))),
         CostOp::Report { days, of } => PeopleAnswer::CostReport(report(state, now, days, of)),
         CostOp::Answers { days } => PeopleAnswer::AnswerReport(answers(state, now, days)),
+        CostOp::Typical => PeopleAnswer::Typical(typical::typical(&state.endings, now)),
     })
 }
 

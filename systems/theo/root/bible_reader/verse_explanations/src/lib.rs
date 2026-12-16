@@ -10,7 +10,8 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, ExplanationOp, Library, ReaderId, Reply, Settings, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, WrittenOn, DAY};
+use shared::stored::Table;
+use shared::{AidSource, Answer, ExplanationOp, Library, ReaderId, Reply, Settings, SoFar, StudyAid, StudyAnswer, WritingKind, WritingRequest, DAY};
 
 /// New explanations a reader may have in a day unless the owner says otherwise, and the most
 /// the owner may allow.
@@ -19,6 +20,10 @@ pub const MOST_LIMIT: u32 = 1000;
 /// The words of commentary given to the model in all, and the least each commentary gets.
 pub const TOTAL_WORDS: usize = 12_000;
 pub const MIN_SHARE: usize = 1_500;
+/// How long a writing can be followed after it was asked for, and how long one is waited for
+/// before it is taken to be lost.
+pub const FOLLOWED_FOR: u64 = 3600;
+pub const WAITED_FOR: u64 = 600;
 /// The longest verses and question taken, in characters.
 const MOST_VERSES: usize = 100;
 const MOST_QUESTION: usize = 500;
@@ -47,92 +52,83 @@ You are given the verses and what several commentaries in the library say about 
 /// What a kept explanation is kept under: the verses as properly written, and the settings.
 type Key = (String, Vec<(String, String)>);
 
-/// An explanation being written.
-struct Waiting {
-    /// The requests to answer with it. Several readers may be waiting for the same kept one.
-    requests: Vec<u64>,
+const NOT_BEING_WRITTEN: &str = "That is no longer being written. Ask for it again.";
+
+/// An explanation being written, or one that has just ended: its words so far, for whoever
+/// follows it.
+struct Job {
     /// Where to keep it; none for an answer to a reader's own question.
     key: Option<Key>,
-    sources: Vec<String>,
+    /// Whose it is, and the question they put (empty: what do these verses mean?).
+    by: ReaderId,
+    question: String,
+    sources: Vec<AidSource>,
     asked: u64,
+    text: String,
+    ended: bool,
+    error: Option<String>,
 }
-shared::stored!(struct Waiting { requests, key, sources, asked });
+shared::stored!(struct Job { key, by, question, sources, asked, text, ended, error });
 
+/// The explanations and the writings are tables, kept a row at a time: the words of an
+/// explanation as they arrive rewrite only that writing's row.
 #[derive(Default)]
 pub struct State {
-    kept: BTreeMap<Key, StudyAid>,
     /// When each reader had a new explanation begun, within the last day.
     begun: BTreeMap<ReaderId, Vec<u64>>,
     limit: Option<u32>,
     last_request: u64,
-    waiting: BTreeMap<u64, Waiting>,
+    explanations: Table<Key, StudyAid>,
+    /// Each writing by its number, which is also my request to writing for it.
+    writings: Table<u64, Job>,
 }
-shared::stored!(struct State { kept, begun, limit, last_request, waiting });
+shared::stored!(struct State { begun, limit, last_request } tables { explanations, writings });
 
 impl State {
     /// For tests: how many explanations are kept.
     pub fn kept(&self) -> usize {
-        self.kept.len()
+        self.explanations.len()
     }
 }
 
-/// What the commentaries say, for the model: each work's sections together, cut to its share of
-/// the words. With it, the works as the reader lists them.
-fn commentary(found: &[WrittenOn]) -> (Vec<String>, String) {
-    let mut works: Vec<(&WrittenOn, Vec<&WrittenOn>)> = Vec::new();
-    for w in found {
-        match works.iter_mut().find(|(first, _)| first.work == w.work) {
-            Some((_, sections)) => sections.push(w),
-            None => works.push((w, vec![w])),
-        }
-    }
-    let share = MIN_SHARE.max(TOTAL_WORDS / works.len().max(1));
-    let mut sources: Vec<String> = Vec::new();
-    let mut blocks: Vec<String> = Vec::new();
-    for (first, sections) in &works {
-        let mut spans: Vec<&str> = Vec::new();
-        let mut words: Vec<&str> = Vec::new();
-        for s in sections {
-            if !spans.contains(&s.on.as_str()) {
-                spans.push(&s.on);
-            }
-            if !sources.contains(&s.citation) {
-                sources.push(s.citation.clone());
-            }
-            if words.len() < share {
-                words.extend(s.text.split_whitespace());
-            }
-        }
-        if words.len() >= share {
-            words.truncate(share);
-            words.push("[…]");
-        }
-        blocks.push(format!("## {}: {} (on {})\n{}", first.author, first.work, spans.join(", "), words.join(" ")));
-    }
-    (sources, blocks.join("\n\n"))
-}
-
-pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
-    let req = match msg {
-        In::WritingReply(done) => {
-            let Some(w) = state.waiting.remove(&done.id) else { return (state, vec![]) };
-            let result = match done.result {
-                Err(why) => Err(why),
-                Ok(written) if written.text.trim().is_empty() => Err("Nothing was written. Try again.".to_string()),
-                Ok(written) => {
-                    let aid = StudyAid { text: written.text.trim().to_string(), sources: w.sources, written: w.asked, model: written.model };
-                    if let Some(key) = w.key {
-                        state.kept.insert(key, aid.clone());
-                    }
-                    Ok(Answer::Study(StudyAnswer::Aid(aid)))
-                }
-            };
-            let out = w.requests.into_iter().map(|id| Out::RequestsReply(Reply { id, result: result.clone() })).collect();
-            return (state, out);
-        }
-        In::Requests(req) => req,
+/// What the model has reported: more words, or the end.
+fn from_the_model(mut state: State, msg: In) -> State {
+    let id = match &msg {
+        In::Words(w) => w.id,
+        In::WritingReply(done) => done.id,
+        In::Requests(_) => return state,
     };
+    if state.writings.get(&id).is_none_or(|job| job.ended) {
+        return state;
+    }
+    let Some(job) = state.writings.get_mut(&id) else { return state };
+    match msg {
+        In::Words(w) => job.text.push_str(&w.text),
+        In::WritingReply(done) => {
+            job.ended = true;
+            match done.result {
+                Err(why) => job.error = Some(why),
+                Ok(written) if written.text.trim().is_empty() => job.error = Some("Nothing was written. Try again.".to_string()),
+                Ok(written) => {
+                    // The finished piece is the whole of it, whether or not its words came first.
+                    job.text = written.text;
+                    if let Some(key) = job.key.clone() {
+                        let aid = StudyAid { text: job.text.trim().to_string(), sources: job.sources.clone(), written: job.asked, model: written.model };
+                        state.explanations.insert(key, aid);
+                    }
+                }
+            }
+        }
+        In::Requests(_) => {}
+    }
+    state
+}
+
+pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
+    let In::Requests(req) = msg else { return (from_the_model(state, msg), vec![]) };
+    let mut state = state;
     let (now, reader) = (req.now, req.reader);
+    state.writings.retain(|_, job| job.asked + FOLLOWED_FOR > now);
     let refuse = |state: State, why: String| (state, vec![Out::RequestsReply(Reply { id: req.id, result: Err(why) })]);
     let (verses, question, settings) = match req.op {
         ExplanationOp::SetDailyLimit(limit) => {
@@ -143,6 +139,19 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
             } else {
                 state.limit = Some(limit);
                 Ok(Answer::Done)
+            };
+            return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
+        }
+        ExplanationOp::Follow { writing, after } => {
+            // An answer to a reader's own question is that reader's alone.
+            let result = match state.writings.get(&writing).filter(|job| job.key.is_some() || job.by == reader.id) {
+                None => Err(NOT_BEING_WRITTEN.to_string()),
+                Some(job) => Ok(Answer::Study(StudyAnswer::SoFar(SoFar {
+                    more: job.text.chars().skip(after as usize).collect(),
+                    ended: job.ended,
+                    error: job.error.clone(),
+                    sources: if job.ended { job.sources.clone() } else { vec![] },
+                }))),
             };
             return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
         }
@@ -157,7 +166,7 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
     };
     let Settings(settings) = settings;
     let key: Option<Key> = question.is_empty().then(|| (reference.written.clone(), settings.clone()));
-    if let Some(aid) = key.as_ref().and_then(|k| state.kept.get(k)) {
+    if let Some(aid) = key.as_ref().and_then(|k| state.explanations.get(k)) {
         let result = Ok(Answer::Study(StudyAnswer::Aid(aid.clone())));
         return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
     }
@@ -167,26 +176,29 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
     if !reader.owner && today.len() >= per_day as usize {
         return refuse(state, format!("You've had {per_day} quick explanations today. You can still ask Theo in depth, or try again tomorrow."));
     }
-    // The same kept explanation is already being written: wait for that one.
-    if let Some(w) = state.waiting.values_mut().find(|w| key.is_some() && w.key == key) {
-        w.requests.push(req.id);
-        return (state, vec![]);
+    // The same explanation is already being written, or this reader's same question is being
+    // answered: follow that one.
+    let same = |job: &Job| job.key == key && job.question == question && (key.is_some() || job.by == reader.id);
+    let under_way = state.writings.iter().find(|(_, job)| !job.ended && job.asked + WAITED_FOR > now && same(job)).map(|(writing, _)| *writing);
+    if let Some(writing) = under_way {
+        let result = Ok(Answer::Study(StudyAnswer::Writing(writing)));
+        return (state, vec![Out::RequestsReply(Reply { id: req.id, result })]);
     }
-    today.push(now);
+    state.begun.entry(reader.id).or_default().push(now);
     let bible = settings.iter().find(|(name, _)| name == "Bible").map(|(_, value)| value.as_str()).unwrap_or("");
-    let text: Vec<String> = library.verses(&reference, bible).into_iter().map(|v| format!("{} {}", v.reference, v.text)).collect();
+    let text: Vec<String> = library.verses(&reference, bible).into_iter().map(|v| format!("{}:{} {}", v.chapter, v.verse, v.text)).collect();
     // An explanation may be kept for everyone, so it is written only from commentaries every
     // reader may see and a model may be given, whoever asks.
-    let mut on = library.written_on(&reference);
-    on.retain(|w| w.kind == WrittenKind::Commentary && w.marks.for_everyone_through_a_model());
-    let (sources, said) = commentary(&on);
+    let mut listed = library.listed_on(core::slice::from_ref(&reference));
+    listed.retain(|l| !l.sermon && l.marks.for_everyone_through_a_model());
+    let (sources, said) = (shared::commentary_sources(&listed), shared::commentary_for_a_model(&listed, &library.written_on(&reference), TOTAL_WORDS, MIN_SHARE));
     let ask = if question.is_empty() { "The reader asks what these verses mean.".to_string() } else { format!("The reader's question: {question}") };
     let from = if sources.is_empty() {
         "No commentary in the library is on these verses; explain them plainly from the text and its context, and say that no commentary was to hand.".to_string()
     } else {
         format!("What the commentaries say:\n\n{said}")
     };
-    let heading = if bible.is_empty() { reference.written.clone() } else { format!("{} ({bible})", reference.written) };
+    let heading = if bible.is_empty() { reference.written.clone() } else { format!("{} ({})", reference.written, bible.to_uppercase()) };
     let mut instructions = INSTRUCTIONS.to_string();
     if !settings.is_empty() {
         instructions.push_str("\n\n# The reader\n\nThe reader's own settings for answers:");
@@ -195,8 +207,9 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
         }
     }
     state.last_request += 1;
-    state.waiting.insert(state.last_request, Waiting { requests: vec![req.id], key, sources, asked: now });
+    let writing = state.last_request;
+    state.writings.insert(writing, Job { key, by: reader.id, question: question.to_string(), sources, asked: now, text: String::new(), ended: false, error: None });
     let passages = format!("{heading}:\n{}\n\n{ask}\n\n{from}", text.join("\n"));
-    let request = WritingRequest { id: state.last_request, now, reader: Some(reader.id), kind: WritingKind::Explanation, instructions, passages };
-    (state, vec![Out::Writing(request)])
+    let request = WritingRequest { id: writing, now, reader: Some(reader.id), kind: WritingKind::Explanation, instructions, passages };
+    (state, vec![Out::RequestsReply(Reply { id: req.id, result: Ok(Answer::Study(StudyAnswer::Writing(writing))) }), Out::Writing(request)])
 }

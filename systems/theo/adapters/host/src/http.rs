@@ -58,8 +58,12 @@ pub fn ok(body: Value) -> Out {
     Out::Json { status: 200, body, cookie: None }
 }
 /// A refusal, worded for the reader. The original's pages read the reason from `detail`.
+/// A refusal passed on from one of Theo's parts comes here as a plain 400; the status the
+/// original gives that sentence is then looked up (see `status.rs`).
 pub fn refused(status: u16, why: impl Into<String>) -> Out {
-    Out::Json { status, body: json!({ "detail": why.into() }), cookie: None }
+    let why = why.into();
+    let status = if status == 400 { crate::status::of(&why) } else { status };
+    Out::Json { status, body: json!({ "detail": why }), cookie: None }
 }
 
 fn unescape(raw: &str, plus: bool) -> String {

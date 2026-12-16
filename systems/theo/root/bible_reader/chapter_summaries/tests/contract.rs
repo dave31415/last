@@ -32,6 +32,11 @@ impl Library for Shelf {
         all.push(WrittenOn { kind: WrittenKind::Sermon, ..on("Sermons", "Spurgeon", &format!("Romans {c}:1"), "A sermon.") });
         all
     }
+    fn listed_on(&self, references: &[Reference]) -> Vec<OnPassage> {
+        (references.iter().flat_map(|r| self.written_on(r)))
+            .map(|w| OnPassage { place: w.place, work: w.work.clone(), sermon: w.kind == WrittenKind::Sermon, author: format!("John {}", w.author), title: w.work, span: w.on, citation: w.citation, words: 0, marks: w.marks })
+            .collect()
+    }
 }
 
 fn ann() -> Reader { Reader { id: 1, owner: false } }
@@ -46,6 +51,18 @@ fn written(id: u64, text: &str) -> In { In::WritingReply(WritingResult { id, res
 fn writings(out: &[Out]) -> Vec<&WritingRequest> { out.iter().filter_map(|o| if let Out::Writing(w) = o { Some(w) } else { None }).collect() }
 fn replies(out: &[Out]) -> Vec<&Reply> { out.iter().filter_map(|o| if let Out::RequestsReply(r) = o { Some(r) } else { None }).collect() }
 fn the_aid(r: &Reply) -> &StudyAid { match &r.result { Ok(Answer::Study(StudyAnswer::Aid(a))) => a, other => panic!("not a summary: {other:?}") } }
+/// The number of the writing a reader was told to follow.
+fn writing(out: &[Out]) -> u64 { match &replies(out)[0].result { Ok(Answer::Study(StudyAnswer::Writing(n))) => *n, other => panic!("not a writing to follow: {other:?}") } }
+fn follow(state: State, writing: u64, after: u32, now: u64) -> (State, Result<SoFar, String>) {
+    let (state, out) = step(state, ask(77, now, ben(), ChapterSummaryOp::Follow { writing, after }), &Shelf);
+    let so_far = match &replies(&out)[0].result { Ok(Answer::Study(StudyAnswer::SoFar(s))) => Ok(s.clone()), Err(why) => Err(why.clone()), other => panic!("{other:?}") };
+    (state, so_far)
+}
+fn source(author: &str, work: &str, on: &str) -> AidSource {
+    AidSource { place: format!("{author}.{on}"), author: format!("John {author}"), name: author.into(), work: work.into(), on: on.into(), heading: String::new(), kind: SourceKind::Commentary }
+}
+fn words(id: u64, text: &str) -> In { In::Words(WritingWords { id, text: text.into() }) }
+const GONE: &str = "That is no longer being written. Ask for it again.";
 fn refusal(out: &[Out]) -> String { replies(out)[0].result.clone().unwrap_err() }
 fn standing(state: State, chapter: u32) -> (State, Standing) {
     let (state, out) = step(state, look(chapter), &Shelf);
@@ -55,8 +72,9 @@ fn standing(state: State, chapter: u32) -> (State, Standing) {
 fn have_written(state: State, id: u64, now: u64, reader: Reader, chapter: u32) -> (State, WritingRequest) {
     let (state, out) = step(state, get(id, now, reader, chapter), &Shelf);
     let w = writings(&out)[0].clone();
+    assert_eq!((replies(&out)[0].id, writing(&out)), (id, w.id));
     let (state, out) = step(state, written(w.id, " Paul's great chapter. \n"), &Shelf);
-    assert_eq!(replies(&out)[0].id, id);
+    assert!(out.is_empty());
     (state, w)
 }
 
@@ -65,18 +83,16 @@ fn summaries_are_reused() {
     let (state, standing_before) = standing(State::default(), 8);
     assert_eq!(standing_before, Standing::NoneYet);
     let (state, out) = step(state, get(1, T, ann(), 8), &Shelf);
-    assert!(replies(&out).is_empty());
     let w = writings(&out)[0].clone();
     assert_eq!((w.now, w.reader, w.kind), (T, Some(1), WritingKind::ChapterSummary));
     assert_eq!(w.instructions, INSTRUCTIONS);
-    assert!(w.passages.starts_with("Study notes on Romans 8, from these commentaries:\n\n## Calvin: Romans (on Romans 8:1-17, Romans 8:18-39)\nCalvin on the first half. Calvin on the second half.\n\n## Henry: Commentary (on Romans 8)\nHenry on the whole chapter."), "{}", w.passages);
+    assert!(w.passages.starts_with("Study notes on Romans 8, from these commentaries:\n\n## Calvin: John Calvin, Romans (on Romans 8:1-17, Romans 8:18-39)\nCalvin on the first half. Calvin on the second half.\n\n## Henry: John Henry, Commentary (on Romans 8)\nHenry on the whole chapter."), "{}", w.passages);
     let (state, now_standing) = standing(state, 8);
     assert_eq!(now_standing, Standing::BeingWritten);
 
     let (state, out) = step(state, written(w.id, " Paul's great chapter. \n"), &Shelf);
-    let first = the_aid(replies(&out)[0]).clone();
-    assert_eq!(replies(&out)[0].id, 1);
-    assert_eq!(first, StudyAid { text: "Paul's great chapter.".into(), sources: vec!["Calvin on Romans 8:1-17".into(), "Henry on Romans 8".into(), "Calvin on Romans 8:18-39".into()], written: T, model: "small".into() });
+    assert!(out.is_empty());
+    let first = StudyAid { text: "Paul's great chapter.".into(), sources: vec![source("Calvin", "Romans", "Romans 8:1-17"), source("Henry", "Commentary", "Romans 8"), source("Calvin", "Romans", "Romans 8:18-39")], written: T, model: "small".into() };
 
     // Another reader, another day, another way of writing the book: the same summary, nothing written.
     let (state, out) = step(state, ask(2, T + 3 * DAY, ben(), ChapterSummaryOp::Get { book: "Rom".into(), chapter: 8 }), &Shelf);
@@ -85,8 +101,9 @@ fn summaries_are_reused() {
     let (state, kept) = standing(state, 8);
     assert_eq!(kept, Standing::Kept(first));
     // A late or repeated result changes nothing.
-    let (_, out) = step(state, written(w.id, "Again."), &Shelf);
+    let (state, out) = step(state, written(w.id, "Again."), &Shelf);
     assert!(out.is_empty());
+    assert!(matches!(standing(state, 8).1, Standing::Kept(aid) if aid.text == "Paul's great chapter."));
 }
 
 #[test]
@@ -94,24 +111,90 @@ fn one_writing_per_chapter() {
     let (state, out) = step(State::default(), get(1, T, ann(), 8), &Shelf);
     let w = writings(&out)[0].clone();
     let (state, out) = step(state, get(2, T, ben(), 8), &Shelf);
-    assert!(out.is_empty(), "the second reader waits for the first writing");
-    let (state, out) = step(state, written(w.id, "Notes."), &Shelf);
-    assert_eq!(replies(&out).iter().map(|r| r.id).collect::<Vec<_>>(), vec![1, 2]);
-    assert!(replies(&out).iter().all(|r| the_aid(r).text == "Notes."));
+    assert!(writings(&out).is_empty(), "the model is not asked twice");
+    assert_eq!(writing(&out), w.id, "the second reader follows the first writing");
+    let (state, _) = step(state, written(w.id, "Notes."), &Shelf);
+    let (state, so_far) = follow(state, w.id, 0, T);
+    assert_eq!(so_far.unwrap().more, "Notes.");
 
-    // A writing that fails is told to everyone waiting, and nothing is kept.
+    // A writing that fails is told to everyone following it, and nothing is kept.
     let (state, out) = step(state, get(3, T, ann(), 9), &Shelf);
     let w = writings(&out)[0].clone();
-    let (state, _) = step(state, get(4, T, ben(), 9), &Shelf);
-    let (state, out) = step(state, In::WritingReply(WritingResult { id: w.id, result: Err("It couldn't be written. Please try again.".into()) }), &Shelf);
-    assert_eq!(replies(&out).iter().map(|r| (r.id, r.result.clone())).collect::<Vec<_>>(), vec![(3, Err("It couldn't be written. Please try again.".into())), (4, Err("It couldn't be written. Please try again.".into()))]);
+    let (state, out) = step(state, get(4, T, ben(), 9), &Shelf);
+    assert_eq!(writing(&out), w.id);
+    let (state, _) = step(state, In::WritingReply(WritingResult { id: w.id, result: Err("It couldn't be written. Please try again.".into()) }), &Shelf);
+    let (state, so_far) = follow(state, w.id, 0, T);
+    let so_far = so_far.unwrap();
+    assert_eq!((so_far.ended, so_far.error.as_deref()), (true, Some("It couldn't be written. Please try again.")));
     let (state, after) = standing(state, 9);
     assert_eq!(after, Standing::NoneYet);
-    // So is one that came back empty.
+    // So is one that came back empty. The next to ask has it written afresh.
     let (state, out) = step(state, get(5, T, ann(), 9), &Shelf);
-    let (state, out) = step(state, written(writings(&out)[0].id, "  \n"), &Shelf);
-    assert!(replies(&out)[0].result.is_err());
+    let again = writings(&out)[0].id;
+    assert_ne!(again, w.id);
+    let (state, _) = step(state, written(again, "  \n"), &Shelf);
+    let (state, so_far) = follow(state, again, 0, T);
+    assert!(so_far.unwrap().error.is_some());
     assert_eq!(standing(state, 9).1, Standing::NoneYet);
+}
+
+#[test]
+fn a_writing_can_be_followed() {
+    // Answered at once, before the model has written a word.
+    let (state, out) = step(State::default(), get(1, T, ann(), 8), &Shelf);
+    let n = writing(&out);
+    assert_eq!(n, writings(&out)[0].id);
+    let (state, so_far) = follow(state, n, 0, T);
+    assert_eq!(so_far, Ok(SoFar { more: String::new(), ended: false, error: None, sources: vec![] }));
+    // The words as they come: each time, only what is new to the asker. Counted in characters.
+    let (state, _) = step(state, words(n, "Paul — "), &Shelf);
+    let (state, so_far) = follow(state, n, 0, T + 1);
+    assert_eq!(so_far.unwrap().more, "Paul — ");
+    let (state, _) = step(state, words(n, "no condemnation."), &Shelf);
+    let (state, so_far) = follow(state, n, 7, T + 2);
+    assert_eq!(so_far, Ok(SoFar { more: "no condemnation.".into(), ended: false, error: None, sources: vec![] }));
+    // The end: nothing more, and what it was written from. What is kept has no stray space.
+    let (state, _) = step(state, written(n, "Paul — no condemnation.\n"), &Shelf);
+    let (state, so_far) = follow(state, n, 23, T + 3);
+    assert_eq!(so_far, Ok(SoFar { more: "\n".into(), ended: true, error: None, sources: vec![source("Calvin", "Romans", "Romans 8:1-17"), source("Henry", "Commentary", "Romans 8"), source("Calvin", "Romans", "Romans 8:18-39")] }));
+    // Words that come after the end are dropped. An hour on, it can no longer be followed.
+    let (state, _) = step(state, words(n, " And more."), &Shelf);
+    let (state, so_far) = follow(state, n, 0, T + 3599);
+    assert_eq!(so_far.unwrap().more, "Paul — no condemnation.\n");
+    let (state, so_far) = follow(state, n, 0, T + 3600);
+    assert_eq!(so_far, Err(GONE.into()));
+    assert!(matches!(standing(state, 8).1, Standing::Kept(aid) if aid.text == "Paul — no condemnation."));
+    // A model that sends no words on the way: the whole comes at the end.
+    let (state, out) = step(State::default(), get(1, T, ann(), 9), &Shelf);
+    let n = writing(&out);
+    let (state, _) = step(state, written(n, "All at once."), &Shelf);
+    assert_eq!(follow(state, n, 0, T).1.unwrap().more, "All at once.");
+    // A writing the model never finished is given up after ten minutes: the next to ask starts another.
+    let (state, out) = step(State::default(), get(1, T, ann(), 9), &Shelf);
+    let lost = writing(&out);
+    let (state, out) = step(state, get(2, T + 599, ben(), 9), &Shelf);
+    assert_eq!(writing(&out), lost);
+    let (_, out) = step(state, get(3, T + 600, ben(), 9), &Shelf);
+    assert_ne!(writings(&out)[0].id, lost);
+}
+
+#[test]
+fn words_do_not_rewrite_the_summaries() {
+    let (state, _) = have_written(State::default(), 1, T, ann(), 8);
+    let (mut state, out) = step(state, get(2, T + 1, ann(), 9), &Shelf);
+    let n = writing(&out);
+    state.take_rows();
+    let (mut state, _) = step(state, words(n, "Israel's unbelief"), &Shelf);
+    let rows = state.take_rows();
+    assert_eq!(rows.iter().map(|r| r.table).collect::<Vec<_>>(), ["writings"], "one row: the writing itself");
+    // The end keeps the summary: its own row, and the writing's.
+    let (mut state, _) = step(state, written(n, "Israel's unbelief."), &Shelf);
+    let mut tables: Vec<&str> = state.take_rows().iter().map(|r| r.table).collect();
+    tables.sort();
+    assert_eq!(tables, ["summaries", "writings"]);
+    // Following changes nothing that is kept.
+    let (mut state, _) = follow(state, n, 0, T + 2);
+    assert!(state.take_rows().is_empty());
 }
 
 #[test]
@@ -135,13 +218,12 @@ fn daily_limit_is_enforced() {
     let (state, out) = step(state, get(12, T + 200, ann(), 10), &Shelf);
     assert!(writings(&out).is_empty());
     assert_eq!(refusal(&out), "You've asked for 2 new summaries today. Ones already written are still there to read; try a new one tomorrow.");
-    // What is already written is still given, and one being written may still be waited for.
+    // What is already written is still given, and one being written may still be followed.
     let (state, out) = step(state, get(13, T + 300, ann(), 8), &Shelf);
     assert_eq!(the_aid(replies(&out)[0]).text, "Paul's great chapter.");
     let (state, out) = step(state, get(14, T + 300, ann(), 9), &Shelf);
-    assert!(out.is_empty());
-    let (state, out) = step(state, written(second, "Nine."), &Shelf);
-    assert_eq!(replies(&out).iter().map(|r| r.id).collect::<Vec<_>>(), vec![11, 14]);
+    assert_eq!(writing(&out), second);
+    let (state, _) = step(state, written(second, "Nine."), &Shelf);
     // Another reader has their own count; the owner has no limit.
     let (state, out) = step(state, get(15, T + 400, ben(), 10), &Shelf);
     let (mut state, _) = step(state, written(writings(&out)[0].id, "Ten."), &Shelf);
@@ -198,7 +280,8 @@ fn withdrawn_and_forgotten() {
     assert_eq!(none, Standing::NoneYet);
     let (state, out) = step(state, get(11, T + 50, ben(), 8), &Shelf);
     let w = writings(&out)[0].clone();
-    let (state, out) = step(state, written(w.id, "A better one."), &Shelf);
+    let (state, _) = step(state, written(w.id, "A better one."), &Shelf);
+    let (state, out) = step(state, get(14, T + 60, ben(), 8), &Shelf);
     assert_eq!(the_aid(replies(&out)[0]).text, "A better one.");
     // There is nothing to forget or withdraw where nothing is kept.
     let (state, out) = step(state, ask(12, T, owner(), ChapterSummaryOp::Forget { book: "Romans".into(), chapter: 9 }), &Shelf);
@@ -231,14 +314,16 @@ fn each_commentator_is_cut_to_its_share() {
     // Two works: half of the 45,000 words each, then the mark that it was cut.
     assert_eq!(calvin.matches("word").count(), 22_500);
     assert!(calvin.ends_with("word […]") && !passages.contains("never reached"));
-    assert!(passages.ends_with("## Henry: Commentary (on Romans 10)\nHenry is brief."));
+    assert!(passages.ends_with("## Henry: John Henry, Commentary (on Romans 10)\nHenry is brief."));
 }
 
 #[test]
 fn what_cannot_be_summarised() {
     let (state, out) = step(State::default(), ask(1, T, ann(), ChapterSummaryOp::Get { book: "Obadiah".into(), chapter: 1 }), &Shelf);
+    // Nothing to write from: the model is not asked, and whoever follows is told why at once.
     assert!(writings(&out).is_empty());
-    assert_eq!(refusal(&out), "No commentary in the library is on this chapter yet.");
+    let (state, so_far) = follow(state, writing(&out), 0, T);
+    assert_eq!(so_far, Ok(SoFar { more: String::new(), ended: true, error: Some("No commentary in the library is on this chapter yet.".into()), sources: vec![] }));
     let (state, out) = step(state, ask(2, T, ann(), ChapterSummaryOp::Get { book: "Nowhere".into(), chapter: 3 }), &Shelf);
     assert_eq!(refusal(&out), "Not a Bible chapter: 'Nowhere 3'");
     let (_, out) = step(state, ask(3, T, ann(), ChapterSummaryOp::Look { book: "Romans".into(), chapter: 99 }), &Shelf);
