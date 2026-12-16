@@ -34,6 +34,7 @@ agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to 
 agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: what it looked up, the words of its answer, and when it has finished" }
 summarizer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to shorten an answer into a brief summary" }
 writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to write a study aid from passages of the library" }
+writer_words = { dir = "in", type = "WritingWords", about = "The words of a study aid as the small AI model writes them, so that a reader can watch it being written" }
 
 [bundles]
 people = { ports = ["account_requests", "session_requests", "joining_requests", "preference_requests"], about = "Requests about the people themselves: their accounts, signing in, joining and their own settings" }
@@ -41,6 +42,7 @@ records = { ports = ["settings_requests", "usage_requests", "log_requests", "cos
 chat = { ports = ["chat_requests", "ask_requests", "missed_requests", "saved_requests", "search_requests", "export_requests", "link_requests", "summary_requests", "feedback_requests", "chat_events"], about = "Everything a browser does with the chats: asking, the saved conversations, public links, short versions and feedback going in, and each answer coming back piece by piece" }
 study = { ports = ["chapter_summary_requests", "explanation_requests", "introduction_requests", "finder_requests"], about = "The Bible reader's four study aids" }
 browse = { ports = ["works_requests", "bible_requests", "names_requests", "library_search_requests"], about = "Looking around the library without the AI" }
+study_writer = { ports = ["writer", "writer_words"], about = "The small AI model that writes the study aids: the request to it, and its words as it writes them" }
 agent = { ports = ["agent_commands", "agent_events"], about = "The conversation with the AI agent outside: instructions to it, and its reports back" }
 
 [[wires]]
@@ -232,3 +234,8 @@ why = "Each study aid costs something to write. The Bible reader reports it so t
 from = "conversations.summary_usage"
 to = "readers.writing_usage"
 why = "Each short version of an answer costs something to write. Conversations reports it so that readers can keep the full account of what Theo has cost and for whom."
+
+[[wires]]
+from = "self.writer_words"
+to = "bible_reader.writer_words"
+why = "A study aid is shown to its reader while it is being written, so the model's words go to the Bible reader as they come."

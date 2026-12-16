@@ -18,6 +18,8 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use system::RootIn;
 
+mod aloud;
+
 /// The model that answers questions, the one for short pieces, and the one for study notes.
 pub struct Models {
     pub agent: String,

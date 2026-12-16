@@ -8,7 +8,7 @@ shared::stored!(struct Caller(a));
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Record an event, list recent events, count today's sign-ups. Asked from outside, and by the overview
+    /// Record an event, list recent events, count today's sign-ups, count a try at getting in and take it back when it did not fail. Asked from outside, and by the overview
     Requests(Caller, shared::LogRequest),
 }
 

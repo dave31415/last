@@ -4,8 +4,9 @@ leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them; and (the owner) set the daily limit" }
+requests = { dir = "provides", request = "ExplanationRequest", reply = "Reply", about = "Explain these verses, or answer a short question about them, and follow the explanation as it is written; and (the owner) set the daily limit" }
 writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have a new explanation written" }
+words = { dir = "in", type = "WritingWords", about = "The words of an explanation as the model writes them, before it is finished" }
 
 [[contract]]
 text = "An explanation asked without a question is kept, and given again to any reader with the same answer settings."
@@ -14,6 +15,14 @@ test = "plain_explanations_are_reused"
 [[contract]]
 text = "An answer to a reader's own question is written fresh and is not kept."
 test = "questions_are_not_kept"
+
+[[contract]]
+text = "A reader who asks for an explanation not yet kept is answered at once with the writing to follow. Each time they ask how it stands they are given the words written since they last asked, and at the end what it was written from, or why it could not be written. An answer to a reader's own question can be followed by that reader only."
+test = "a_writing_can_be_followed"
+
+[[contract]]
+text = "The words of an explanation being written are kept a row at a time: they are kept without writing the explanations already kept again."
+test = "words_do_not_rewrite_the_explanations"
 
 [[contract]]
 text = "A reader is refused a new explanation once they reach the day's limit. Kept ones are still given."

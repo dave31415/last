@@ -6,6 +6,9 @@ leaf = true
 pieces = { dir = "provides", request = "WritingRequest", reply = "WritingResult", many = true, about = "Write this piece from these passages, for this reader" }
 writer = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires a small AI model, which is outside, to do the writing" }
 usage = { dir = "out", type = "UsageReport", about = "Reports each piece written: for whom, and what it cost" }
+words = { dir = "in", type = "WritingWords", about = "The words of a piece as the model writes them, before it is finished" }
+summary_words = { dir = "out", type = "WritingWords", about = "The words of a chapter summary as they are written, for chapter summaries to show meanwhile" }
+explanation_words = { dir = "out", type = "WritingWords", about = "The words of an explanation as they are written, for verse explanations to show meanwhile" }
 
 [[contract]]
 text = "Each piece the model writes is reported once, with its cost and the reader it was for."
@@ -18,3 +21,7 @@ test = "results_go_back_to_the_asker"
 [[contract]]
 text = "A piece that fails is reported to the part that asked, and costs the reader nothing."
 test = "failures_are_passed_back"
+
+[[contract]]
+text = "The words of a chapter summary or an explanation, as the model writes them, are passed to the part that asked for it, under that part's own number for the request. Words for any other kind of piece, or for a piece no longer awaited, go nowhere."
+test = "words_go_to_the_part_that_asked"

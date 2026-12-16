@@ -91,6 +91,15 @@ pub struct WritingResult {
     pub result: Result<Written, String>,
 }
 
+/// Some words of a piece of writing, as the small AI model writes them, before the piece is
+/// finished. They are for showing meanwhile; the finished piece comes as a `WritingResult`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WritingWords {
+    /// The request these words belong to.
+    pub id: u64,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Written {
     pub text: String,

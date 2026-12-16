@@ -1,9 +1,9 @@
-purpose = "Keeps the account of what the AI has cost: every answer, every short version and every study aid, with the reader it was for. It also keeps how each answer ended and how long it took. The owner can see the sums for any recent stretch of days, day by day, and the answers that went wrong; a reader can see what their own questions cost."
+purpose = "Keeps the account of what the AI has cost: every answer, every short version and every study aid, with the reader it was for. It also keeps how each answer ended and how long it took. The owner can see the sums for any recent stretch of days, day by day, and the answers that went wrong; a reader can see what their own questions cost, and how long an answer usually takes."
 role = "The one place money is added up. Usage tells it what each answer cost; conversations and the Bible reader tell it what the small model cost."
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", many = true, about = "The owner sees what Theo has cost: by reader, by what it was for and by day, and how answers ended. A reader sees their own costs. Asked from outside, and by usage, which adds the names" }
+requests = { dir = "provides", request = "CostRequest", reply = "PeopleReply", many = true, about = "The owner sees what Theo has cost: by reader, by what it was for and by day, and how answers ended. A reader sees their own costs, and how long an answer usually takes. Asked from outside, and by usage, which adds the names" }
 answer_endings = { dir = "in", type = "AnswerEnding", about = "How each answer ended and where its time went" }
 question_costs = { dir = "in", type = "QuestionCost", about = "Each question a reader asked, and what the AI agent charged for its answer" }
 writing_usage = { dir = "in", type = "UsageReport", about = "A small AI model wrote something (a study aid, or a short version of an answer): for whom, and what it cost" }
@@ -35,3 +35,7 @@ test = "answers_that_went_wrong_are_listed"
 [[contract]]
 text = "How long answers usually take is worked out without the failed ones and without those made wholly from answers kept before."
 test = "speed_leaves_out_failed_and_reused_answers"
+
+[[contract]]
+text = "Any reader is told how long an answer usually takes, and how long a slow one: the middle time of the last sixty days' answers and the time nine in ten came within, for an ordinary answer and for going deeper. Failed answers and those made wholly from answers kept before are left out. Until there are five to go on, fixed starting values are given."
+test = "what_to_expect_of_an_answer"

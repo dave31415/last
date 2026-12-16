@@ -13,6 +13,9 @@ impl Library for Shelf {
     fn understand(&self, typed: &str) -> Option<Reference> {
         (typed == "Romans 8").then(|| Reference { book: "Romans".into(), from: (8, 0), to: (8, 0), written: "Romans 8".into() })
     }
+    fn listed_on(&self, _: &[Reference]) -> Vec<OnPassage> {
+        vec![OnPassage { place: "calvin-rom.8".into(), work: "calvin-rom".into(), sermon: false, author: "John Calvin".into(), title: "Commentary on Romans".into(), span: "Romans 8".into(), citation: "Calvin on Romans 8".into(), words: 4, marks: Marks::default() }]
+    }
     fn written_on(&self, _: &Reference) -> Vec<WrittenOn> {
         vec![WrittenOn { place: "calvin-rom.8".into(), work: "Commentary on Romans".into(), author: "Calvin".into(), citation: "Calvin on Romans 8".into(), on: "Romans 8".into(), text: "The Spirit bears witness.".into(), kind: WrittenKind::Commentary, marks: Marks::default() }]
     }
@@ -188,7 +191,11 @@ fn a_new_reader_signs_in_asks_reads_and_runs_out_and_the_owner_sees_what_it_cost
     assert!(w.ask(|id, now| RootIn::SummaryRequests(SummaryRequest { id, now, reader, answer: "Grace is unmerited favour.".into(), audience: String::new(), kept_with })).is_ok());
     let reader = ann.clone();
     let summary = w.ask(|id, now| RootIn::ChapterSummaryRequests(ChapterSummaryRequest { id, now, reader, op: ChapterSummaryOp::Get { book: "Romans".into(), chapter: 8 } }));
-    assert!(matches!(summary, Ok(Answer::Study(StudyAnswer::Aid(aid))) if aid.text == "Notes on the chapter."));
+    // She is told which writing to follow; by the time she looks, the model (which answers at once here) has finished it.
+    let Ok(Answer::Study(StudyAnswer::Writing(writing))) = summary else { panic!("{summary:?}") };
+    let reader = ann.clone();
+    let followed = w.ask(|id, now| RootIn::ChapterSummaryRequests(ChapterSummaryRequest { id, now, reader, op: ChapterSummaryOp::Follow { writing, after: 0 } }));
+    assert!(matches!(followed, Ok(Answer::Study(StudyAnswer::SoFar(so_far))) if so_far.more == "Notes on the chapter." && so_far.ended && so_far.error.is_none()));
 
     // The owner sees all three, each against Ann; Ann may not look.
     assert_eq!(w.costs(&david).unwrap(), [

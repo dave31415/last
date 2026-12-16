@@ -12,6 +12,8 @@ pub enum In {
     Pieces(Caller, shared::WritingRequest),
     /// The reply to writer
     WriterReply(shared::WritingResult),
+    /// The words of a piece as the model writes them, before it is finished
+    Words(shared::WritingWords),
 }
 
 /// Messages this component can send.
@@ -23,4 +25,8 @@ pub enum Out {
     Writer(shared::WritingRequest),
     /// Reports each piece written: for whom, and what it cost
     Usage(shared::UsageReport),
+    /// The words of a chapter summary as they are written, for chapter summaries to show meanwhile
+    SummaryWords(shared::WritingWords),
+    /// The words of an explanation as they are written, for verse explanations to show meanwhile
+    ExplanationWords(shared::WritingWords),
 }

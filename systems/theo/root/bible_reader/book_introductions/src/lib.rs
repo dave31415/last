@@ -12,7 +12,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, IntroductionLine, IntroductionOp, Library, Reply, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, WrittenOn};
+use shared::{AidSource, SourceKind, Answer, IntroductionLine, IntroductionOp, Library, Reply, StudyAid, StudyAnswer, WritingKind, WritingRequest, WrittenKind, WrittenOn};
 
 /// The Bible whose chapters and verses the passages are checked against.
 const BIBLE: &str = "kjv";
@@ -25,13 +25,14 @@ const OWNER_ONLY: &str = "Only the owner can do that.";
 struct Kept {
     /// As the model wrote it; the links are made when it is read.
     text: String,
-    sources: Vec<String>,
+    /// The texts it was written from, as the reader lists them.
+    drawn_from: Vec<AidSource>,
     model: String,
     written: u64,
     problems: Vec<String>,
     withdrawn: bool,
 }
-shared::stored!(struct Kept { text, sources, model, written, problems, withdrawn });
+shared::stored!(struct Kept { text, drawn_from, model, written, problems, withdrawn });
 
 /// An introduction the model has been asked for.
 struct Waiting {
@@ -73,7 +74,7 @@ fn verses(library: &dyn Library, book: &str) -> Vec<u32> {
 /// What the model is given for a book: the sources as the reader lists them, the instructions,
 /// and the library's introductions, each work's cut to its share. None if the library has none.
 /// Only works every reader may see and a model may be given are asked for.
-fn asking(library: &dyn Library, book: &str) -> Option<(Vec<String>, String, String)> {
+fn asking(library: &dyn Library, book: &str) -> Option<(Vec<AidSource>, String, String)> {
     let mut found = library.introductions_to(book);
     found.retain(|w| w.marks.for_everyone_through_a_model());
     let (sections, intros): (Vec<&WrittenOn>, Vec<&WrittenOn>) = found.iter().partition(|w| w.kind == WrittenKind::Section);
@@ -86,11 +87,21 @@ fn asking(library: &dyn Library, book: &str) -> Option<(Vec<String>, String, Str
     }
     let share = MIN_SHARE.max(TOTAL_WORDS / works.len().max(1));
     let mut blocks = Vec::new();
-    let mut sources: Vec<String> = intros.iter().map(|i| if i.citation.is_empty() { format!("{}, {}", i.author, i.work) } else { i.citation.clone() }).collect();
+    // Each source as the reader lists it: the writer in full and the work's title come from the
+    // library's list of works, the heading from the passage itself.
+    let listed = library.works();
+    let source = |w: &WrittenOn, heading: String, kind: SourceKind| {
+        let work = listed.iter().find(|l| l.place == w.work);
+        let author = work.map_or(w.author.clone(), |l| l.author.clone());
+        AidSource { place: w.place.clone(), name: shared::short_name(&author), author, work: work.map_or(String::new(), |l| l.title.clone()), on: String::new(), heading, kind }
+    };
+    let mut sources: Vec<AidSource> = (intros.iter())
+        .map(|i| source(i, library.page(&i.place, None).map_or(String::new(), |p| p.page.heading), if i.kind == WrittenKind::Dictionary { SourceKind::Dictionary } else { SourceKind::Introduction }))
+        .collect();
     if let Some(first) = sections.first() {
         let lines: Vec<String> = sections.iter().map(|s| format!("- {} · {}", s.on, s.text)).collect();
         blocks.push(format!("## JFB's sections of the book\n{}", lines.join("\n")));
-        sources.push(format!("{}, {}: Sections of the book", first.author, first.work));
+        sources.push(AidSource { name: "JFB".to_string(), ..source(first, "Sections of the book".to_string(), SourceKind::Outline) });
     }
     for (work, items) in &works {
         let mut words: Vec<&str> = Vec::new();
@@ -121,7 +132,7 @@ fn ask(state: &mut State, library: &dyn Library, waiting: Waiting) -> Result<Out
 /// A kept introduction as it is shown, its passages made into links.
 fn shown(library: &dyn Library, book: &str, kept: &Kept) -> Answer {
     let text = check::linked(&kept.text, title(book), verses(library, book).len() == 1);
-    Answer::Study(StudyAnswer::Aid(StudyAid { text, sources: kept.sources.clone(), written: kept.written, model: kept.model.clone() }))
+    Answer::Study(StudyAnswer::Aid(StudyAid { text, sources: kept.drawn_from.clone(), written: kept.written, model: kept.model.clone() }))
 }
 
 fn reply(id: u64, result: Result<Answer, String>) -> Vec<Out> {
@@ -148,7 +159,7 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
                 return (state, reply(request, Err(format!("The model wrote nothing for {}.", title(&book)))));
             } else {
                 let sources = asking(library, &book).map(|a| a.0).unwrap_or_default();
-                let kept = Kept { text: text.to_string(), sources, model: written.model, written: waiting.now, problems, withdrawn: false };
+                let kept = Kept { text: text.to_string(), drawn_from: sources, model: written.model, written: waiting.now, problems, withdrawn: false };
                 let out = reply(request, Ok(shown(library, &book, &kept)));
                 state.kept.insert(book, kept);
                 return (state, out);
@@ -163,7 +174,10 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
     let none_yet = |book: &str| format!("No introduction to {} yet.", title(book));
     let result = match req.op {
         IntroductionOp::Read { book } => book_of(library, &book).and_then(|book| match state.kept.get(&book) {
-            Some(kept) if !kept.withdrawn => Ok(shown(library, &book, kept)),
+            Some(kept) if !kept.withdrawn => match shown(library, &book, kept) {
+                Answer::Study(StudyAnswer::Aid(aid)) => Ok(Answer::Study(StudyAnswer::Introduction { title: title(&book).to_string(), book, aid })),
+                other => Ok(other),
+            },
             _ => Err(none_yet(&book)),
         }),
         IntroductionOp::Write { book } => match book_of(library, &book).and_then(|book| ask(&mut state, library, Waiting { request: req.id, now: req.now, book, again: false })) {

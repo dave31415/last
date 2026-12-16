@@ -4,8 +4,9 @@ leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of a chapter; and (the owner) withdraw one, have it written again, or set the daily limit" }
+requests = { dir = "provides", request = "ChapterSummaryRequest", reply = "Reply", about = "Read or ask for the summary of a chapter, and follow one as it is written; and (the owner) withdraw one, have it written again, or set the daily limit" }
 writing = { dir = "requires", request = "WritingRequest", reply = "WritingResult", about = "Requires writing to have a new summary written" }
+words = { dir = "in", type = "WritingWords", about = "The words of a summary as the model writes them, before it is finished" }
 
 [[contract]]
 text = "A summary already written is given again, not written again."
@@ -14,6 +15,14 @@ test = "summaries_are_reused"
 [[contract]]
 text = "Two readers who ask for the same chapter at the same moment share one writing."
 test = "one_writing_per_chapter"
+
+[[contract]]
+text = "A reader who asks for a summary not yet written is answered at once with the writing to follow. Each time they ask how it stands they are given the words written since they last asked, and at the end what it was written from, or why it could not be written."
+test = "a_writing_can_be_followed"
+
+[[contract]]
+text = "The words of a summary being written are kept a row at a time: they are kept without writing the summaries already kept again."
+test = "words_do_not_rewrite_the_summaries"
 
 [[contract]]
 text = "A reader is refused a new summary once they reach the day's limit. Summaries already written are still given."

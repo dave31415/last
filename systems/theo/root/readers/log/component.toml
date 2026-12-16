@@ -1,9 +1,9 @@
-purpose = "Records sign-ups and sign-in problems for the admin page. Nothing else in accounts reads it or writes to it."
+purpose = "Records sign-ups and sign-in problems for the admin page, and refuses an internet address that has failed to get in too many times in a few minutes. Nothing else in accounts reads it or writes to it."
 role = "It keeps the record of sign-ups and sign-in problems. The outside writes to it and reads it; the overview reads it to count what the owner has not yet seen."
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", many = true, about = "Record an event, list recent events, count today's sign-ups. Asked from outside, and by the overview" }
+requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", many = true, about = "Record an event, list recent events, count today's sign-ups, count a try at getting in and take it back when it did not fail. Asked from outside, and by the overview" }
 
 [[contract]]
 text = "Events older than 90 days are dropped."
@@ -20,3 +20,11 @@ test = "newest_first"
 [[contract]]
 text = "Over-long addresses, names and details are cut to a fixed length."
 test = "long_fields_are_cut"
+
+[[contract]]
+text = "After ten failed tries from one address within fifteen minutes, further tries from it are refused until fifteen minutes after the tenth; the owner's list gets one entry for each such run. Other addresses are not affected."
+test = "too_many_failures_are_refused_for_a_while"
+
+[[contract]]
+text = "A try that did not fail is not counted. Signing in forgets the earlier failures at that username from that address, but not failures at other usernames."
+test = "a_success_is_not_a_failure"

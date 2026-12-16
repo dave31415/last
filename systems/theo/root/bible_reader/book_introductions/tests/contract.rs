@@ -34,6 +34,9 @@ impl Library for Shelf {
     fn bible_outline(&self, _: &str) -> Vec<(String, Vec<u32>)> {
         vec![("Genesis".into(), vec![31]), ("Romans".into(), ROMANS.to_vec()), ("Jude".into(), vec![25])]
     }
+    fn works(&self) -> Vec<Work> {
+        vec![Work { place: "Commentary on Romans".into(), shelf: "commentaries".into(), title: "Commentary on the Epistle to the Romans".into(), author: "John Calvin".into(), covers: String::new(), marks: Marks::default() }]
+    }
     fn introductions_to(&self, book: &str) -> Vec<WrittenOn> {
         let on = |author: &str, work: &str, on: &str, text: &str| WrittenOn { place: format!("{author}.rom"), work: work.into(), author: author.into(), citation: format!("{author}, {work}"), on: on.into(), text: text.into(), kind: if on.contains(':') { WrittenKind::Section } else { WrittenKind::Introduction }, marks: Marks::default() };
         if book != "Romans" { return vec![]; }
@@ -56,7 +59,7 @@ fn result(out: &[Out], id: u64) -> Result<Answer, String> {
     match out { [Out::RequestsReply(r)] if r.id == id => r.result.clone(), other => panic!("expected one reply to {id}, got {other:?}") }
 }
 fn aid(out: &[Out], id: u64) -> StudyAid {
-    match result(out, id) { Ok(Answer::Study(StudyAnswer::Aid(a))) => a, other => panic!("expected an introduction, got {other:?}") }
+    match result(out, id) { Ok(Answer::Study(StudyAnswer::Aid(a))) | Ok(Answer::Study(StudyAnswer::Introduction { aid: a, .. })) => a, other => panic!("expected an introduction, got {other:?}") }
 }
 fn list(state: State, shelf: &Shelf) -> (State, Vec<IntroductionLine>) {
     let (state, out) = step(state, ask(99, owner(), IntroductionOp::List), shelf);
@@ -96,9 +99,17 @@ fn only_the_owner_writes() {
     let kept = aid(&out, 5);
     assert!(kept.text.contains("- [8:1–17](#read:Romans%208%3A1%E2%80%9317) · Life"));
     assert_eq!((kept.written, kept.model.as_str()), (T, "small"));
-    assert_eq!(kept.sources, ["Calvin, Commentary on Romans", "JFB, Commentary: Sections of the book"]);
+    // Each source as the reader lists it: the writer in full and the work's title from the
+    // library's list of works where it has them, and what kind of text it is.
+    let source = |place: &str, author: &str, name: &str, work: &str, heading: &str, kind| AidSource { place: place.into(), author: author.into(), name: name.into(), work: work.into(), on: String::new(), heading: heading.into(), kind };
+    assert_eq!(kept.sources, [
+        source("Calvin.rom", "John Calvin", "Calvin", "Commentary on the Epistle to the Romans", "", SourceKind::Introduction),
+        source("JFB.rom", "JFB", "JFB", "", "Sections of the book", SourceKind::Outline),
+    ]);
     let (_, out) = step(state, read(6, "romans"), &shelf);
     assert_eq!(aid(&out, 6), kept);
+    // A reader is given it with the book's name as the Bible has it, however it was typed.
+    assert!(matches!(result(&out, 6), Ok(Answer::Study(StudyAnswer::Introduction { book, title, .. })) if book == "Romans" && title == "Romans"));
 }
 
 #[test]
@@ -133,7 +144,7 @@ fn only_from_works_everyone_sees() {
     assert!(w.passages.contains("## Calvin: Commentary on Romans\nThe whole epistle is methodical."));
     assert!(!w.passages.contains("Moo") && !w.passages.contains("copyright"));
     let (state, out) = step(state, wrote(w.id, GOOD), &shelf);
-    assert!(aid(&out, 7).sources.iter().all(|s| !s.contains("Moo")));
+    assert!(aid(&out, 7).sources.iter().all(|s| !s.author.contains("Moo")));
     // A book the library has no introduction to is refused, and nothing is asked of the model.
     let (_, out) = step(state, write(8, owner(), "Genesis"), &shelf);
     assert_eq!(result(&out, 8), Err("The library has no introduction to Genesis.".to_string()));
