@@ -79,6 +79,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "c_conversations__answering__briefing"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
 name = "c_conversations__answering__chats"
 version = "0.0.0"
 dependencies = [
@@ -241,6 +248,7 @@ dependencies = [
 name = "g_conversations"
 version = "0.0.0"
 dependencies = [
+ "c_conversations__answering__briefing",
  "c_conversations__answering__chats",
  "c_conversations__answering__delivery",
  "c_conversations__answering__directing",
@@ -260,6 +268,7 @@ dependencies = [
 name = "g_conversations__answering"
 version = "0.0.0"
 dependencies = [
+ "c_conversations__answering__briefing",
  "c_conversations__answering__chats",
  "c_conversations__answering__delivery",
  "c_conversations__answering__directing",
@@ -310,6 +319,7 @@ dependencies = [
  "c_browsing__names",
  "c_browsing__scripture",
  "c_browsing__search",
+ "c_conversations__answering__briefing",
  "c_conversations__answering__chats",
  "c_conversations__answering__delivery",
  "c_conversations__answering__directing",

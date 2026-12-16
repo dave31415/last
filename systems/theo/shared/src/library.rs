@@ -24,10 +24,10 @@
 //
 // The first records for people, places and events are loose (ready-made text: `NameRecord`),
 // and public pages' pictures and the agent's lookups still use them. The tight ones the pages
-// read are in browsing.rs, under "Names". The same holds for the books: `outline`, `passage`,
-// `glossary_terms`, `glossary_entry` and `search_scripture` are the agent's lookups (and a
-// public page's `passage`); what the pages read comes from the lookups under "the books, as the
-// pages read them", whose records are in browsing.rs.
+// read are in browsing.rs, under "Names". Of the books' first lookups, `outline`,
+// `glossary_terms` and `glossary_entry` (loose: `LibraryLine`) are left, and no part reads them
+// now: the agent's lookups go through `agent_lookup`, and what the pages read comes from the
+// lookups under "the books, as the pages read them", whose records are in browsing.rs.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -53,6 +53,11 @@ impl Marks {
     /// May this reader be shown it?
     pub fn shown_to(&self, reader: &Reader) -> bool {
         if reader.owner { !self.others_only } else { !self.owner_only }
+    }
+    /// May the AI agent answering this reader be given it? Only what the reader may be shown,
+    /// and nothing that is not for models.
+    pub fn for_agent_of(&self, reader: &Reader) -> bool {
+        self.shown_to(reader) && !self.not_for_models
     }
     /// May something written from it by a model be kept and shown to every reader?
     pub fn for_everyone_through_a_model(&self) -> bool {
@@ -116,21 +121,6 @@ pub struct Work {
     /// What a commentary covers, or how many sermons a collection holds.
     pub covers: String,
     pub marks: Marks,
-}
-
-/// A passage of a work, ready to show.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PassageText {
-    pub place: String,
-    pub title: String,
-    pub citation: String,
-    pub text: String,
-    /// The work it belongs to, and who that work may go to.
-    pub work: String,
-    pub marks: Marks,
-    /// A long passage comes in parts; this is how many, and which one `text` is (counted from 1).
-    pub parts: u32,
-    pub part: u32,
 }
 
 /// A Bible reference that has been understood: one book, from one verse to another.
@@ -210,14 +200,20 @@ pub enum NameKind {
     Event,
 }
 
+/// What one lookup of the agent's found: the text its lookup tool prints, and every work that
+/// text draws on, so that the part that asked can check each against its reader.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AgentFound {
+    pub text: String,
+    pub works: Vec<(String, Marks)>,
+}
+
 pub trait Library {
     // ------------------------------------------------------------ the books
 
     /// Every work, whoever may see it.
     fn works(&self) -> Vec<Work> { Vec::new() }
     fn outline(&self, _work: &str) -> Vec<LibraryLine> { Vec::new() }
-    /// A passage; `part` chooses one part of a long one.
-    fn passage(&self, _place: &str, _part: Option<u32>) -> Option<PassageText> { None }
     /// A passage's short citation: "Calvin, Institutes 3.11.2".
     fn citation(&self, _place: &str) -> Option<String> { None }
     /// A passage as it is listed under an answer's Sources.
@@ -357,6 +353,16 @@ pub trait Library {
     /// Verses of one Bible by their words, the best first, each cut round its best sentence
     /// with the matches marked; and whether a quoted phrase was searched for exactly.
     fn find_verses(&self, _words: &str, _bible: &str) -> (bool, Vec<VerseFound>) { (false, Vec::new()) }
-    /// Verses of one Bible by their words.
-    fn search_scripture(&self, _words: &str, _bible: &str) -> Vec<Verse> { Vec::new() }
+
+    // ------------------------------------------------------------ the agent's lookups
+
+    /// One command of the agent's lookup tool, as its words (`search`, `grace`, `-k`, `1`), run
+    /// as if the works named in `leave_out` were not in the library, so that what it counts and
+    /// ranks is right for its reader. It is not told who is asking: the part says what to leave
+    /// out, and checks the works named in the answer.
+    fn agent_lookup(&self, _words: &[String], _leave_out: &[String]) -> AgentFound { AgentFound::default() }
+    /// Each work that stands in for another: (the stand-in, the work it stands in for).
+    fn stand_ins(&self) -> Vec<(String, String)> { Vec::new() }
+    /// A work as it is named in a sentence: "Charles Hodge, Systematic Theology (1871)".
+    fn work_named(&self, _work: &str) -> Option<String> { None }
 }

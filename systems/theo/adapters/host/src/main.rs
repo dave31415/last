@@ -1,18 +1,21 @@
 //! `theo`: the program that runs Theo.
 //!
-//!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR] [--instructions FILE]
-//!     theo st-server --data DIR --owner 0|1      (started by the AI agent, not by a person)
+//!     theo serve [--data DIR] [--state DIR] [--listen ADDRESS] [--web DIR] [--instructions FILE] [--skill FILE]
+//!     theo st-server --port N --key KEY          (started by the AI agent, not by a person)
 //!
 //! `--data` is the folder with the library's index (default `data`). `--state` is where Theo's own
 //! state is kept (default `state`): the store's file, and a folder for the agent. `--listen` is
 //! the address for browsers (default `127.0.0.1:8088`, this machine only). `--web` is the built
 //! front end to serve (the original Theo's `web/dist`); without it only the set-up page is shown.
 //! `--instructions` is a file of instructions for the agent (the original's `study/CLAUDE.md`);
-//! without it the agent has a short text of the host's own.
+//! without it the agent has a short text of the host's own. `--skill` is the original's
+//! `research-question` skill (`study/.claude/skills/research-question/SKILL.md`), given to the
+//! agent as a skill of the Claude program; without it the agent is told to do that work itself.
 
 mod core;
 mod outside;
 mod st;
+mod lookups;
 mod door;
 mod door_admin;
 mod door_books;
@@ -34,7 +37,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let done = match args.first().map(String::as_str) {
         Some("serve") => serve(&args),
-        Some("st-server") => st::serve(&PathBuf::from(option(&args, "--data", "data")), option(&args, "--owner", "0") == "1"),
+        Some("st-server") => st::serve(option(&args, "--port", "0").parse().unwrap_or(0), &option(&args, "--key", "")),
         _ => Err("usage: theo serve [--data DIR] [--state DIR] [--listen ADDRESS]".to_string()),
     };
     if let Err(why) = done {
@@ -74,13 +77,25 @@ fn serve(args: &[String]) -> Result<(), String> {
         notes: std::env::var("THEO_NOTES_MODEL").unwrap_or_else(|_| "claude-sonnet-5-5".into()),
     };
     let work = state.join("agent");
-    let theo = core::Theo::start(open, move |to_theo| outside::Outside::new(to_theo, models, data, work))?;
+    let theo = core::Theo::start(open, move |to_theo| outside::Outside::new(to_theo, models, work))?;
     // The agent's instructions, if a file of them is given: the original Theo's `study/CLAUDE.md`.
     let study = match args.iter().position(|a| a == "--instructions").and_then(|at| args.get(at + 1)) {
         Some(file) => Some(std::fs::read_to_string(file).map_err(|e| format!("could not read the instructions in {file}: {e}"))?),
         None => None,
     };
     let _ = st::STUDY.set(study);
+    // The original's `research-question` skill, if its file is given: put where the Claude
+    // program looks for a folder's own skills, in the folder the agent runs in.
+    let skill = match args.iter().position(|a| a == "--skill").and_then(|at| args.get(at + 1)) {
+        Some(file) => {
+            let text = std::fs::read_to_string(file).map_err(|e| format!("could not read the skill in {file}: {e}"))?;
+            let folder = state.join("agent/.claude/skills/research-question");
+            std::fs::create_dir_all(&folder).and_then(|_| std::fs::write(folder.join("SKILL.md"), &text)).map_err(|e| format!("could not put the skill in {}: {e}", folder.display()))?;
+            Some(text)
+        }
+        None => None,
+    };
+    let _ = st::SKILL.set(skill);
     // The built front end, if there is one: the original Theo's `web/dist`.
     let web = args.iter().position(|a| a == "--web").and_then(|at| args.get(at + 1)).map(PathBuf::from);
     if let Some(web) = &web {

@@ -20,12 +20,20 @@ pub enum AgentCommand {
         question: String,
         /// Reuse nothing kept from before.
         fresh: bool,
+        /// What the agent is told for this chat beyond its standing instructions: who the reader
+        /// is, how they want to be answered, and which works stand in for those it is not given.
+        told: String,
     },
     Stop { chat: ChatId },
     /// Rest until the next question; the conversation is taken up again from what was kept.
     Sleep { chat: ChatId },
     /// Forget a conversation entirely.
     Forget { conversation: ConversationId },
+    /// What a lookup the agent asked for has found: the text it is given.
+    Found { chat: ChatId, lookup: u64, text: String },
+    /// A note the agent made for the developers, to be written down outside. Not an instruction
+    /// to the agent: it leaves by the same door because the agent is where it came from.
+    NoteForDevelopers { entry: String },
 }
 
 /// A report from the AI agent, stamped with the time outside.
@@ -46,6 +54,9 @@ pub enum AgentReport {
     LookupBegun { lookup: u64, command: String },
     /// The lookup's result.
     LookupDone { lookup: u64, output: String },
+    /// The agent asks for a lookup in the library, in the wording of its lookup tool
+    /// (`read wcf.11.1`), and waits for what is found. `lookup` is the asking's own number.
+    Asks { lookup: u64, command: String },
     /// The agent has finished this question, or failed.
     Finished { cost_micros: Option<u64>, model_ms: Option<u64>, steps: u32, reused: Reused, error: Option<String> },
 }

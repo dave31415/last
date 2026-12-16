@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use rusqlite::Connection;
-use shared::{LibraryLine, Marks, PassageText, Work};
+use shared::{LibraryLine, Marks, Work};
 
 use crate::catalog::Catalog;
 use crate::index::{self, Node};
@@ -124,22 +124,6 @@ fn text_of(db: &Connection, node: &Node) -> String {
         return own;
     }
     index::children(db, &node.id).iter().map(|c| format!("- {}", c.heading)).collect::<Vec<_>>().join("\n")
-}
-
-pub fn passage(db: &Connection, catalog: &Catalog, place: &str, part: Option<u32>) -> Option<PassageText> {
-    let node = index::node(db, place)?;
-    let cut = parts(&text_of(db, &node));
-    let part = part.unwrap_or(1).clamp(1, cut.len() as u32);
-    Some(PassageText {
-        citation: cite::cite(db, catalog, place, None),
-        text: cut[part as usize - 1].clone(),
-        marks: catalog.marks(&node.work),
-        parts: cut.len() as u32,
-        part,
-        place: node.id,
-        title: node.heading,
-        work: node.work,
-    })
 }
 
 pub fn glossary_terms(db: &Connection) -> Vec<LibraryLine> {

@@ -73,17 +73,6 @@ pub fn fills_gaps_from(catalog: &Catalog, named: &str) -> Option<String> {
     ["asv", "rv", "bsb"].contains(&version.as_str()).then(|| catalog.bibles.iter().find(|(id, _)| id == "kjv").map(|(_, label)| label.clone())).flatten()
 }
 
-/// Verses of one Bible by their words, the best first.
-pub fn search_scripture(db: &Connection, catalog: &Catalog, words: &str, named: &str) -> Vec<Verse> {
-    let Some(version) = catalog.bible(named) else { return Vec::new() };
-    let sql = "SELECT v.book_ord, v.chapter, v.verse, v.text, bm25(verses_fts) AS score FROM verses_fts JOIN verses v ON v.id = verses_fts.rowid WHERE verses_fts MATCH ?1 AND v.version = ?2 ORDER BY score LIMIT 50";
-    index::all(db, sql, rusqlite::params![fts_words(words), version], |r| {
-        let book = bible::book_at(index::number(r, "book_ord")? as u32).map(bible::display).unwrap_or_default();
-        let (chapter, verse) = (index::number(r, "chapter")? as u32, index::number(r, "verse")? as u32);
-        Ok(Verse { reference: format!("{book} {chapter}:{verse}"), chapter, verse, text: index::text(r, "text")? })
-    })
-}
-
 // ------------------------------------------------------------------- written on a passage
 
 pub(crate) struct On {
@@ -290,7 +279,7 @@ fn book_head(db: &Connection, work: &str, node: &str, book: &str) -> Option<Stri
 /// chapter 1; in a work on this book alone, the top-level parts before it headed Argument,
 /// Introduction or Preface, but not a translator's or editor's, or one by another hand. Plus
 /// the ones listed by hand.
-fn book_intros(db: &Connection, catalog: &Catalog, book: &'static str) -> Vec<String> {
+pub(crate) fn book_intros(db: &Connection, catalog: &Catalog, book: &'static str) -> Vec<String> {
     static INTRO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(argument|introduct(?:ion|ory)|preface|prefatory)\b").unwrap());
     static NOT_INTRO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)translator|editor|dedicat|facsimile|title page|table of|contents|index|epigram|chapter").unwrap());
     static ANOTHERS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(?:the\s+)?(.+?)'s?\s").unwrap());
@@ -334,7 +323,7 @@ fn book_intros(db: &Connection, catalog: &Catalog, book: &'static str) -> Vec<St
 /// The Bible dictionaries' entries on a book (Smith's, then Easton's): "Romans, Epistle to
 /// the", "Kings, First and Second Books of", "John, Gospel of" (not "John, First Epistle of");
 /// else the one headed with the book's name alone.
-fn dictionary_entries(db: &Connection, book: &'static str) -> Vec<String> {
+pub(crate) fn dictionary_entries(db: &Connection, book: &'static str) -> Vec<String> {
     static BOOK_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(books?|epistles?|gospel|prophecy|song|songs|lamentations)\b").unwrap());
     static PLURAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(books|epistles)\b").unwrap());
     let shown = bible::display(book);
@@ -402,7 +391,7 @@ fn abbreviates(abbr: &str, book: &str) -> bool {
 
 /// A commentator's own division of a book into sections, in order: (passage, its heading), from
 /// the headings JFB puts at the start of each section ("Ro 1:1-17. Introduction.").
-fn sections(db: &Connection, book: &'static str, work: &str) -> (Vec<(String, String)>, Option<String>) {
+pub(crate) fn sections(db: &Connection, book: &'static str, work: &str) -> (Vec<(String, String)>, Option<String>) {
     static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^(?:[1-3] ?)?([A-Z][a-z]+)\.? (\d+:\d+(?:[-–]\d+(?::\d+)?)?)\.\s+(.{3,400}?)\s*$").unwrap());
     let Some(ord) = bible::ord(book) else { return (Vec::new(), None) };
     let first = index::one(db, "SELECT p.node_id FROM passages p JOIN nodes n ON n.id = p.node_id WHERE p.work_id=?1 AND p.book_ord=?2 AND p.kind='commentary' ORDER BY n.seq LIMIT 1", rusqlite::params![work, ord], |r| index::text(r, "node_id"));

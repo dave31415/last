@@ -28,8 +28,8 @@ pub struct Models {
 pub struct Outside {
     to_theo: Sender<RootIn>,
     models: Models,
-    /// The library's folder, for the agent's lookups.
-    data: PathBuf,
+    /// Where the agent's lookups come in, to be put to Theo.
+    lookups: Arc<crate::lookups::Lookups>,
     /// A folder of the host's own: the agent runs in it, and what it needs to take a conversation
     /// up again is kept in it.
     work: PathBuf,
@@ -60,10 +60,11 @@ fn uuid() -> String {
 }
 
 impl Outside {
-    pub fn new(to_theo: Sender<RootIn>, models: Models, data: PathBuf, work: PathBuf) -> Outside {
+    pub fn new(to_theo: Sender<RootIn>, models: Models, work: PathBuf) -> Outside {
         std::fs::create_dir_all(&work).expect("the host's own folder");
+        let lookups = crate::lookups::Lookups::start(to_theo.clone());
         let sessions = std::fs::read_to_string(work.join("sessions.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
-        Outside { to_theo, models, data, work, sessions: Arc::new(Mutex::new(sessions)), running: Arc::default() }
+        Outside { to_theo, models, lookups, work, sessions: Arc::new(Mutex::new(sessions)), running: Arc::default() }
     }
 
     /// Hash a password, or check one against a hash. Slow on purpose, so never on Theo's thread.
@@ -101,21 +102,28 @@ impl Outside {
 
     pub fn agent(&self, command: AgentCommand) {
         match command {
-            AgentCommand::Ask { chat, conversation, continues, reader, settings, question, fresh } => {
+            // Who the reader is and what they are given is in `told` and in what Theo answers to
+            // each lookup; nothing here depends on the reader.
+            AgentCommand::Ask { chat, conversation, continues, question, fresh, told, .. } => {
                 let resume = if continues && !fresh { self.sessions.lock().unwrap().get(&conversation).cloned() } else { None };
                 let session = resume.clone().unwrap_or_else(uuid);
                 self.sessions.lock().unwrap().insert(conversation, session.clone());
                 self.keep_sessions();
                 let mut c = claude();
+                let skill = crate::st::SKILL.get().is_some_and(|s| s.is_some());
                 let servers = serde_json::json!({ "mcpServers": { "library": {
                     "command": std::env::current_exe().expect("this program's own path"),
-                    "args": ["st-server", "--data", self.data, "--owner", if reader.owner { "1" } else { "0" }],
+                    "args": ["st-server", "--port", self.lookups.port.to_string(), "--key", self.lookups.key_for(&chat)],
                 } } });
                 c.current_dir(&self.work)
                     .args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"])
-                    .args(["--model", &self.models.agent, "--system-prompt", &crate::st::instructions(&settings)])
-                    .args(["--tools", "", "--strict-mcp-config", "--mcp-config", &servers.to_string()])
-                    .args(["--allowedTools", "mcp__library__st", "--permission-mode", "dontAsk"]);
+                    .args(["--model", &self.models.agent, "--system-prompt", &crate::st::instructions(&told)])
+                    .args(["--tools", if skill { "Skill" } else { "" }, "--strict-mcp-config", "--mcp-config", &servers.to_string()])
+                    .args(["--allowedTools", if skill { "mcp__library__st,Skill(research-question)" } else { "mcp__library__st" }, "--permission-mode", "dontAsk"]);
+                // With the skill, only this folder's own settings and skills are read, as the
+                // original does. (The skills that come with the Claude program itself cannot be
+                // taken away; the agent has no tool to do anything with them.)
+                if skill { c.args(["--setting-sources", "project"]); }
                 if resume.is_some() { c.args(["--resume", &session]); } else { c.args(["--session-id", &session]); }
                 self.answer(chat, c, question);
             }
@@ -129,6 +137,17 @@ impl Outside {
             AgentCommand::Forget { conversation } => {
                 self.sessions.lock().unwrap().remove(&conversation);
                 self.keep_sessions();
+            }
+            AgentCommand::Found { chat, lookup, text } => self.lookups.found(chat, lookup, text),
+            AgentCommand::NoteForDevelopers { entry } => {
+                // Beside the agent's folder, not in it: the original keeps its log the same way.
+                let log = self.work.with_file_name("improvements").join("log.md");
+                let written = std::fs::create_dir_all(log.parent().expect("the log's folder"))
+                    .and_then(|_| std::fs::OpenOptions::new().create(true).append(true).open(&log))
+                    .and_then(|mut f| f.write_all(entry.as_bytes()));
+                if let Err(e) = written {
+                    eprintln!("theo: could not write a note for the developers to {}: {e}", log.display());
+                }
             }
         }
     }
@@ -173,7 +192,12 @@ impl Outside {
                                 Some("tool_use") => {
                                     next_lookup += 1;
                                     lookups.insert(block["id"].as_str().unwrap_or("").to_string(), next_lookup);
-                                    report(AgentReport::LookupBegun { lookup: next_lookup, command: format!("st {}", block["input"]["command"].as_str().unwrap_or("")) });
+                                    // The one other tool the agent may have is the original's skill.
+                                    let command = match block["name"].as_str() {
+                                        Some("Skill") => format!("skill {}", block["input"]["skill"].as_str().unwrap_or("")),
+                                        _ => format!("st {}", block["input"]["command"].as_str().unwrap_or("")),
+                                    };
+                                    report(AgentReport::LookupBegun { lookup: next_lookup, command });
                                 }
                                 _ => {}
                             }
