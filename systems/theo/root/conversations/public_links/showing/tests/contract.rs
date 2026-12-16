@@ -9,7 +9,7 @@ const SECRET: &str = "OWNER-ONLY-WORDS";
 struct Shelf;
 fn owners() -> Marks { Marks { owner_only: true, others_only: false, not_for_models: false } }
 fn event(name: &str, title: &str, year: Option<i32>, end_year: Option<i32>, about: bool) -> TimelineEvent {
-    TimelineEvent { name: name.into(), title: title.into(), kind: HistoryKind::Bible, year, end_year, about, proposals: vec![], weight: 2, note: String::new() }
+    TimelineEvent { id: name.into(), title: title.into(), kind: HistoryKind::Bible, period_of: None, year, end_year, about, lo: None, hi: None, proposals: vec![], weight: 2, seq: 0 }
 }
 impl Library for Shelf {
     fn works(&self) -> Vec<Work> { vec![Work { place: "wcf".into(), shelf: "standards".into(), title: SECRET.into(), author: SECRET.into(), covers: SECRET.into(), marks: owners() }] }
@@ -24,17 +24,15 @@ impl Library for Shelf {
     fn understand(&self, typed: &str) -> Option<Reference> {
         typed.starts_with("Exodus").then(|| Reference { book: "Exodus".into(), from: (12, 0), to: (12, 0), written: typed.into() })
     }
-    fn timeline(&self, events: &[String], _periods: &[String], reference: Option<&Reference>, _words: &str) -> Vec<TimelineEvent> {
+    fn events_named(&self, events: &[String]) -> (Vec<TimelineEvent>, Vec<String>) {
         let mut found = vec![];
         if events.iter().any(|e| e == "temple-destroyed") { found.push(event("temple-destroyed", "The temple destroyed", Some(70), None, false)); }
         if events.iter().any(|e| e == "kingdom-divided") { found.push(event("kingdom-divided", "The kingdom divided", Some(-931), None, true)); }
         if events.iter().any(|e| e == "undated") { found.push(event("undated", "Nobody knows when", None, None, false)); }
-        if reference.is_some() {
-            found.push(event("exodus", "The exodus", Some(-1446), Some(-1406), true));
-            found.push(event("herod", "Herod to Pilate", Some(-4), Some(30), false));
-            found.push(event("assembly", "The Westminster Assembly", Some(1643), Some(1653), false));
-        }
-        found
+        (found, vec![])
+    }
+    fn events_in(&self, _reference: &Reference, _kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        vec![event("exodus", "The exodus", Some(-1446), Some(-1406), true), event("herod", "Herod to Pilate", Some(-4), Some(30), false), event("assembly", "The Westminster Assembly", Some(1643), Some(1653), false)]
     }
 }
 

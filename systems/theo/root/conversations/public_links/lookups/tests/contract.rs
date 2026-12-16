@@ -6,20 +6,24 @@ const SECRET: &str = "OWNER-ONLY-WORDS";
 /// Stands in for the library: a few places, one family, two events. What works say of an event
 /// is the owner's own, to show that none of it is passed on.
 struct Shelf;
-fn place(name: &str) -> MapPlace {
-    MapPlace { name: name.into(), title: name.into(), kind: "settlement".into(), at: None, others: vec![], verses: 3 }
+fn place(name: &str) -> Place {
+    Place { id: name.into(), name: name.into(), kind: "settlement".into(), at: None, precision_m: None, others: vec![], verses: 3 }
 }
-fn person(name: &str, relatives: &[&str]) -> FamilyTree {
-    FamilyTree { name: name.into(), title: name.into(), relatives: relatives.iter().map(|r| Relative { name: r.to_string(), title: r.to_string(), relation: Relation::Child, references: vec![], stated: true }).collect() }
+fn who(name: &str) -> BiblePerson {
+    BiblePerson { id: name.into(), name: name.into(), title: name.into(), aka: String::new(), gender: String::new(), verses: 9 }
+}
+fn person(name: &str, relatives: &[&str]) -> Family {
+    let children = relatives.iter().map(|r| Relative { person: who(r), ancestors: 0, descendants: 0, references: vec![], stated: true, note: None, with: None, half: None, via: vec![] }).collect();
+    Family { person: who(name), ancestors: 0, descendants: 0, parents: vec![], spouses: vec![], children, siblings: vec![], names: vec![] }
 }
 fn event(name: &str) -> TimelineEvent {
-    TimelineEvent { name: name.into(), title: name.into(), kind: HistoryKind::Bible, year: Some(-931), end_year: None, about: true, proposals: vec![], weight: 2, note: String::new() }
+    TimelineEvent { id: name.into(), title: name.into(), kind: HistoryKind::Bible, period_of: None, year: Some(-931), end_year: None, about: true, lo: None, hi: None, proposals: vec![], weight: 2, seq: 0 }
 }
 impl Library for Shelf {
     fn understand(&self, typed: &str) -> Option<Reference> {
         typed.starts_with("Acts").then(|| Reference { book: "Acts".into(), from: (14, 0), to: (14, 0), written: typed.into() })
     }
-    fn family_tree(&self, who: &str) -> Option<FamilyTree> {
+    fn family_of(&self, who: &str) -> Option<Family> {
         match who.to_lowercase().as_str() {
             "abraham_58" => Some(person("abraham_58", &["isaac_616", "sarah_1"])),
             "isaac_616" => Some(person("isaac_616", &["abraham_58", "jacob_683"])),
@@ -27,19 +31,19 @@ impl Library for Shelf {
             _ => None,
         }
     }
-    fn map_places(&self, places: &[String], reference: Option<&Reference>) -> Vec<MapPlace> {
-        let mut found: Vec<MapPlace> = places.iter().filter(|p| ["antioch-1", "lystra", "jerusalem", "egypt", "shechem"].contains(&p.to_lowercase().as_str())).map(|p| place(&p.to_lowercase())).collect();
-        if reference.is_some() {
-            found.push(place("iconium"));
-        }
-        found
+    fn places_named(&self, names: &[String]) -> (Vec<Place>, Vec<String>) {
+        let known = |p: &&String| ["antioch-1", "lystra", "jerusalem", "egypt", "shechem"].contains(&p.to_lowercase().as_str());
+        (names.iter().filter(known).map(|p| place(&p.to_lowercase())).collect(), names.iter().filter(|p| !known(p)).cloned().collect())
     }
-    fn timeline(&self, events: &[String], periods: &[String], reference: Option<&Reference>, _words: &str) -> Vec<TimelineEvent> {
-        let mut found: Vec<TimelineEvent> = events.iter().chain(periods).filter(|e| ["kingdom-divided", "exodus-from-egypt", "kings"].contains(&e.to_lowercase().as_str())).map(|e| event(&e.to_lowercase())).collect();
-        if reference.is_some() {
-            found.push(event("first-journey"));
-        }
-        found
+    fn places_in(&self, _reference: &Reference) -> Vec<PlaceHere> {
+        vec![PlaceHere { place: place("iconium"), here: vec![(14, 1)] }]
+    }
+    fn events_named(&self, names: &[String]) -> (Vec<TimelineEvent>, Vec<String>) {
+        let known = |e: &&String| ["kingdom-divided", "exodus-from-egypt", "kings"].contains(&e.to_lowercase().as_str());
+        (names.iter().filter(known).map(|e| event(&e.to_lowercase())).collect(), names.iter().filter(|e| !known(e)).cloned().collect())
+    }
+    fn events_in(&self, _reference: &Reference, _kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        vec![event("first-journey")]
     }
     fn event(&self, name: &str) -> Option<NameRecord> {
         let places: &[&str] = match name { "kingdom-divided" => &["shechem"], "exodus-from-egypt" => &["egypt"], _ => return None };
@@ -60,9 +64,9 @@ fn events(names: &[&str], periods: &[&str], passage: &str) -> PictureData { Pict
 fn refused() -> Result<BrowseAnswer, String> { Err("Not shown on this page.".to_string()) }
 fn names(answer: Result<BrowseAnswer, String>) -> Vec<String> {
     match answer {
-        Ok(BrowseAnswer::Map(found)) => found.into_iter().map(|p| p.name).collect(),
-        Ok(BrowseAnswer::Timeline(found)) => found.into_iter().map(|e| e.name).collect(),
-        Ok(BrowseAnswer::Family(tree)) => vec![tree.name],
+        Ok(BrowseAnswer::Map { places, .. }) => places.into_iter().map(|p| p.place.id).collect(),
+        Ok(BrowseAnswer::Timeline(found)) => found.events.into_iter().chain(found.periods).map(|e| e.id).collect(),
+        Ok(BrowseAnswer::Family(family)) => vec![family.person.id],
         other => panic!("{other:?}"),
     }
 }
