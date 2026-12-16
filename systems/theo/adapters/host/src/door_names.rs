@@ -59,7 +59,7 @@ fn wrong() -> Out {
 
 /// A refusal as the pages expect it: "not found" for a name that is nothing, otherwise "cannot
 /// be answered as asked".
-fn not_given(why: String) -> Out {
+pub fn not_given(why: String) -> Out {
     let unknown = ["No person ", "No place ", "No event "].iter().any(|start| why.starts_with(start));
     refused(if unknown { 404 } else { 400 }, why)
 }

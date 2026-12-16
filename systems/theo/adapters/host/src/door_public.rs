@@ -6,8 +6,8 @@
 //! put into the page's frame. Nothing is added to the page's words here, and nothing left out.
 //! The model's own HTML is shown as text, never run: that one rule of safety is the layout's.
 //!
-//! Not here yet: what a picture on a public page looks up (`/api/public/{key}/places`, `place`,
-//! `person`, `events`, `event`). Theo answers the first, third and fourth (`LinkOp::Look`).
+//! What a picture on a public page looks up (`/api/public/{key}/places`, `place`, `person`,
+//! `events`, `event`) is in `door_pictures.rs`.
 
 use crate::core::{Theo, random};
 use crate::door::moment;

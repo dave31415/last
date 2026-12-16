@@ -19,6 +19,7 @@ mod door_books;
 mod door_library;
 mod door_names;
 mod door_owner;
+mod door_pictures;
 mod door_public;
 mod http;
 mod own_page;

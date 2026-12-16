@@ -47,6 +47,10 @@ pub enum PictureData {
     Family(String),
     /// The events for a timeline: those named, those of some periods, those a passage covers.
     Events { names: Vec<String>, periods: Vec<String>, passage: String },
+    /// One place in full: where it is thought to be, its verses, and its dictionary entries.
+    Place(String),
+    /// One event in full: its date, verses, people, places, and what it is told from.
+    Event(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

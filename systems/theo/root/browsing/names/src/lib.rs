@@ -71,7 +71,7 @@ fn answer(op: NamesOp, seen: &Seen, library: &dyn Library) -> Result<BrowseAnswe
                 return Err("Give ids or ref".to_string());
             }
             let on = passage(&reference, library)?;
-            let (places, missing) = shared::gather_places(library, &named, on.as_ref());
+            let (places, missing) = shared::gather_places(library, &named, on.as_slice());
             Ok(BrowseAnswer::Map { places, missing })
         }
         NamesOp::Place { place } => {
@@ -95,7 +95,7 @@ fn answer(op: NamesOp, seen: &Seen, library: &dyn Library) -> Result<BrowseAnswe
                 word => Some(shared::HistoryKind::from_word(word).ok_or_else(|| format!("Unknown kind: {word}"))?),
             };
             let on = passage(&reference, library)?;
-            Ok(BrowseAnswer::Timeline(shared::gather_timeline(library, &events, &periods, on.as_ref(), words, kind, between)))
+            Ok(BrowseAnswer::Timeline(shared::gather_timeline(library, &events, &periods, on.as_slice(), words, kind, between)))
         }
         NamesOp::Event { event } => {
             let mut found = library.event_full(event.trim()).ok_or_else(|| no("event", &event))?;

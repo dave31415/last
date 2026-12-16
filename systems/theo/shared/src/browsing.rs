@@ -911,13 +911,20 @@ crate::stored!(struct EventSource { place, citation, work, marks });
 // Pure: the same places and events from the same library. Used by `browsing/names` and by the
 // public page's lookups, so that a picture on a public page shows what the reader's own page does.
 
-/// The places asked for by name, then those a passage names; each once, where it first came.
-/// And the names that are no place.
-pub fn gather_places(library: &dyn crate::Library, names: &[String], on: Option<&crate::Reference>) -> (Vec<PlaceHere>, Vec<String>) {
+/// The places asked for by name, then those the passages name; each once, where it first came.
+/// A place that several of the passages name is given once, with every verse of them that names
+/// it. And the names that are no place.
+pub fn gather_places(library: &dyn crate::Library, names: &[String], on: &[crate::Reference]) -> (Vec<PlaceHere>, Vec<String>) {
     let (found, missing) = library.places_named(names);
-    let named = found.into_iter().map(|place| PlaceHere { place, here: Vec::new() });
+    let mut in_passages: Vec<PlaceHere> = Vec::new();
+    for there in on.iter().flat_map(|on| library.places_in(on)) {
+        match in_passages.iter_mut().find(|have| have.place.id == there.place.id) {
+            Some(have) => have.here.extend(there.here),
+            None => in_passages.push(there),
+        }
+    }
     let mut places: Vec<PlaceHere> = Vec::new();
-    for there in named.chain(on.into_iter().flat_map(|on| library.places_in(on))) {
+    for there in found.into_iter().map(|place| PlaceHere { place, here: Vec::new() }).chain(in_passages) {
         if !places.iter().any(|have| have.place.id == there.place.id) {
             places.push(there);
         }
@@ -930,11 +937,12 @@ const MOST_FROM_A_SEARCH: usize = 40;
 
 /// The events found each way that was asked for, each once; the periods asked for and any
 /// found, or else those the dated events begin in; the names that are no event.
-pub fn gather_timeline(library: &dyn crate::Library, events: &[String], periods: &[String], on: Option<&crate::Reference>, words: &str, kind: Option<HistoryKind>, between: Option<(i32, i32)>) -> Timeline {
+pub fn gather_timeline(library: &dyn crate::Library, events: &[String], periods: &[String], on: &[crate::Reference], words: &str, kind: Option<HistoryKind>, between: Option<(i32, i32)>) -> Timeline {
     let (mut found, mut missing) = library.events_named(events);
-    if let Some(on) = on {
-        found.extend(library.events_in(on, kind));
-    }
+    // The events of all the passages together, in the order of history.
+    let mut in_passages = once(on.iter().flat_map(|on| library.events_in(on, kind)).collect());
+    in_passages.sort_by_key(|e| e.seq);
+    found.extend(in_passages);
     if let Some((a, b)) = between {
         found.extend(library.events_between(a.min(b), a.max(b), kind));
     }

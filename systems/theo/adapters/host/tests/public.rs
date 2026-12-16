@@ -33,9 +33,13 @@ struct Host {
 
 impl Host {
     fn start(data: &Path, state: &Path, web: &Path) -> Host {
+        Host::start_with(data, state, web, STAND_IN)
+    }
+    /// With another stand-in for the Claude program.
+    fn start_with(data: &Path, state: &Path, web: &Path, claude: &str) -> Host {
         let stand_in = state.join("claude-stand-in");
         std::fs::create_dir_all(state).unwrap();
-        std::fs::write(&stand_in, STAND_IN).unwrap();
+        std::fs::write(&stand_in, claude).unwrap();
         #[cfg(unix)]
         std::fs::set_permissions(&stand_in, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
@@ -195,8 +199,9 @@ fn a_reader_publishes_an_answer_and_a_visitor_reads_it() {
     assert_eq!(host.get(&format!("/api/public/mine?conversation={conversation}")).1["pages"].as_array().unwrap().len(), 2);
     assert!(host.get("/api/public/mine?conversation=another").1["pages"].as_array().unwrap().is_empty());
 
-    // What a picture looks up on a public page is not in the door yet.
-    assert_eq!(host.get(&format!("/api/public/{key}/places?ids=jericho")).0, 501);
+    // What a picture on the page looks up, signed in or not, is what the page names.
+    assert_eq!(host.get(&format!("/api/public/{key}/places?ids=jericho")).1["places"][0]["id"], json!("jericho-1"));
+    assert_eq!(host.get(&format!("/api/public/{key}/places?ids=jerusalem")), (403, json!({ "detail": "Not shown on this page." })));
 
     // Across a stop and a start the links, and their counts, are still there.
     let cookie = host.cookie.clone();
@@ -221,6 +226,108 @@ fn a_reader_publishes_an_answer_and_a_visitor_reads_it() {
     let (_, mine) = host.get("/api/public/mine");
     assert_eq!((&mine["pages"][0]["question"], &mine["pages"][0]["questions"]), (&json!(""), &json!(1)));
     assert!(mine["pages"][0]["deleted"].as_str().unwrap().ends_with("+00:00"));
+
+    drop(host);
+    let _ = std::fs::remove_dir_all(&state);
+}
+
+/// Stands in for the Claude program: an answer that draws a map, a family tree and a timeline.
+const PICTURES: &str = r#"#!/bin/sh
+cat > /dev/null
+case " $* " in
+  *" stream-json "*)
+    printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"The road.\n\n```map\ntitle: The road\nplaces: jericho\npassage: Acts 14\n```\n\nThe family.\n\n```family\nabraham_58\n```\n\nAnd when.\n\n```timeline\nevents: westminster-confession, exodus-from-egypt\nperiods: judges\n```\n"}]}}'
+    echo '{"type":"result","is_error":false,"total_cost_usd":0.02,"duration_api_ms":5,"num_turns":1,"usage":{}}' ;;
+  *) echo '{"type":"result","is_error":false,"result":"Short.","total_cost_usd":0.001}' ;;
+esac
+"#;
+
+#[test]
+fn a_visitors_picture_looks_up_only_what_the_page_names() {
+    let Some(data) = data() else { return };
+    let state = std::env::temp_dir().join(format!("theo-public-pictures-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&state);
+    let web = state.join("web");
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::write(web.join("index.html"), "<!DOCTYPE html><title>Theo</title>").unwrap();
+    let mut host = Host::start_with(&data, &state.join("state"), &web, PICTURES);
+    assert_eq!(host.post("/api/setup", json!({ "username": "david", "name": "David Smith", "password": "correct horse battery" })).0, 200);
+    let chat = host.post("/api/sessions", json!({ "prefs": {} })).1["id"].as_str().unwrap().to_string();
+    host.ask(&chat, "Where and when?");
+    let conversation = host.get("/api/conversations").1[0]["name"].as_str().unwrap().to_string();
+    let key = host.post("/api/public", json!({ "conversation": conversation, "question": "Where and when?" })).1["key"].as_str().unwrap().to_string();
+    assert!(is_key(&key));
+
+    // Everything below is asked as a visitor: no cookie.
+    fn see(host: &mut Host, key: &str, rest: &str) -> (u16, Value) {
+        let (status, _, text) = host.visit(&format!("/api/public/{key}/{rest}"));
+        (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+    let not_shown = (403, json!({ "detail": "Not shown on this page." }));
+    let ids = |list: &Value| -> Vec<String> { list.as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()).collect() };
+
+    // The map: the place it names, and the places its passage names; the same answer a reader's own map gets.
+    let (status, map) = see(&mut host, &key, "places?ids=jericho");
+    assert_eq!((status, ids(&map["places"]), &map["missing"]), (200, vec!["jericho-1".to_string()], &json!([])));
+    assert_eq!(map, host.get("/api/places?ids=jericho").1);
+    let (status, map) = see(&mut host, &key, "places?ids=Jericho&ref=Acts+14");
+    assert!(status == 200 && ids(&map["places"])[0] == "jericho-1" && ids(&map["places"]).contains(&"iconium".to_string()), "{map}");
+    assert_eq!(see(&mut host, &key, "places?ids=iconium").0, 200);
+    for refused in ["places?ids=jerusalem", "places?ids=jericho,jerusalem", "places?ref=Acts+16", "places?ids=jericho&ref=Acts+16"] {
+        assert_eq!(see(&mut host, &key, refused), not_shown, "{refused}");
+    }
+    assert_eq!(see(&mut host, &key, "places"), (400, json!({ "detail": "Give ids or ref" })));
+
+    // One place in full: one the map names, one where a timeline's event happened, and no other.
+    let (status, place) = see(&mut host, &key, "place/jericho-1");
+    assert!(status == 200 && place["id"] == json!("jericho-1") && place["refs"].as_array().is_some_and(|r| !r.is_empty()) && place["dictionary"].is_array() && place["credit"].is_string(), "{place}");
+    assert_eq!(see(&mut host, &key, "place/egypt").1["id"], json!("egypt"));
+    assert_eq!(see(&mut host, &key, "place/jerusalem"), not_shown);
+    // The map wrote "jericho", so that may be asked for; but one place in full goes by the library's own name for it.
+    assert_eq!(see(&mut host, &key, "place/jericho"), (404, json!({ "detail": "No place 'jericho'" })));
+
+    // The family tree: the person it is about and each of their relatives, one step out.
+    let (status, family) = see(&mut host, &key, "person/abraham_58");
+    assert!(status == 200 && ids(&family["children"]).contains(&"isaac_616".to_string()) && family["credit"].is_string(), "{family}");
+    assert_eq!(family, host.get("/api/person/abraham_58").1);
+    assert_eq!(see(&mut host, &key, "person/isaac_616").1["id"], json!("isaac_616"));
+    for refused in ["person/israel_682", "person/david_994", "person/Abraham", "person/Isaac"] {
+        assert_eq!(see(&mut host, &key, refused), not_shown, "{refused}");
+    }
+
+    // The timeline: the events and the period it names.
+    let (status, timeline) = see(&mut host, &key, "events?ids=exodus-from-egypt,westminster-confession&periods=judges");
+    assert_eq!((status, ids(&timeline["events"]), ids(&timeline["periods"])), (200, vec!["exodus-from-egypt".to_string(), "westminster-confession".to_string()], vec!["judges".to_string()]));
+    for refused in ["events?ids=council-of-nicaea", "events?ids=exodus-from-egypt&periods=patriarchs", "events?ref=Acts+14", "event/council-of-nicaea", "event/jericho"] {
+        assert_eq!(see(&mut host, &key, refused), not_shown, "{refused}");
+    }
+    // A search or a span of years would look up anything: neither is heard.
+    assert_eq!(see(&mut host, &key, "events?q=Jerusalem&from=-1000&to=-900"), (400, json!({ "detail": "Give ids, periods, ref, q, or from and to" })));
+
+    // One event in full. The Westminster Confession is told from the Confession itself, which is
+    // kept to the owner, and from Schaff: the owner is given both, a visitor only Schaff.
+    let (status, event) = see(&mut host, &key, "event/westminster-confession");
+    let owners = host.get("/api/event/westminster-confession").1;
+    assert!(status == 200 && event["title"].is_string() && event["credit"].is_string(), "{event}");
+    assert!(ids(&owners["sources"]).contains(&"wcf.1".to_string()), "{owners}");
+    assert!(!ids(&event["sources"]).is_empty() && ids(&event["sources"]).iter().all(|s| !s.starts_with("wcf.")), "{event}");
+    assert_eq!(ids(&event["sources"]), ids(&owners["sources"]).into_iter().filter(|s| !s.starts_with("wcf.")).collect::<Vec<_>>());
+    assert_eq!(see(&mut host, &key, "event/exodus-from-egypt").1["places"][0]["id"], json!("egypt"));
+
+    // A link that was never made answers nothing; nor does anything else under a real one.
+    assert_eq!(see(&mut host, "abcdefgh", "places?ids=jericho"), (404, json!({ "detail": "No such page." })));
+    assert_eq!(see(&mut host, "abcdefgh", "person/abraham_58"), (404, json!({ "detail": "No such page." })));
+    assert_eq!(see(&mut host, &key, "person/abraham_58/page").0, 401);
+    assert_eq!(host.raw("POST", &format!("/api/public/{key}/places?ids=jericho"), None, false).0, 401);
+
+    // The conversation is deleted, which empties the page: its pictures answer nothing more.
+    assert_eq!(host.call("DELETE", &format!("/api/conversations/{conversation}"), None).0, 200);
+    for gone in ["places?ids=jericho", "place/jericho-1", "person/abraham_58", "events?ids=exodus-from-egypt", "event/exodus-from-egypt"] {
+        assert_eq!(see(&mut host, &key, gone), (404, json!({ "detail": "No such page." })), "{gone}");
+    }
+    // And taken down, the same.
+    assert_eq!(host.call("DELETE", &format!("/api/public/{key}"), None).0, 200);
+    assert_eq!(see(&mut host, &key, "places?ids=jericho"), (404, json!({ "detail": "No such page." })));
 
     drop(host);
     let _ = std::fs::remove_dir_all(&state);

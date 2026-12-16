@@ -342,6 +342,12 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
         // The front page, before signing in: the examples the owner chose, and the library as
         // anyone may see it.
         ["public", "featured"] | ["library", "public"] if get => return crate::door_public::front(theo, path),
+        // What a picture on a public page asks for: a visitor's, so before any sign-in.
+        ["public", rest @ ..] if get && rest.len() > 1 => {
+            if let Some(out) = crate::door_pictures::answer(theo, asked, rest) {
+                return out;
+            }
+        }
         _ => {}
     }
 
