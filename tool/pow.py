@@ -674,7 +674,10 @@ def export_view(system: Path, root: Comp, name, info, glossary, reference=None, 
     data = {"title": name, "source": "wires", "nodes": nodes, "edges": edges, "glossary": glossary, "reference": reference or {}, "stores": stores or {}}
     tpl = (Path(__file__).resolve().parent.parent / "viewer" / "template.html").read_text()
     out = system / "generated" / "view.html"
-    write(out, tpl.replace("/*DATA*/null", json.dumps(data).replace("</", "<\\/")).replace("__TITLE__", name))
+    payload = json.dumps(data).replace("</", "<\\/")
+    write(out, tpl.replace("/*DATA*/null", payload).replace("__TITLE__", name))
+    tree = (Path(__file__).resolve().parent.parent / "viewer" / "tree.html").read_text()
+    write(system / "generated" / "tree.html", tree.replace("/*DATA*/null", payload).replace("__TITLE__", name))
     return out
 
 
