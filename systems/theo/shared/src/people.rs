@@ -60,6 +60,12 @@ pub enum AccountOp {
     Create { username: String, name: String, password: String, role: Role, status: Status },
     /// Check a username and password: the account, or none.
     Authenticate { username: String, password: String },
+    /// Someone at the door gives a username and password, from a country (its two-letter code,
+    /// "" when not known): the account, or a refusal with the reason for the owner's list.
+    SignInFrom { username: String, password: String, country: String },
+    /// The owner changes one person on the owner's page: everything asked is checked before
+    /// anything is changed. `by` is the owner asking.
+    Change { by: u64, user: u64, change: AccountChange },
     SetPassword { username: String, password: String },
     SetDisabled { username: String, disabled: bool },
     UsernameOf { user: u64 },
@@ -70,6 +76,30 @@ pub enum AccountOp {
     NewPassword,
     Users,
     Owner,
+}
+
+/// What the owner may change about a person at once. `None`: leave it as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AccountChange {
+    /// Approved, or back on the trial.
+    pub approved: Option<bool>,
+    pub disabled: Option<bool>,
+    /// May sign in from outside the US.
+    pub abroad: Option<bool>,
+    /// Questions a day: `Some(None)` goes back to the default.
+    pub limit: Option<Option<i64>>,
+}
+
+/// What someone outside the US is told when refused, whatever they tried. It does not say why
+/// (a VPN would get round it); the owner's list does.
+pub const REFUSED_ABROAD: &str = "That didn't work. If you should be able to get in, ask the person who told you about Theo.";
+/// The United States and its territories, by their two-letter codes.
+pub const HOME_COUNTRIES: [&str; 6] = ["US", "PR", "GU", "VI", "AS", "MP"];
+
+/// Whether a request comes from outside the US, as far as is known: a country that is known
+/// and is not at home. An address whose country is not known ("") is not abroad.
+pub fn from_abroad(country: &str) -> bool {
+    !country.is_empty() && !HOME_COUNTRIES.contains(&country)
 }
 
 /// Joining's request to accounts for a new account.
@@ -165,8 +195,13 @@ pub enum JoinOp {
     Invite { role: Role, note: String, days: Option<u64> },
     /// The invitation for a code, if it can still be used.
     Invitation { code: String },
-    Accept { code: String, username: String, name: String, password: String },
-    SignUp { email: String, name: String, password: String, answer: String },
+    /// Someone opens an invitation link, from a country ("" when not known): the invitation, or
+    /// a refusal.
+    Check { code: String, country: String },
+    /// Accept an invitation, from a country: the new account, or a refusal.
+    Accept { code: String, username: String, name: String, password: String, country: String },
+    /// Sign up, from an internet address and its country: the new account, or a refusal.
+    SignUp { email: String, name: String, password: String, answer: String, address: String, country: String },
     /// The sign-up question and its answer.
     Question,
     SetQuestion { question: String, answer: String },

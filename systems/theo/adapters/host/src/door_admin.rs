@@ -49,7 +49,7 @@ fn settings(theo: &Arc<Theo>) -> Result<Out, Out> {
     limits.extend(others);
     let url = match site(theo, SiteOp::SiteUrl)? { PeopleAnswer::Text(url) => url, _ => String::new() };
     Ok(ok(json!({
-        "limits": limits.iter().map(|l| json!({ "key": l.key, "label": l.label, "help": "", "value": l.value, "default": l.default, "min": l.min, "max": l.max })).collect::<Vec<_>>(),
+        "limits": limits.iter().map(|l| json!({ "key": l.key, "label": l.label, "help": l.help, "value": l.value, "default": l.default, "min": l.min, "max": l.max })).collect::<Vec<_>>(),
         "site_url": url,
     })))
 }
@@ -88,22 +88,16 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
         }
         ["people", user] if post => {
             let user: u64 = user.parse().map_err(|_| refused(404, "No such person."))?;
-            let change = &asked.body;
-            if let Some(approved) = change["approved"].as_bool() {
-                account(theo, AccountOp::SetStatus { user, status: if approved { Status::Approved } else { Status::Trial } }, vec![])?;
-            }
-            if let Some(disabled) = change["disabled"].as_bool() {
-                let username = match account(theo, AccountOp::UsernameOf { user }, vec![])? { PeopleAnswer::Text(name) => name, _ => return Err(wrong()) };
-                account(theo, AccountOp::SetDisabled { username, disabled }, vec![])?;
-            }
-            if let Some(allowed) = change["abroad"].as_bool() {
-                account(theo, AccountOp::SetAbroad { user, allowed }, vec![])?;
-            }
-            if change["default_limit"].as_bool() == Some(true) {
-                account(theo, AccountOp::SetLimit { user, limit: None }, vec![])?;
-            } else if let Some(limit) = change["limit"].as_i64() {
-                account(theo, AccountOp::SetLimit { user, limit: Some(limit) }, vec![])?;
-            }
+            // One change, checked whole by accounts, which also keeps the owner from disabling or
+            // demoting their own account.
+            let body = &asked.body;
+            let change = AccountChange {
+                approved: body["approved"].as_bool(),
+                disabled: body["disabled"].as_bool(),
+                abroad: body["abroad"].as_bool(),
+                limit: if body["default_limit"].as_bool() == Some(true) { Some(None) } else { body["limit"].as_i64().map(Some) },
+            };
+            account(theo, AccountOp::Change { by: reader.id, user, change }, vec![])?;
             Ok(ok(json!({ "ok": true })))
         }
         // A new password is made for the person and shown to the owner once, to pass on.
@@ -115,11 +109,16 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
             Ok(ok(json!({ "password": password })))
         }
         ["events"] if get => {
-            let days = asked.param("days").and_then(|d| d.parse().ok()).unwrap_or(30u64).clamp(1, 365);
-            match people(theo, |id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Events { days, most: 500 } }))? {
+            // As the original: the days asked for are given back as asked, and the list goes back
+            // at most as far as events are kept (90 days), 200 at most.
+            let asked_days: i64 = match asked.param("days") { Some(d) => d.parse().map_err(|_| refused(422, "The number of days is a whole number."))?, None => 30 };
+            let days = asked_days.clamp(1, 90) as u64;
+            match people(theo, |id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Events { days, most: 200 } }))? {
+                // Each address with the country it is in ("" if not known), and the day the table of
+                // countries was put in place (none: there is none, so no country is checked).
                 PeopleAnswer::Events(events) => Ok(ok(json!({
-                    "days": days, "countries": null,
-                    "events": events.iter().map(|e| json!({ "at": moment(e.at), "kind": kind_name(e.kind), "label": e.kind.label(), "address": e.address, "who": e.who, "detail": e.detail, "country": null })).collect::<Vec<_>>(),
+                    "days": asked_days, "countries": crate::countries::updated(),
+                    "events": events.iter().map(|e| json!({ "at": moment(e.at), "kind": kind_name(e.kind), "label": e.kind.label(), "address": e.address, "who": e.who, "detail": e.detail, "country": crate::countries::of(&e.address) })).collect::<Vec<_>>(),
                 }))),
                 _ => Err(wrong()),
             }

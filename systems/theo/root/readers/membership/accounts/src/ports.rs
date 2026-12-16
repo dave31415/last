@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts, find the owner, make up a reset password
+    /// Make an account, check a username and password (also at the door, from a country), set a new password, change a person from the owner's page, disable, approve, set a daily limit, allow sign-in from abroad, list accounts, find the owner, make up a reset password
     Requests(shared::AccountRequest),
     /// Joining requests an account to be made and is told whether it was
     NewAccount(shared::NewAccount),

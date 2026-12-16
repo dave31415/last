@@ -3,7 +3,7 @@
 extern crate alloc;
 
 mod ports;
-pub use ports::{In, Out};
+pub use ports::{Caller, In, Out};
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -14,9 +14,9 @@ use shared::{check_limit, PeopleAnswer, LimitSpec, LimitValue, PeopleReply, Site
 
 /// The limits kept here: the ones that belong to no single part.
 pub const LIMITS: [LimitSpec; 3] = [
-    LimitSpec { key: "signups_per_address", default: 3, min: 1, max: 1000, label: "Sign-ups a day from one place" },
-    LimitSpec { key: "signups_per_day", default: 20, min: 1, max: 1000, label: "Sign-ups a day in all" },
-    LimitSpec { key: "max_active", default: 5, min: 1, max: 50, label: "Answers at once" },
+    LimitSpec { key: "signups_per_address", default: 3, min: 1, max: 1000, label: "Sign-ups a day from one place", help: "New accounts in 24 hours from one internet address: a household, or everyone on the church's Wi-Fi. Raise it before several people sign up together. Invitations aren't counted." },
+    LimitSpec { key: "signups_per_day", default: 20, min: 1, max: 1000, label: "Sign-ups a day in all", help: "New accounts in 24 hours from everywhere. Invitations aren't counted." },
+    LimitSpec { key: "max_active", default: 5, min: 1, max: 50, label: "Answers at once", help: "Answers written at the same moment; more get \"Theo is busy\". Each takes up to about 0.5 GB of memory: about 4 on a 4 GB server, 8 on 8 GB." },
 ];
 
 #[derive(Default)]
@@ -41,7 +41,7 @@ fn setting(state: &State, key: &str) -> String {
 }
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
-    let In::Requests(req) = msg;
+    let In::Requests(who, req) = msg;
     let result = match req.op {
         SiteOp::Setting(key) => Ok(PeopleAnswer::Text(setting(&state, &key))),
         SiteOp::SetSetting(key, value) => {
@@ -55,7 +55,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         SiteOp::Limits => Ok(PeopleAnswer::Limits(
             LIMITS
                 .iter()
-                .map(|s| LimitValue { key: s.key.to_string(), label: s.label.to_string(), default: s.default, min: s.min, max: s.max, value: limit(&state, s) })
+                .map(|s| LimitValue { key: s.key.to_string(), label: s.label.to_string(), default: s.default, min: s.min, max: s.max, value: limit(&state, s), help: s.help.to_string() })
                 .collect(),
         )),
         SiteOp::SetLimits(values) => {
@@ -76,5 +76,5 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         }
         SiteOp::SiteUrl => Ok(PeopleAnswer::Text(setting(&state, "site_url").trim_end_matches('/').to_string())),
     };
-    (state, vec![Out::RequestsReply(PeopleReply { id: req.id, result })])
+    (state, vec![Out::RequestsReply(who, PeopleReply { id: req.id, result })])
 }

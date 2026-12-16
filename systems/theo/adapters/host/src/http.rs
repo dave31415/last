@@ -27,6 +27,8 @@ pub struct Asked {
     pub address: String,
     /// The name the browser called this server by (its `Host` header), or "".
     pub host: String,
+    /// `http` or `https`: as a proxy in front says it was asked (`X-Forwarded-Proto`), else `http`.
+    pub scheme: String,
 }
 
 impl Asked {
@@ -126,11 +128,50 @@ pub fn serve(theo: Arc<Theo>, site: Site, address: &str, threads: usize, door: f
     Ok(())
 }
 
+/// The proxies whose word is taken for where a request came from, as the original's server
+/// (uvicorn) takes it: `FORWARDED_ALLOW_IPS`, a list of addresses or `*`; by default only this
+/// machine. The original runs behind Caddy with `*`.
+fn trusted(peer: &str) -> bool {
+    let allowed = std::env::var("FORWARDED_ALLOW_IPS").unwrap_or_else(|_| "127.0.0.1".into());
+    allowed.split(',').map(str::trim).any(|a| a == "*" || a == peer)
+}
+
+/// Where a request came from: the address that connected, or, when that is a trusted proxy, the
+/// one it says it was asked by (`X-Forwarded-For`, read as uvicorn reads it); and the scheme.
+fn client(peer: &str, request: &Request) -> (String, String) {
+    let headers = |name: &'static str| request.headers().iter().filter(|h| h.field.equiv(name)).map(|h| h.value.as_str().to_string()).collect::<Vec<_>>();
+    if !trusted(peer) {
+        return (peer.to_string(), "http".into());
+    }
+    let scheme = headers("X-Forwarded-Proto").first().map(|p| p.trim().to_string()).filter(|p| p == "http" || p == "https").unwrap_or_else(|| "http".into());
+    let forwarded = headers("X-Forwarded-For").join(", ");
+    if forwarded.is_empty() {
+        return (peer.to_string(), scheme);
+    }
+    let hosts: Vec<String> = forwarded.split(',').map(|h| host_of(h.trim())).collect();
+    let always = std::env::var("FORWARDED_ALLOW_IPS").is_ok_and(|a| a.split(',').any(|x| x.trim() == "*"));
+    let chosen = if always { hosts[0].clone() } else { hosts.iter().rev().find(|h| !trusted(h)).unwrap_or(&hosts[0]).clone() };
+    (if chosen.is_empty() { peer.to_string() } else { chosen }, scheme)
+}
+
+/// An address without its port: `1.2.3.4:56` and `[2001:db8::1]:56` as uvicorn reads them.
+fn host_of(value: &str) -> String {
+    if let Some(rest) = value.strip_prefix('[') {
+        return rest.split(']').next().unwrap_or(rest).to_string();
+    }
+    match value.split_once(':') {
+        Some((host, port)) if !port.contains(':') && port.parse::<u16>().is_ok() => host.to_string(),
+        _ => value.to_string(),
+    }
+}
+
 fn handle(theo: &Arc<Theo>, site: &Site, mut request: Request, door: fn(&Arc<Theo>, &Asked) -> Out) {
     let (path, query) = request.url().split_once('?').map(|(p, q)| (p.to_string(), q.to_string())).unwrap_or((request.url().to_string(), String::new()));
     let token = request.headers().iter().find(|h| h.field.equiv("Cookie")).and_then(|h| {
         h.value.as_str().split(';').filter_map(|c| c.trim().split_once('=')).find(|(name, _)| *name == COOKIE).map(|(_, v)| v.to_string())
     });
+    let peer = request.remote_addr().map(|a| a.ip().to_string()).unwrap_or_else(|| "?".into());
+    let (address, scheme) = client(&peer, &request);
     let mut body = String::new();
     let read = request.as_reader().take(MOST_BODY).read_to_string(&mut body);
     let asked = Asked {
@@ -139,8 +180,9 @@ fn handle(theo: &Arc<Theo>, site: &Site, mut request: Request, door: fn(&Arc<The
         query,
         body: if read.is_ok() { serde_json::from_str(&body).unwrap_or(Value::Null) } else { Value::Null },
         token,
-        address: request.remote_addr().map(|a| a.ip().to_string()).unwrap_or_else(|| "?".into()),
+        address,
         host: request.headers().iter().find(|h| h.field.equiv("Host")).map(|h| h.value.as_str().to_string()).unwrap_or_default(),
+        scheme,
     };
     match door(theo, &asked) {
         Out::Json { status, body, cookie } => {
@@ -185,7 +227,8 @@ fn handle(theo: &Arc<Theo>, site: &Site, mut request: Request, door: fn(&Arc<The
 /// own way from the address). Without a front end, the host's own page.
 fn page(site: &Site, asked: &Asked, request: Request) {
     if asked.method != Method::Get {
-        let _ = request.respond(Response::from_string(json!({ "detail": "There is nothing at that address." }).to_string()).with_status_code(404).with_header(header("Content-Type", "application/json")));
+        // As the original: these addresses are only for reading.
+        let _ = request.respond(Response::from_string(json!({ "detail": "Method Not Allowed" }).to_string()).with_status_code(405).with_header(header("Content-Type", "application/json")).with_header(header("Allow", "GET")));
         return;
     }
     let Some(web) = &site.web else {
@@ -194,6 +237,12 @@ fn page(site: &Site, asked: &Asked, request: Request) {
     };
     let wanted = asked.path.iter().filter(|p| *p != ".." && !p.contains('/') && !p.contains('\\')).fold(web.clone(), |at, piece| at.join(piece));
     let safe = asked.path.iter().all(|p| p != ".." && !p.contains('/') && !p.contains('\\'));
+    // A file of assets/ that is not there is not found, as in the original; any other address
+    // that is not a file is the first page, which finds its own way from the address.
+    if asked.path.first().is_some_and(|p| p == "assets") && !(safe && wanted.is_file()) {
+        let _ = request.respond(Response::from_string(json!({ "detail": "Not Found" }).to_string()).with_status_code(404).with_header(header("Content-Type", "application/json")));
+        return;
+    }
     let (file, hashed) = if safe && !asked.path.is_empty() && wanted.is_file() { (wanted, asked.path[0] == "assets") } else { (web.join("index.html"), false) };
     match std::fs::read(&file) {
         Ok(bytes) => {

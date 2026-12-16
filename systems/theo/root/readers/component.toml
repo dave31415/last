@@ -128,3 +128,8 @@ why = "What the small AI model costs for study aids and short versions goes into
 from = "self.cost_requests"
 to = "costs.requests"
 why = "Costs keeps the account, so the owner's request to see it goes there."
+
+[[wires]]
+from = "membership.site_limits"
+to = "site.requests"
+why = "Membership refuses a sign-up once the day's limits are reached. The owner sets those limits with the other general settings, which site keeps, so membership asks site for them."

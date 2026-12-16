@@ -3,7 +3,7 @@ role = "The centre of membership. It holds the account records, and the other th
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "AccountRequest", reply = "PeopleReply", about = "Make an account, check a username and password, set a new password, disable, approve, set a daily limit, allow sign-in from abroad, list accounts, find the owner, make up a reset password" }
+requests = { dir = "provides", request = "AccountRequest", reply = "PeopleReply", about = "Make an account, check a username and password (also at the door, from a country), set a new password, change a person from the owner's page, disable, approve, set a daily limit, allow sign-in from abroad, list accounts, find the owner, make up a reset password" }
 new_account = { dir = "provides", request = "NewAccount", reply = "AccountResult", about = "Joining requests an account to be made and is told whether it was" }
 hasher = { dir = "requires", request = "HasherRequest", reply = "HasherAnswer", about = "Requires the password hasher, which is outside, to hash a password or check one" }
 seen = { dir = "in", type = "Seen", about = "A signed-in person was just active" }
@@ -44,3 +44,15 @@ test = "daily_limit_range"
 [[contract]]
 text = "Every question gets exactly one answer, including when the hasher has to be asked first."
 test = "one_answer_per_question"
+
+[[contract]]
+text = "At the door, a wrong password, an unknown username and a disabled account are told the same sentence. Only the owner's list of sign-in problems says which: \"wrong password\" when the username is someone's, \"no such account\" when it is nobody's."
+test = "sign_in_refusals_look_the_same_but_tell_the_owner"
+
+[[contract]]
+text = "From outside the US (a country that is known and is neither the US nor one of its territories), only the owner and those the owner allows abroad may sign in. Everyone else there is told the same sentence whether the password was right or not; the owner's list says which. An address whose country is not known is treated as at home."
+test = "sign_in_from_abroad"
+
+[[contract]]
+text = "The owner's change to a person (approve, disable, allow abroad, daily limit) is checked whole before any of it is made, and announced once. The owner cannot disable or demote their own account."
+test = "a_change_is_whole_and_not_against_oneself"

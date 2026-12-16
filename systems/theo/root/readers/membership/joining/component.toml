@@ -4,6 +4,7 @@ leaf = true
 
 [ports]
 requests = { dir = "provides", request = "JoinRequest", reply = "PeopleReply", about = "Make an invitation, check a code, accept an invitation, sign up, read or set the sign-up question and answer" }
+site = { dir = "requires", request = "SiteRequest", reply = "PeopleReply", about = "Requires site to say the limits on sign-ups in a day" }
 new_account = { dir = "requires", request = "NewAccount", reply = "AccountResult", about = "Requires accounts to make the account, and learns whether it could" }
 
 [[contract]]
@@ -27,7 +28,7 @@ text = "Someone invited is approved from the start; someone who signs up starts 
 test = "invited_are_approved_sign_ups_are_trial"
 
 [[contract]]
-text = "Sign-up is open only when the owner has set an answer to the question."
+text = "Sign-up is open only when the owner has set an answer to the question. The question and the answer are kept on one line, with runs of spaces made one."
 test = "sign_up_needs_an_answer_set"
 
 [[contract]]
@@ -37,3 +38,15 @@ test = "answers_are_forgiving_but_not_guessable"
 [[contract]]
 text = "A sign-up needs an email address, which becomes the username."
 test = "sign_up_needs_an_email"
+
+[[contract]]
+text = "From outside the US (a country that is known and is neither the US nor one of its territories), nobody may sign up, open an invitation or accept one. They are told a sentence that does not say why; the owner's list says it was from outside the US, and whether the answer or the code was good."
+test = "nobody_joins_from_abroad"
+
+[[contract]]
+text = "With the right answer, a sign-up is refused once the day's limits are reached: the accounts made by signing up in the last 24 hours from the same internet address, or in all, as many as the owner allows (site keeps the limits). A sign-up being made counts; one that failed does not. Invitations are not counted."
+test = "sign_ups_a_day_are_limited"
+
+[[contract]]
+text = "Every refusal to join says what the owner's list is to show (a wrong answer as it was given, sign-up closed, an email that already has an account, a bad code), and counts as a failed try only when it was a guess: a wrong answer, a bad code, or from abroad."
+test = "refusals_tell_the_owner_and_count_only_guesses"

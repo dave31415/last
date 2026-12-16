@@ -1,10 +1,10 @@
-use c_readers__site::{step, In, Out, State};
+use c_readers__site::{step, Caller, In, Out, State};
 use shared::{PeopleAnswer, PeopleReply, SiteOp, SiteRequest};
 
 fn ask(state: State, op: SiteOp) -> (State, PeopleReply) {
-    let (state, out) = step(state, In::Requests(SiteRequest { id: 7, now: 1_000, op }));
+    let (state, out) = step(state, In::Requests(Caller(0), SiteRequest { id: 7, now: 1_000, op }));
     match out.as_slice() {
-        [Out::RequestsReply(r)] => (state, r.clone()),
+        [Out::RequestsReply(Caller(0), r)] => (state, r.clone()),
         other => panic!("expected exactly one reply, got {other:?}"),
     }
 }
