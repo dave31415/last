@@ -1,0 +1,86 @@
+# Ideas the concept of Last may be missing
+
+Written 2026-12-16. These follow from what building Theo showed
+([Learnings.md](Learnings.md)). They are proposals, in the order Claude would rank them; none is
+agreed or built. The first two would change the concept most. David's question was: "Are we missing
+any key ideas in the concept of Last?"
+
+## 1. Asking is different from changing
+
+Last has one kind of wire, so a part that only wants to read a fact must be wired like a part that
+changes it. Most of Theo's loops and relays came from reads: the settings page, the export's
+byline, the roster of people and their costs.
+
+Changes need the tree: it is what makes "who can alter this" answerable. A read of a snapshot
+cannot cause anything, so reads could follow a second, looser drawing: who may see what.
+
+David said this early in the persistence discussion: "the data doesn't have to flow through the
+graph but the permissions do". [PersistenceIdea.md](PersistenceIdea.md) holds it as the granted
+read (a published view, a grant drawn in the viewer, a snapshot as of when the current outside
+message arrived; the writer publishes, parents grant). The run suggests it is a core idea of Last,
+not a detail of persistence.
+
+Evidence: findings 1 and 3 in Learnings.md.
+
+## 2. The edge of the system is part of the system
+
+Last models the inside and calls everything else an adapter, with no rules. In Theo the adapters
+hold more code than the parts, and every decision found outside the diagram lived there.
+
+The missing idea is a contract for the edge: what a translator may and may not do. For example, it
+may not keep state, may not branch on the meaning of a reply, may not join answers from several
+parts. Some of this could be checked by the tool (the door may not match on the text of a reply).
+
+Once reads have a drawn home (idea 1), most of what the door does today has somewhere legitimate
+to go.
+
+Evidence: findings 1, 2, 4 and 8.
+
+## 3. A system changes over time
+
+Last describes a system at one instant. It has no idea of a version: of a message type, of a
+contract, of what a part keeps. So changing a part's stored fields silently dropped data, three
+times.
+
+"What happens to what already exists when this changes" should be something every part must
+answer, as a contract clause is today. The layout work already moves data when the layout changes;
+this is the same question for the shape of the data itself.
+
+Evidence: finding 5.
+
+## 4. Work that spans several messages
+
+A leaf handles one message and returns. Real work often does not fit: ask another part, wait, then
+answer. Each part hand-builds this with its own table of things waiting, and each streaming
+feature rebuilt it again.
+
+The missing idea is a named piece of work in flight, with a start, an end and an owner. It would
+give a place to say what happens when it never finishes, and it may be where slow work off the
+main thread belongs.
+
+Evidence: findings 6 and 7; the `waiting` tables in `readers/usage` and `joining`; the writing and
+following logic repeated in `chapter_summaries` and `verse_explanations`.
+
+## 5. Words belong to someone
+
+All types live in one `shared` crate that every part sees and every agent edited. It is the one
+truly global thing in a design built against global things.
+
+The idea: a type belongs to the border it crosses and is visible only along that wire, so the
+vocabulary follows the tree as the code does.
+
+Evidence: finding 2; nearly every agent's report lists changes to `shared`.
+
+## A measure, not a model: the reach of a change
+
+The budgets count what is in one view. David's yardstick is about a change: how much must be held
+in mind to make it safely, and how far its effects can reach. That can be measured directly: for a
+change, which parts, shared types, adapter files and tests it touched outside the part it was
+about. Every agent already reported this in words. Counted, it would test the claim Last makes,
+and it would count the door and the shared types, which the per-view measures miss.
+
+## Where to start
+
+Claude's recommendation: idea 1, then idea 2. The first explains the most of what went wrong, was
+already half agreed, and would remove the pressure behind several of the others. A smaller first
+step, if a whole new kind of wire is too much at once: bring the door under rules the tool checks.

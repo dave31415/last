@@ -1,0 +1,143 @@
+# What building Theo taught us about Last
+
+Written 2026-12-16, after the run that took the Theo rewrite from a partial server to most of the
+original's server. It records what the run showed, with the evidence, so that the findings outlive
+the conversation they came from. The ideas this points to are in [MissingIdeas.md](MissingIdeas.md).
+The state of the work is in [STATUS.md](STATUS.md); the list of the original's addresses is in
+[systems/theo/ADDRESSES.md](systems/theo/ADDRESSES.md).
+
+The yardstick is David's: avoid "making a local change that has a surprising effect far away from
+you, outside your context window. That's the cognitive load problem we are trying to solve."
+
+## The short version
+
+Last's rules held inside the diagram. The problems moved to the places the diagram does not draw:
+the door, the shared types, and stored state.
+
+## The run in numbers
+
+- Fifteen agents, up to three at once, each in its own worktree, over about 42 hours of calendar
+  time: about 8 hours of the main conversation and 12 hours of agents.
+- About $280 at API list prices (about $224 on Fable 5.2, $54 on Opus 5.5), about 410 million
+  tokens, nearly all of them cache reads. The build-out followed patterns already set, and Opus
+  did that work well: David's conclusion is Fable for changing Last, Opus for building with it.
+- Theo went from 27 leaves and 116 wires to 31 leaves, 9 parents and 141 wires. Growth went into
+  wires and shared types more than into parts.
+- Of the original's 91 web addresses, 82 are done by a strict rule (a comparison with the
+  original's own code on the same data, or a test at the door), 5 are rough, 4 are missing.
+
+## How much of Theo is rebuilt
+
+David's aim is the entire Theo. Measured by lines of the original whose behaviour is rebuilt (an
+estimate; the split of the library's index code between building and reading is a rough judgement):
+
+| Area of the original | Lines | Rebuilt in Last |
+|---|---|---|
+| Web server and app logic (`src/theo`) | 8,800 | about 8,000 |
+| Library: looking things up (`src/st`) | about 6,400 | about 5,400 |
+| Library: building it (`src/st`) | about 5,300 | none |
+| Web pages (`web/src`) | 14,700 | none |
+| Deployment scripts | 900 | none |
+| Total, without tests | 36,200 | about 13,400 (37%) |
+
+Of the Python alone it is about 65%. Remaining: building the library (fetching books, turning each
+source format into passages, building the index and the vectors, publishing a release);
+cross-references and the harmony of the Gospels, which need tables the building step makes; the
+owner's terminal commands and the book queue; the `/llm` proxy; the web pages, which the rewrite
+serves unchanged from the original; deployment. The library pipeline is batch work, a shape Last
+has not been tried on. Whether a browser app fits Last's model is an open question.
+
+## What worked
+
+1. **Parallel work on one system.** Fifteen agents changed the same system and the merges
+   conflicted almost only in generated files, which the tool rewrites. Where two agents' changes
+   met in meaning (a reply type reshaped in one branch, used in another), the compiler said so.
+2. **A bounded context was enough.** Each agent worked from a brief, the contracts and the check,
+   without the whole system in its head. That is the cognitive-load claim, and it held.
+3. **Contract tests caught what types could not.** A new test that checks every line of the status
+   table against the sentences parts really say caught a stale entry at merge time.
+4. **"Own the facts" was confirmed by a fault.** The owner's "Answers at once" setting was kept by
+   one part while another enforced its own default; nothing noticed. The fix moved the value to the
+   part that enforces it, and needed no new wire.
+5. **The original's own code as an oracle.** Running the original from a scratch copy on the same
+   data and comparing answer by answer (thousands of addresses and commands) found real faults,
+   including a rule on public pages that was too loose. This is a practice, not part of Last, but
+   it is what made "done" mean something.
+6. **Reports a non-programmer can read.** Because the system is described in parts, ports and
+   plain clauses, each agent could say what it did in those terms.
+
+## What did not hold
+
+### 1. The diagram stays clean partly by pushing mess into the door
+
+When a rule made something awkward, the work went to the adapter, where no rule applies:
+
+- The owner's list of sign-ins is written by the door: the part that knows the reason cannot reach
+  the log without a loop.
+- The owner's settings page is assembled by the door from six parts.
+- The export's byline needs the site's address, kept by another part; the door relays it, because
+  a drawn wire would add a loop.
+- The developer's `feedback.md` is written by the host, outside the diagram; the diagram's way
+  would be a root port, which would break the store's test.
+
+So "every view is a loop-free tree" is true and understates the coupling. Flattened, the system
+went from 2 loops to 4 while every view stayed loop-free.
+
+### 2. Every far-away effect sat on an undrawn seam
+
+None came from inside a part.
+
+- The store's test names every root out port, so adding a port anywhere breaks it.
+- A table in the door gave a status number to any refusal whose sentence began like one of its
+  lines; rewording a refusal in a part would change an answer far away. (Narrowed since: only a
+  part's refusal is looked up, and a test ties the table to the parts' sentences.)
+- Times were given without a zone; every page that shows "how long ago" was off by the browser's
+  distance from UTC.
+- A setting stored in one part and enforced in another (above).
+- A shared build folder gave one agent another's compiled code. (A fault of the run, not of Last.)
+
+Three seams have no net today: the door, the `shared` types that every part sees and every agent
+edited, and stored state.
+
+### 3. A join of many owners has no home
+
+"A join lives on the path between its owners" worked for two owners (people and costs). The
+settings page has six. The door does the joining.
+
+### 4. Sentences were used as an interface
+
+Parts refused with plain text and the door decided things by reading it: which status number,
+whether a failed try was a guess. A typed refusal (the sentence for the person, the reason for the
+owner, whether it counts as a guess) removed a whole class of these.
+
+### 5. Changing what a part keeps is unsolved
+
+Three merges dropped or orphaned stored data when a part's fields changed: kept summaries and
+introductions; the owner's "Answers at once" value; an untested new field in the log. A far-away
+effect in time.
+
+### 6. The budgets strain at the top
+
+The root border has 9 ports or bundles against a budget of 8, and the `chat` bundle holds 10.
+Streaming a study aid cost four wires and two extra ports for what is one line of flow. One part
+(`directing`) relays every lookup of the AI agent. Relays are the recurring price of the tree.
+
+### 7. One thread, one message at a time, has a cost
+
+A slow lookup (7 seconds once; a search by meaning is about 0.3 seconds) holds everything else.
+The original ran such work in a pool of threads.
+
+### 8. The adapters hold more code than the parts
+
+"The library finds, the parts decide" keeps the parts small and puts the bulk of the code in the
+library adapter (the lookup tool alone is about 2,300 lines; matching the original's search
+needed its exact arithmetic). A fair comparison with the original must count adapters.
+
+## Smaller things worth keeping
+
+- Jev answers the same question slightly differently each time, so "identical output" cannot be
+  the test for anything that asks it; replaying recorded answers can.
+- A test that starts the real program inherits the machine's keys. The host's tests now start Theo
+  with no Jev key, so no test can spend money.
+- `git add -A` in a folder that holds private files will, sooner or later, commit one. Name what
+  you add; a pre-push guard is the backstop.
