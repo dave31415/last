@@ -13,9 +13,6 @@ fn event(name: &str, title: &str, year: Option<i32>, end_year: Option<i32>, abou
 }
 impl Library for Shelf {
     fn works(&self) -> Vec<Work> { vec![Work { place: "wcf".into(), shelf: "standards".into(), title: SECRET.into(), author: SECRET.into(), covers: SECRET.into(), marks: owners() }] }
-    fn passage(&self, place: &str, _part: Option<u32>) -> Option<PassageText> {
-        Some(PassageText { place: place.into(), title: SECRET.into(), citation: SECRET.into(), text: SECRET.into(), work: "wcf".into(), marks: owners(), parts: 1, part: 1 })
-    }
     fn citation(&self, _place: &str) -> Option<String> { Some(SECRET.into()) }
     fn source_line(&self, _place: &str) -> Option<String> { Some(SECRET.into()) }
     fn event(&self, name: &str) -> Option<NameRecord> {

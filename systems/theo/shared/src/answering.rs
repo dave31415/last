@@ -295,3 +295,40 @@ pub enum LiveChat {
     Opened(ChatId),
     LetGo,
 }
+
+/// What directing asks of briefing: what to tell the agent for a chat, or what a lookup the
+/// agent asked for may be answered with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BriefingRequest {
+    pub id: u64,
+    pub now: u64,
+    pub chat: ChatId,
+    /// Whose chat it is: a reader who is not the owner is told more and given less.
+    pub reader: Reader,
+    pub op: BriefingOp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BriefingOp {
+    /// What the agent is to be told for a chat with these answer settings.
+    Brief { settings: Settings },
+    /// A lookup the agent asked for, in the wording of its lookup tool (`read wcf.11.1`).
+    /// `lookup` is the asking's own number.
+    Lookup { lookup: u64, command: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BriefingReply {
+    pub id: u64,
+    pub chat: ChatId,
+    pub answer: Briefed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Briefed {
+    /// What the agent is told for the chat, beyond its standing instructions.
+    Told(String),
+    /// What the agent is given for its lookup; and, when the lookup was a note for the
+    /// developers that was accepted, the entry to be written down.
+    Found { lookup: u64, text: String, note: Option<String> },
+}

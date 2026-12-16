@@ -5,15 +5,19 @@
 pub enum In {
     /// What the agent should do: answer this question in this chat, stop, sleep, or forget a conversation
     Orders(shared::AgentOrder),
-    /// What the AI agent reports as it works: a lookup, some words of the answer, or that it has finished
+    /// What the AI agent reports as it works: a lookup it asks for, a lookup made, some words of the answer, or that it has finished
     AgentEvents(shared::AgentEvent),
+    /// The reply to briefing
+    BriefingReply(shared::BriefingReply),
 }
 
 /// Messages this component can send.
 #[derive(Debug, Clone)]
 pub enum Out {
-    /// Instructions to the AI agent: here is a question, stop, sleep, forget a conversation
+    /// Instructions to the AI agent: here is a question and what to know of the reader, here is what your lookup found, stop, sleep, forget a conversation; and its notes for the developers, to be written down
     AgentCommands(shared::AgentCommand),
+    /// Requires briefing to say what the agent is to be told for a chat, and to answer each lookup the agent asks for
+    Briefing(shared::BriefingRequest),
     /// One piece of an answer for the reader: some words, a note of a lookup, or the closing piece
     Pieces(shared::Piece),
     /// Each answer when it ends, with its question, to be kept

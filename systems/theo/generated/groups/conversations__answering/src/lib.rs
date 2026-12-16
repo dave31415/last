@@ -33,7 +33,8 @@ enum Task {
     L0(c_conversations__answering__questions::In),
     L1(c_conversations__answering__chats::In),
     L2(c_conversations__answering__directing::In),
-    L3(c_conversations__answering__delivery::In),
+    L3(c_conversations__answering__briefing::In),
+    L4(c_conversations__answering__delivery::In),
 }
 
 /// Holds every component's state value between messages.
@@ -41,7 +42,8 @@ pub struct System {
     s0: c_conversations__answering__questions::State, // conversations/answering/questions
     s1: c_conversations__answering__chats::State, // conversations/answering/chats
     s2: c_conversations__answering__directing::State, // conversations/answering/directing
-    s3: c_conversations__answering__delivery::State, // conversations/answering/delivery
+    s3: c_conversations__answering__briefing::State, // conversations/answering/briefing
+    s4: c_conversations__answering__delivery::State, // conversations/answering/delivery
     /// Reference data: lent, read-only, to the parts that read it.
     r_library: Box<dyn shared::Library>,
     /// The parts that have run since `take_changed` was last asked.
@@ -53,7 +55,7 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(library: Box<dyn shared::Library>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), s3: Default::default(), s4: Default::default(), r_library: library, changed: Default::default(), trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
@@ -73,7 +75,7 @@ impl System {
             }
             RootIn::MissedRequests(v) => {
                 self.trace.push(format!("(outside).missed_requests -> conversations/answering/delivery.missed: {:?}", v));
-                q.push_back(Task::L3(c_conversations__answering__delivery::In::Missed(v.clone())));
+                q.push_back(Task::L4(c_conversations__answering__delivery::In::Missed(v.clone())));
             }
             RootIn::AllowanceReply(v) => {
                 self.trace.push(format!("(outside).allowance_reply -> conversations/answering/questions.allowance_reply: {:?}", v));
@@ -156,9 +158,13 @@ impl System {
                                 self.trace.push(format!("conversations/answering/directing.agent_commands -> (outside).agent_commands: {:?}", v));
                                 out.push(RootOut::AgentCommands(v.clone()));
                             }
+                            c_conversations__answering__directing::Out::Briefing(v) => {
+                                self.trace.push(format!("conversations/answering/directing.briefing -> conversations/answering/briefing.requests: {:?}", v));
+                                q.push_back(Task::L3(c_conversations__answering__briefing::In::Requests(v.clone())));
+                            }
                             c_conversations__answering__directing::Out::Pieces(v) => {
                                 self.trace.push(format!("conversations/answering/directing.pieces -> conversations/answering/delivery.pieces: {:?}", v));
-                                q.push_back(Task::L3(c_conversations__answering__delivery::In::Pieces(v.clone())));
+                                q.push_back(Task::L4(c_conversations__answering__delivery::In::Pieces(v.clone())));
                             }
                             c_conversations__answering__directing::Out::Finished(v) => {
                                 self.trace.push(format!("conversations/answering/directing.finished -> (outside).finished: {:?}", v));
@@ -173,9 +179,23 @@ impl System {
                 }
                 Task::L3(m) => {
                     let state = std::mem::take(&mut self.s3);
-                    let (state, outs): (c_conversations__answering__delivery::State, Vec<c_conversations__answering__delivery::Out>) = c_conversations__answering__delivery::step(state, m);
+                    let (state, outs): (c_conversations__answering__briefing::State, Vec<c_conversations__answering__briefing::Out>) = c_conversations__answering__briefing::step(state, m, &*self.r_library);
                     self.s3 = state;
                     self.changed.insert(3);
+                    for o in outs {
+                        match o {
+                            c_conversations__answering__briefing::Out::RequestsReply(v) => {
+                                self.trace.push(format!("conversations/answering/briefing.requests_reply -> conversations/answering/directing.briefing_reply: {:?}", v));
+                                q.push_back(Task::L2(c_conversations__answering__directing::In::BriefingReply(v.clone())));
+                            }
+                        }
+                    }
+                }
+                Task::L4(m) => {
+                    let state = std::mem::take(&mut self.s4);
+                    let (state, outs): (c_conversations__answering__delivery::State, Vec<c_conversations__answering__delivery::Out>) = c_conversations__answering__delivery::step(state, m);
+                    self.s4 = state;
+                    self.changed.insert(4);
                     for o in outs {
                         match o {
                             c_conversations__answering__delivery::Out::Events(v) => {
@@ -201,6 +221,7 @@ impl System {
             1 => shared::stored::keep(&self.s1),
             2 => shared::stored::keep(&self.s2),
             3 => shared::stored::keep(&self.s3),
+            4 => shared::stored::keep(&self.s4),
             _ => Vec::new(),
         }
     }
@@ -214,6 +235,7 @@ impl System {
             1 => self.s1 = shared::stored::bring_back(bytes).map_err(named)?,
             2 => self.s2 = shared::stored::bring_back(bytes).map_err(named)?,
             3 => self.s3 = shared::stored::bring_back(bytes).map_err(named)?,
+            4 => self.s4 = shared::stored::bring_back(bytes).map_err(named)?,
             _ => return Err(format!("there is no part numbered {part}")),
         }
         Ok(())
@@ -227,6 +249,7 @@ impl System {
             1 => shared::Stored::take_rows(&mut self.s1),
             2 => shared::Stored::take_rows(&mut self.s2),
             3 => shared::Stored::take_rows(&mut self.s3),
+            4 => shared::Stored::take_rows(&mut self.s4),
             _ => Vec::new(),
         }
     }
@@ -238,6 +261,7 @@ impl System {
             1 => shared::Stored::rows(&self.s1),
             2 => shared::Stored::rows(&self.s2),
             3 => shared::Stored::rows(&self.s3),
+            4 => shared::Stored::rows(&self.s4),
             _ => Vec::new(),
         }
     }
@@ -251,6 +275,7 @@ impl System {
             1 => shared::Stored::put_row(&mut self.s1, table, key, value).map_err(named),
             2 => shared::Stored::put_row(&mut self.s2, table, key, value).map_err(named),
             3 => shared::Stored::put_row(&mut self.s3, table, key, value).map_err(named),
+            4 => shared::Stored::put_row(&mut self.s4, table, key, value).map_err(named),
             _ => Err(format!("there is no part numbered {part}")),
         }
     }
@@ -277,19 +302,21 @@ impl System {
 }
 
 /// The parts, by path, in the order `kept` and `put_back` number them.
-pub const PARTS: [&str; 4] = [
+pub const PARTS: [&str; 5] = [
     "conversations/answering/questions",
     "conversations/answering/chats",
     "conversations/answering/directing",
+    "conversations/answering/briefing",
     "conversations/answering/delivery",
 ];
 
 /// The name each part's state is kept under, in the same order. It is the part's path unless its manifest
 /// says another (`kept`): a part that is renamed or moved keeps its name, so what it held follows it.
-pub const KEPT: [&str; 4] = [
+pub const KEPT: [&str; 5] = [
     "conversations/answering/questions",
     "conversations/answering/chats",
     "conversations/answering/directing",
+    "conversations/answering/briefing",
     "conversations/answering/delivery",
 ];
 
@@ -307,5 +334,5 @@ pub struct Layout {
 
 /// The layout declared in pow.toml. A table not named here is kept a row at a time in the store's common table.
 pub const LAYOUT: [Layout; 1] = [
-    Layout { part: 3, table: "pieces", whole: false, into: Some("answer_pieces") },
+    Layout { part: 4, table: "pieces", whole: false, into: Some("answer_pieces") },
 ];

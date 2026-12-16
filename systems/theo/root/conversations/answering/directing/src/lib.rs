@@ -11,7 +11,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{AgentCommand, AgentOrder, AgentReport, AnswerEnded, AskKind, ChatId, Closing, ConversationId, FinishedAnswer, Library, Lookup, Outcome, PassageRead, Piece, PieceKind, Reader, Reused, Settings, Timing};
+use shared::{AgentCommand, AgentOrder, AgentReport, AnswerEnded, AskKind, Briefed, BriefingOp, BriefingRequest, ChatId, Closing, ConversationId, FinishedAnswer, Library, Lookup, Outcome, PassageRead, Piece, PieceKind, Reader, Reused, Settings, Timing};
 
 /// What the agent is told when a reader asks to go deeper on a question.
 fn deeper(question: &str) -> String {
@@ -39,10 +39,13 @@ struct Draft {
     stopped: bool,
     /// A piece of this answer has gone to the reader, so the next is not the first.
     begun: bool,
+    /// The question as the agent will be asked it, and whether it continues a conversation,
+    /// until briefing has said what the agent is to be told.
+    to_ask: Option<(String, bool)>,
 }
 shared::stored!(struct Draft {
     reader, conversation, question, kind, settings, asked, first_report_ms, said, lookups, commands, outputs,
-    open, spans, stopped, begun,
+    open, spans, stopped, begun, to_ask,
 });
 
 impl Draft {
@@ -142,12 +145,12 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
                 out.extend(close(&mut state, chat.clone(), old, end, library));
             }
             let begun = state.carrying_on.remove(&chat);
-            let mut draft = Draft { reader: reader.clone(), conversation: conversation.clone(), question: question.clone(), kind, settings: settings.clone(), asked: now, first_report_ms: None, said: vec![], lookups: vec![], commands: vec![], outputs: vec![], open: BTreeMap::new(), spans: vec![], stopped: false, begun };
+            let mut draft = Draft { reader: reader.clone(), conversation: conversation.clone(), question: question.clone(), kind, settings: settings.clone(), asked: now, first_report_ms: None, said: vec![], lookups: vec![], commands: vec![], outputs: vec![], open: BTreeMap::new(), spans: vec![], stopped: false, begun, to_ask: None };
             if let (AskKind::Restore, Some((n, of))) = (kind, step) {
                 out.push(draft.piece(&chat, now, PieceKind::Note(format!("Restoring the conversation ({n} of {of})"))));
             }
-            let asked = if kind == AskKind::Deeper { deeper(&question) } else { question };
-            out.push(Out::AgentCommands(AgentCommand::Ask { chat: chat.clone(), conversation, continues, reader, settings, question: asked, fresh: kind == AskKind::Fresh }));
+            draft.to_ask = Some((if kind == AskKind::Deeper { deeper(&question) } else { question }, continues));
+            out.push(Out::Briefing(BriefingRequest { id: 0, now, chat: chat.clone(), reader, op: BriefingOp::Brief { settings } }));
             state.drafts.insert(chat, draft);
             out
         }
@@ -157,12 +160,28 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
         }
         In::Orders(AgentOrder::Sleep { chat }) => vec![Out::AgentCommands(AgentCommand::Sleep { chat })],
         In::Orders(AgentOrder::Forget { conversation }) => vec![Out::AgentCommands(AgentCommand::Forget { conversation })],
+        In::BriefingReply(reply) => match reply.answer {
+            Briefed::Told(told) => match state.drafts.get_mut(&reply.chat).and_then(|draft| draft.to_ask.take().map(|asking| (asking, &*draft))) {
+                Some(((question, continues), draft)) => vec![Out::AgentCommands(AgentCommand::Ask { chat: reply.chat, conversation: draft.conversation.clone(), continues, reader: draft.reader.clone(), settings: draft.settings.clone(), question, fresh: draft.kind == AskKind::Fresh, told })],
+                None => vec![],
+            },
+            Briefed::Found { lookup, text, note } => {
+                let written = note.map(|entry| Out::AgentCommands(AgentCommand::NoteForDevelopers { entry }));
+                written.into_iter().chain([Out::AgentCommands(AgentCommand::Found { chat: reply.chat, lookup, text })]).collect()
+            }
+        },
+        // A lookup the agent asks for: briefing decides what this chat's reader may be given.
+        In::AgentEvents(shared::AgentEvent { chat, now_ms, report: AgentReport::Asks { lookup, command } }) => match state.drafts.get(&chat) {
+            Some(draft) => vec![Out::Briefing(BriefingRequest { id: lookup, now: now_ms / 1000, chat, reader: draft.reader.clone(), op: BriefingOp::Lookup { lookup, command } })],
+            None => vec![Out::AgentCommands(AgentCommand::Found { chat, lookup, text: "Error: No answer is being written in this chat, so nothing was looked up.\n".to_string() })],
+        },
         In::AgentEvents(event) => {
             let (chat, now_ms, at) = (event.chat, event.now_ms, event.now_ms / 1000);
             let Some(draft) = state.drafts.get_mut(&chat) else { return (state, vec![]) };
             draft.first_report_ms.get_or_insert(now_ms);
             let quiet = draft.quiet();
             match event.report {
+                AgentReport::Asks { .. } => vec![], // answered above
                 AgentReport::Words(words) if quiet || words.is_empty() => vec![],
                 AgentReport::Words(words) => vec![draft.piece(&chat, at, PieceKind::Words(words))],
                 AgentReport::Said(said) => {

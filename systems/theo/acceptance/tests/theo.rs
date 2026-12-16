@@ -28,9 +28,41 @@ struct World {
     agent: Vec<AgentCommand>,
 }
 
+/// A library of two works, one of them kept to the owner, for the agent's lookups. It leaves out
+/// what it is told to and names every work its text drew on; `leak` stands for a fault in it,
+/// where a work comes back although it was to be left out.
+struct TwoWorks;
+impl TwoWorks {
+    const WORKS: [(&'static str, bool); 2] = [("wcf", false), ("hodge", true)];
+    fn marks(owner_only: bool) -> Marks { Marks { owner_only, others_only: false, not_for_models: false } }
+}
+impl Library for TwoWorks {
+    fn works(&self) -> Vec<Work> {
+        Self::WORKS.iter().map(|(place, owners)| Work { place: place.to_string(), shelf: "standards".into(), title: place.to_string(), author: String::new(), covers: String::new(), marks: Self::marks(*owners) }).collect()
+    }
+    fn agent_lookup(&self, words: &[String], leave_out: &[String]) -> AgentFound {
+        let leak = words.first().is_some_and(|w| w == "leak");
+        let drawn: Vec<(String, Marks)> = Self::WORKS.iter().filter(|(place, _)| leak || !leave_out.iter().any(|w| w == place)).map(|(place, owners)| (place.to_string(), Self::marks(*owners))).collect();
+        AgentFound { text: drawn.iter().map(|(place, _)| format!("- `{place}.1` on {}\n", words.join(" "))).collect(), works: drawn }
+    }
+}
+
 impl World {
     fn new() -> Self {
-        World { sys: System::new(Box::new(Shelf)), now: T, last_id: 0, people: vec![], replies: vec![], events: vec![], agent: vec![] }
+        Self::with(Box::new(Shelf))
+    }
+    fn with(library: Box<dyn Library>) -> Self {
+        World { sys: System::new(library), now: T, last_id: 0, people: vec![], replies: vec![], events: vec![], agent: vec![] }
+    }
+    /// The agent asks for a lookup in a chat; what it is handed back.
+    fn agent_asks(&mut self, chat: &str, lookup: u64, command: &str) -> String {
+        self.now += 1;
+        let before = self.agent.len();
+        self.deliver(RootIn::AgentEvents(AgentEvent { chat: chat.into(), now_ms: self.now * 1000, report: AgentReport::Asks { lookup, command: command.into() } }));
+        match &self.agent[before..] {
+            [AgentCommand::Found { chat: to, lookup: n, text }] if to == chat && *n == lookup => text.clone(),
+            other => panic!("one answer to the lookup, and nothing else: {other:?}"),
+        }
     }
     /// Delivers one message, playing the hasher and the small model as they are called on.
     fn deliver(&mut self, msg: RootIn) {
@@ -258,4 +290,38 @@ fn the_owners_pages_are_put_together_inside_theo() {
     let Ok(PeopleAnswer::MyUsage(mine)) = w.usage(UsageOp::MyCosts { reader, days: 30 }) else { panic!() };
     assert_eq!((mine.questions, mine.report.total.cost_micros, mine.allowance), (1, 80_000, Allowance { kind: AllowanceKind::Trial, used: 1, limit: Some(1) }));
     assert_eq!(mine.report.readers.len(), 1, "only her own");
+}
+
+/// A lookup the agent asks for goes in at Theo's border as a report from the agent and comes
+/// back out as an instruction to it; which works it may draw on is decided in between, by the
+/// reader the chat belongs to.
+#[test]
+fn a_lookup_the_agent_asks_for_is_answered_for_the_chats_reader() {
+    let mut w = World::with(Box::new(TwoWorks));
+    w.create("david", Role::Owner, Status::Approved);
+    w.create("ann", Role::Friend, Status::Approved);
+    let (david, ann) = (w.sign_in("david"), w.sign_in("ann"));
+    let (anns, davids) = (w.open_chat(&ann, 3), w.open_chat(&david, 4));
+
+    // Before a question is asked no answer is being written, so nothing is looked up.
+    assert_eq!(w.agent_asks(&anns, 1, "st search grace"), "Error: No answer is being written in this chat, so nothing was looked up.\n");
+
+    assert_eq!(w.question(&ann, &anns, "What is grace?"), Ok(Answer::Asking(AskAnswer::Asked)));
+    assert_eq!(w.question(&david, &davids, "What is grace?"), Ok(Answer::Asking(AskAnswer::Asked)));
+    assert!(matches!(w.agent.last(), Some(AgentCommand::Ask { chat, reader, .. }) if *chat == davids && reader.owner));
+
+    // Ann's agent is given the work she may see; the owner's work is left out of what it is handed.
+    assert_eq!(w.agent_asks(&anns, 2, "st search grace -k 1"), "- `wcf.1` on search grace -k 1\n");
+    // The owner's agent, asking the same, is given both.
+    assert_eq!(w.agent_asks(&davids, 2, "st search grace -k 1"), "- `wcf.1` on search grace -k 1\n- `hodge.1` on search grace -k 1\n");
+    // If the library hands back a work it was told to leave out, none of the text reaches Ann's agent.
+    let leaked = w.agent_asks(&anns, 3, "st leak");
+    assert_eq!(leaked, "Error: Nothing in this library answers that lookup.\n");
+    assert!(w.agent_asks(&davids, 3, "st leak").contains("hodge.1"));
+
+    // The lookups disturb nothing: both answers still end as usual.
+    w.agent_answers(&anns, "Grace is unmerited favour.", 80_000);
+    assert!(matches!(&w.events.last().unwrap().what, PieceKind::Closed(c) if c.answer == "Grace is unmerited favour."));
+    // Once the answer has ended, a late lookup in that chat is refused again.
+    assert!(w.agent_asks(&anns, 4, "st search grace").starts_with("Error: No answer is being written"));
 }
