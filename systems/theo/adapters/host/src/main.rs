@@ -16,6 +16,7 @@ mod st;
 mod door;
 mod door_admin;
 mod door_library;
+mod door_names;
 mod door_owner;
 mod door_public;
 mod http;

@@ -4,12 +4,15 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use shared::{BibleChapter, BibleOp, BrowseAnswer, ChapterVerse, Library, NameKind, Reference, WrittenKind};
+use shared::{BibleChapter, BibleOp, BrowseAnswer, ChapterVerse, CitedWork, Library, Reference, WrittenKind};
 
 use crate::{line, Seen};
 
 /// The longest thing typed into the reader's box that is read at all.
 const LONGEST_TYPED: usize = 200;
+/// How many of the places where one work cites a passage are shown: never fewer, never more.
+const FEWEST_PLACES: u32 = 1;
+const MOST_PLACES: u32 = 50;
 
 pub(crate) fn answer(op: BibleOp, seen: &Seen, library: &dyn Library) -> Result<BrowseAnswer, String> {
     match op {
@@ -64,10 +67,18 @@ pub(crate) fn answer(op: BibleOp, seen: &Seen, library: &dyn Library) -> Result<
             let found = library.written_on(&on).into_iter().filter(|w| matches!(w.kind, WrittenKind::Commentary | WrittenKind::Sermon) && seen.may_see(&w.marks, &w.work));
             Ok(BrowseAnswer::Lines(found.map(|w| line(w.place, w.citation, w.on)).collect()))
         }
-        BibleOp::NamesIn { reference } => {
+        BibleOp::CitedBy { reference, kind, shelves, per_work } => {
+            let (proofs, prose) = match kind.as_str() {
+                "proof" => (true, false),
+                "text" => (false, true),
+                "all" => (true, true),
+                _ => return Err("kind is proof, text or all".to_string()),
+            };
             let on = passage(&reference, library)?;
-            let named = library.names_in(&on).into_iter().filter(|n| n.kind != NameKind::Event);
-            Ok(BrowseAnswer::Lines(named.map(|n| line(n.name, n.title, if n.kind == NameKind::Person { "person" } else { "place" })).collect()))
+            // A shelf asked for takes the shelves under it with it: "standards" has "standards/church_order".
+            let on_shelf = |w: &CitedWork| shelves.is_empty() || shelves.iter().any(|s| w.shelf == *s || w.shelf.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')));
+            let found = library.cited_by(&on, proofs, prose, per_work.clamp(FEWEST_PLACES, MOST_PLACES)).into_iter();
+            Ok(BrowseAnswer::Cited(found.filter(|w| seen.may_see(&w.marks, &w.work) && on_shelf(w)).collect()))
         }
     }
 }

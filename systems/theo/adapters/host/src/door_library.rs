@@ -84,6 +84,10 @@ fn feedback_json(e: &FeedbackEntry) -> Value {
 
 #[allow(clippy::too_many_arguments)]
 pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account, reader: Reader, get: bool, post: bool, _put: bool, _delete: bool) -> Result<Out, Out> {
+    // People, places and events, the names in a chapter and what cites a passage have a file of their own.
+    if let Some(answered) = crate::door_names::answer(theo, asked, path, &reader, get) {
+        return answered;
+    }
     let version = asked.param("version").unwrap_or_else(|| "kjv".into());
     match path {
         // ---- the library
@@ -222,15 +226,6 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], account: &Account,
             Ok(ok(json!(found.iter().map(|l| json!({
                 "id": l.place, "kind": "commentary", "author": "", "work": l.title.split(" — ").next().unwrap_or("").trim_matches('*'), "span": l.detail, "cite": l.title, "words": 0,
             })).collect::<Vec<_>>())))
-        }
-        ["chapter-names"] if get => {
-            let found = lines(bible(theo, &reader, BibleOp::NamesIn { reference: asked.param("ref").unwrap_or_default() })?)?;
-            let of = |kind: &str| found.iter().filter(|l| l.detail == kind).collect::<Vec<_>>();
-            Ok(ok(json!({
-                "people": of("person").iter().map(|l| json!({ "id": l.place, "title": l.title, "verses": 0, "here": 0 })).collect::<Vec<_>>(),
-                "places": of("place").iter().map(|l| json!({ "id": l.place, "name": l.title, "kind": "", "located": false, "here": 0 })).collect::<Vec<_>>(),
-                "credits": [],
-            })))
         }
 
         // ---- study aids

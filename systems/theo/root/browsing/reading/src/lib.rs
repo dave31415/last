@@ -3,7 +3,6 @@
 extern crate alloc;
 
 mod bible;
-mod names;
 mod ports;
 mod works;
 pub use bible::not_a_reference;
@@ -47,7 +46,6 @@ pub fn step(state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
     let out = match msg {
         In::WorksRequests(r) => Out::WorksRequestsReply(reply(r.id, works::answer(r.op, &Seen::by(&r.reader, library), library))),
         In::BibleRequests(r) => Out::BibleRequestsReply(reply(r.id, bible::answer(r.op, &Seen::by(&r.reader, library), library))),
-        In::NamesRequests(r) => Out::NamesRequestsReply(reply(r.id, names::answer(r.op, &Seen::by(&r.reader, library), library))),
     };
     (state, vec![out])
 }
