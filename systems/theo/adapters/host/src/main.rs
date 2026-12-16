@@ -95,8 +95,15 @@ fn start(args: &[String]) -> Result<(std::sync::Arc<core::Theo>, PathBuf), Strin
     let _ = door_library::FEEDBACK_FILE.set(state.join("feedback.md"));
     let (library_at, state_file, without_unknown) = (data.clone(), state.join("theo-state.db"), args.iter().any(|a| a == "--without-unknown-parts"));
     let open = move || {
-        let library = theo_library::IndexLibrary::open(&library_at)?;
+        let mut library = theo_library::IndexLibrary::open(&library_at)?;
         println!("theo: the library is build {}", library.build_id());
+        // The agent's `topic` and `search --rerank` ask Jev, as the original's do, when there is a key.
+        let jev = theo_library::jev::Settings::from_env();
+        match jev.credentials.key() {
+            Ok(_) => println!("theo: the agent's topic and search --rerank ask Jev"),
+            Err(why) => println!("theo: Jev cannot be asked yet ({why}); topic and search --rerank do without it and say so"),
+        }
+        library.ask_jev(jev);
         // Search by meaning reads its vectors and model now, so that the first search waits for nothing.
         let began = std::time::Instant::now();
         match library.meaning() {

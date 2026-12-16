@@ -9,10 +9,11 @@
 //! leaves out the works it is told to leave out (as the original's `st` does with `ST_HIDE`), and
 //! it reports every work its text draws on, so that the part that asked can check them.
 //!
-//! What is not the original's: there is no judging service here (the original asks one, Jev, in
-//! `search --rerank` and `topic`). `search --rerank` says so and searches as without it; `topic`
-//! finds its candidates as the original does, by meaning and by the topic's names, and lists
-//! them unjudged, and says so. Without the vectors (`meaning`), search is by words and says so.
+//! `search --rerank` and `topic` ask the judging service, Jev (`jev`), as the original does,
+//! about the passages found on that view, and only of works whose licence lets their text go to
+//! judges. Without a key for Jev (or without the vectors), `search --rerank` says it was not
+//! applied and searches as without it, and `topic` lists its candidates unjudged, and says so.
+//! Without the vectors (`meaning`), search is by words and says so.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,6 +26,7 @@ use rusqlite::{Connection, Row};
 
 use crate::catalog::Catalog;
 use crate::index::{self, number, strip_markers, text};
+use crate::jev::{self, Ask, Judge};
 use crate::meaning::{self, Meaning, Only};
 use crate::{bible, cite};
 
@@ -35,6 +37,8 @@ pub struct St<'a> {
     pub data: &'a Path,
     /// Search by meaning, when the library has its vectors.
     pub meaning: Option<&'a Meaning>,
+    /// Jev, for `search --rerank` and `topic`, when the library is to ask it.
+    pub judge: Option<&'a Judge>,
     pub out: RefCell<String>,
     /// Every work the text draws on.
     pub drawn: RefCell<BTreeSet<String>>,
@@ -537,10 +541,21 @@ impl<'a> St<'a> {
         let k = a.number("--k", 3)?;
         let is_reference = refs_of(query).is_some();
         let meaning = self.meaning.filter(|_| !a.flag("--keyword"));
+        let rerank = a.flag("--rerank") && !is_reference && !a.flag("--keyword");
+        if rerank
+            && let (Some(m), Some(judge)) = (meaning, self.judge)
+            && let Ok(key) = judge.key()
+        {
+            let pool = a.number("--pool", 400)?;
+            return self.reranked(m, judge, &key, query, &narrow, k, pool);
+        }
         // Said plainly, because the agent's instructions describe what the original does.
-        if a.flag("--rerank") && !is_reference {
-            let how = if meaning.is_some() { "by words and meaning, not reranked" } else { "by words only" };
-            self.echo(&format!("**Note: --rerank was not applied.** This library has no judging service; the search below is {how}.\n"));
+        if rerank {
+            if meaning.is_some() {
+                self.echo("**Note: --rerank was not applied.** The judging service (Jev) has no key here; the search below is by words and meaning, not reranked.\n");
+            } else {
+                self.echo("**Note: --rerank was not applied.** The vectors for search by meaning are not with this library, so this is keyword search only.\n");
+            }
         } else if meaning.is_none() && !a.flag("--keyword") && !is_reference {
             self.echo("**Note: this search was by words only.** The vectors for search by meaning are not with this library, so a passage that puts the matter in other words is missed: try the books' own terms, and two or three phrasings.\n");
         }
@@ -554,6 +569,86 @@ impl<'a> St<'a> {
         }
         for h in hits {
             self.echo(&format!("- `{}` ({}, {}) — {}", h.node, h.level, size(h.words), h.cite));
+            self.echo(&format!("  {}", h.path));
+            self.echo(&format!("  > {}", h.snippet));
+        }
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- Jev
+
+    /// May this work's text go to a judge (its licence's `send_to`, as `licence.may_send`)?
+    fn may_judge(&self, work: &str) -> bool {
+        self.catalog.works.get(work).is_some_and(|e| e.send_to.iter().any(|d| d == "judges"))
+    }
+
+    /// The passage's piece nearest the query, with its headings first (`rerank.best_passage`).
+    fn best_passage(&self, meaning: &Meaning, node: &str, qv: &[f32]) -> String {
+        let Some(chunk) = meaning.best_piece(node, qv) else { return String::new() };
+        index::one(self.db, "SELECT f.path_titles AS p, c.text AS t FROM chunks c JOIN chunks_fts f ON f.rowid = c.id WHERE c.id = ?", [chunk], |r| Ok(format!("{}\n\n{}", text(r, "p")?, text(r, "t")?))).unwrap_or_default()
+    }
+
+    /// `search --rerank` (`cli.library.rerank_search` and `rerank.rerank_hits`): candidates by words
+    /// and meaning, every work's best first, then within each work in Jev's order, works by
+    /// their best; works not sent, or whose every judgment failed, after, in search order.
+    #[allow(clippy::too_many_arguments)]
+    fn reranked(&self, meaning: &Meaning, judge: &Judge, key: &str, q: &str, narrow: &Narrow, k: i64, pool: i64) -> Result<(), Stop> {
+        let found = self.hybrid(meaning, q, narrow, (k * 3).max(5), 30)?;
+        let mut per: BTreeMap<String, usize> = BTreeMap::new();
+        let mut order: Vec<(usize, usize)> = found.iter().enumerate().map(|(i, h)| {
+            let n = per.entry(h.work.clone()).or_default();
+            *n += 1;
+            (*n, i)
+        }).collect();
+        order.sort_by_key(|(rank, _)| *rank);
+        let mut slots: Vec<Option<Hit>> = found.into_iter().map(Some).collect();
+        let hits: Vec<Hit> = order.into_iter().take(pool.max(0) as usize).filter_map(|(_, i)| slots[i].take()).collect();
+        let qv = meaning.embed(q).map_err(|e| format!("Error: {e}\n"))?;
+        let send: Vec<usize> = (0..hits.len()).filter(|i| self.may_judge(&hits[*i].work)).collect();
+        let passages: Vec<String> = send.iter().map(|i| self.best_passage(meaning, &hits[*i].node, &qv)).collect();
+        let asks: Vec<Ask> = passages.iter().map(|p| Ask { subject_key: "question", subject: q, passage: p, instructions: RERANK_INSTRUCTIONS, criteria: RERANK_CRITERIA }).collect();
+        let results = judge.ask_all(key, &asks);
+        let failed: Vec<&String> = results.iter().filter_map(|r| r.as_ref().err()).collect();
+        let probs: BTreeMap<&str, f64> = send.iter().zip(&results).filter_map(|(i, r)| r.as_ref().ok().map(|p| (hits[*i].node.as_str(), *p))).collect();
+        let mut by_work: Vec<(&str, Vec<usize>)> = Vec::new();
+        for (i, h) in hits.iter().enumerate() {
+            match by_work.iter_mut().find(|(w, _)| *w == h.work) {
+                Some((_, list)) => list.push(i),
+                None => by_work.push((&h.work, vec![i])),
+            }
+        }
+        let (mut ranked, mut held): (Vec<Vec<(usize, Option<f64>)>>, Vec<(usize, Option<f64>)>) = (Vec::new(), Vec::new());
+        let k = k.max(0) as usize;
+        for (work, mut items) in by_work {
+            if !self.may_judge(work) || !items.iter().any(|i| probs.contains_key(hits[*i].node.as_str())) {
+                held.extend(items.into_iter().take(k).map(|i| (i, None)));
+                continue;
+            }
+            // Judged ones by probability, those whose judgment failed after, in search order.
+            items.sort_by(|a, b| {
+                let key = |i: &usize| (!probs.contains_key(hits[*i].node.as_str()), -jev::round3(probs.get(hits[*i].node.as_str()).copied().unwrap_or(0.0)));
+                let (ka, kb) = (key(a), key(b));
+                ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1)).then(a.cmp(b))
+            });
+            ranked.push(items.into_iter().take(k).map(|i| (i, probs.get(hits[i].node.as_str()).copied())).collect());
+        }
+        ranked.sort_by(|a, b| b[0].1.unwrap_or(0.0).total_cmp(&a[0].1.unwrap_or(0.0)));
+        let listed: Vec<(usize, Option<f64>)> = ranked.into_iter().flatten().chain(held).collect();
+        if let Some(first) = failed.first() {
+            self.echo(&format!("**Note: {} of the Jev judgments failed** ({}). Those candidates keep their search order, marked *not judged*.\n", failed.len(), first.chars().take(160).collect::<String>()));
+        }
+        if listed.is_empty() {
+            self.echo("No matches.");
+            return Ok(());
+        }
+        for (i, p) in listed {
+            let h = &hits[i];
+            self.draw(&h.work);
+            let tag = match p {
+                Some(p) => format!(" · jev {p:.2}"),
+                None => format!(" · not reranked ({})", if self.may_judge(&h.work) { "not judged" } else { "licence keeps it from judges" }),
+            };
+            self.echo(&format!("- `{}` ({}, {}) — {}{tag}", h.node, h.level, size(h.words), h.cite));
             self.echo(&format!("  {}", h.path));
             self.echo(&format!("  > {}", h.snippet));
         }
@@ -840,11 +935,53 @@ impl<'a> St<'a> {
         };
         let (category, k) = (a.get("--category").unwrap_or("all"), a.number("--k", 3)?);
         let narrow = Narrow { works: a.list("--works"), within: None, apparatus: false, categories: (category != "all").then(|| category.split(',').map(String::from).collect()), tags: a.list("--tag") };
-        self.echo(&format!("# {}\n\n{}\n", s(topic, "name"), s(topic, "definition")));
+        let threshold: f64 = match a.get("--threshold") {
+            None => 0.5,
+            Some(v) => v.parse().map_err(|_| format!("Error: Invalid value for '--threshold': {} is not a valid float.\n", quoted(v)))?,
+        };
         let phrases: Vec<String> = std::iter::once(s(topic, "name")).chain(synonyms(topic)).map(|x| format!("\"{}\"", x.replace('"', ""))).collect();
+        if let (Some(meaning), Some(judge)) = (self.meaning, self.judge)
+            && let Ok(key) = judge.key()
+        {
+            // A finished result is kept, and a repeat served from it (`topic_cache`).
+            let kept = self.data.join("cache").join("topics");
+            let name = self.topic_key(&s(topic, "id"), a.get("--works"), category, a.get("--tag"), k, threshold);
+            if let Some(text) = kept_topic(&kept, &name) {
+                for line in text.lines().filter_map(|l| l.strip_prefix("- `")) {
+                    let node = line.split('`').next().unwrap_or("");
+                    self.draw(node.split('.').next().unwrap_or(""));
+                }
+                self.out.borrow_mut().push_str(&text);
+                return Ok(());
+            }
+            let start = self.out.borrow().len();
+            let statement = {
+                let mut parts = vec![format!("\"name\": {}", jev::js(&s(topic, "name"))), format!("\"definition\": {}", jev::js(&s(topic, "definition"))), format!("\"also called\": [{}]", synonyms(topic).iter().map(|x| jev::js(x)).collect::<Vec<_>>().join(", "))];
+                if !s(topic, "excludes").is_empty() {
+                    parts.push(format!("\"not this topic\": {}", jev::js(&s(topic, "excludes"))));
+                }
+                format!("{{{}}}", parts.join(", "))
+            };
+            let definition = format!("{}. {}", s(topic, "name"), s(topic, "definition"));
+            let (hits, listed, failed) = self.topic_judged(meaning, judge, &key, &phrases.join(" OR "), &definition, &statement, &narrow, k, threshold)?;
+            self.echo(&format!("# {}\n\n{}\n", s(topic, "name"), s(topic, "definition")));
+            if failed > 0 {
+                self.echo(&format!("**Note: {failed} Jev judgments failed**; those candidates are left out.\n"));
+            }
+            if listed.is_empty() {
+                self.echo("No passage reaches the threshold. Try `st search` with other words.");
+            } else {
+                let shown: Vec<(&Hit, String)> = listed.iter().map(|(i, p)| (&hits[*i], p.map(|p| format!("jev {p:.2}")).unwrap_or_else(|| "not judged (kept local)".to_string()))).collect();
+                self.topic_shelves(&shown);
+            }
+            let text = self.out.borrow()[start..].to_string();
+            keep_topic(&kept, &name, &text, failed == 0);
+            return Ok(());
+        }
+        self.echo(&format!("# {}\n\n{}\n", s(topic, "name"), s(topic, "definition")));
         let mut hits = match self.meaning {
             Some(meaning) => {
-                self.echo("**Note: these passages were found as the original finds its candidates (by meaning, and by the topic's name and its other names), and none was judged.** The original asks a judging service whether each passage treats the subject itself and lists only those it accepts; this library has no judging service. Read a passage before relying on it.\n");
+                self.echo("**Note: these passages were found as the original finds its candidates (by meaning, and by the topic's name and its other names), and none was judged.** The original asks a judging service whether each passage treats the subject itself and lists only those it accepts; the judging service (Jev) has no key here. Read a passage before relying on it.\n");
                 // The original's candidates (`topics.find`): the names searched for by words and
                 // meaning, and the definition by meaning alone, eight deep in each work.
                 let definition = format!("{}. {}", s(topic, "name"), s(topic, "definition"));
@@ -870,26 +1007,115 @@ impl<'a> St<'a> {
             self.echo("No passage reaches the threshold. Try `st search` with other words.");
             return Ok(());
         }
+        let mark = if self.meaning.is_some() { "not judged" } else { "found by words, not judged" };
+        self.topic_shelves(&hits.iter().map(|h| (h, mark.to_string())).collect::<Vec<_>>());
+        Ok(())
+    }
+
+    /// A topic's passages, shelf by shelf in the catalog's order, each with its mark.
+    fn topic_shelves(&self, listed: &[(&Hit, String)]) {
         let shelf_of: BTreeMap<String, String> = index::works(self.db).into_iter().map(|w| (w.id, w.category)).collect();
-        let mut shelves: Vec<(String, Vec<&Hit>)> = Vec::new();
-        for h in &hits {
-            self.draw(&h.work);
-            let shelf = shelf_of.get(&h.work).cloned().unwrap_or_else(|| "?".to_string());
+        let mut shelves: Vec<(String, Vec<&(&Hit, String)>)> = Vec::new();
+        for item in listed {
+            self.draw(&item.0.work);
+            let shelf = shelf_of.get(&item.0.work).cloned().unwrap_or_else(|| "?".to_string());
             match shelves.iter_mut().find(|(s, _)| *s == shelf) {
-                Some((_, list)) => list.push(h),
-                None => shelves.push((shelf, vec![h])),
+                Some((_, list)) => list.push(item),
+                None => shelves.push((shelf, vec![item])),
             }
         }
         shelves.sort_by_key(|(shelf, _)| self.catalog.rank(shelf));
         for (shelf, list) in shelves {
             self.echo(&format!("## {shelf}"));
-            for h in list {
-                self.echo(&format!("- `{}` ({}, {}) — {} · {}", h.node, h.level, size(h.words), h.cite, if self.meaning.is_some() { "not judged" } else { "found by words, not judged" }));
+            for (h, mark) in list {
+                self.echo(&format!("- `{}` ({}, {}) — {} · {mark}", h.node, h.level, size(h.words), h.cite));
                 self.echo(&format!("  {}", h.path));
             }
             self.echo("");
         }
-        Ok(())
+    }
+
+    /// A topic's passages judged by Jev (`topics.find`): candidates by the topic's names (words
+    /// and meaning) and by its definition (meaning alone), eight deep in each work, every work's
+    /// best first, at most 600; each judged against the topic's statement; per work the `k` best
+    /// at or above the threshold, works by their best; then works whose licence keeps them from
+    /// judges, unjudged. Gives the candidates, what is listed (candidate, probability) and how
+    /// many judgments failed.
+    #[allow(clippy::too_many_arguments)]
+    fn topic_judged(&self, meaning: &Meaning, judge: &Judge, key: &str, phrases: &str, definition: &str, statement: &str, narrow: &Narrow, k: i64, threshold: f64) -> Result<(Vec<Hit>, Vec<(usize, Option<f64>)>, usize), Stop> {
+        // node -> (its best rank within its work, the hit), in the order first met.
+        let mut ranked: Vec<(usize, Hit)> = Vec::new();
+        let mut at: BTreeMap<String, usize> = BTreeMap::new();
+        let mut add = |hits: Vec<Hit>| {
+            let mut per: BTreeMap<String, usize> = BTreeMap::new();
+            for h in hits {
+                let n = per.entry(h.work.clone()).or_default();
+                *n += 1;
+                match at.get(&h.node) {
+                    None => {
+                        at.insert(h.node.clone(), ranked.len());
+                        ranked.push((*n, h));
+                    }
+                    Some(&i) if *n < ranked[i].0 => ranked[i] = (*n, h),
+                    Some(_) => {}
+                }
+            }
+        };
+        add(self.hybrid(meaning, phrases, narrow, 8, 30)?);
+        add(self.nearest(meaning, definition, narrow, 8)?);
+        let mut order: Vec<usize> = (0..ranked.len()).collect();
+        order.sort_by(|a, b| (ranked[*a].0, &ranked[*a].1.work).cmp(&(ranked[*b].0, &ranked[*b].1.work)));
+        order.truncate(600);
+        let mut slots: Vec<Option<Hit>> = ranked.into_iter().map(|(_, h)| Some(h)).collect();
+        let cands: Vec<Hit> = order.into_iter().filter_map(|i| slots[i].take()).collect();
+        let send: Vec<usize> = (0..cands.len()).filter(|i| self.may_judge(&cands[*i].work)).collect();
+        let qv = meaning.embed(definition).map_err(|e| format!("Error: {e}\n"))?;
+        let passages: Vec<String> = send.iter().map(|i| self.best_passage(meaning, &cands[*i].node, &qv)).collect();
+        let asks: Vec<Ask> = passages.iter().map(|p| Ask { subject_key: "topic", subject: statement, passage: p, instructions: TOPIC_INSTRUCTIONS, criteria: TOPIC_CRITERIA }).collect();
+        let results = judge.ask_all(key, &asks);
+        let failed = results.iter().filter(|r| r.is_err()).count();
+        let mut by_work: Vec<(&str, Vec<(usize, f64)>)> = Vec::new();
+        for (i, r) in send.iter().zip(&results) {
+            let Ok(p) = r else { continue };
+            if *p < threshold {
+                continue;
+            }
+            let work = cands[*i].work.as_str();
+            match by_work.iter_mut().find(|(w, _)| *w == work) {
+                Some((_, list)) => list.push((*i, *p)),
+                None => by_work.push((work, vec![(*i, *p)])),
+            }
+        }
+        let k = k.max(0) as usize;
+        let mut groups: Vec<Vec<(usize, f64)>> = by_work.into_iter().map(|(_, mut list)| {
+            list.sort_by(|a, b| b.1.total_cmp(&a.1));
+            list.truncate(k);
+            list
+        }).filter(|g| !g.is_empty()).collect();
+        groups.sort_by(|a, b| b[0].1.total_cmp(&a[0].1));
+        let mut listed: Vec<(usize, Option<f64>)> = groups.into_iter().flatten().map(|(i, p)| (i, Some(p))).collect();
+        let mut held: Vec<(&str, Vec<usize>)> = Vec::new();
+        for i in (0..cands.len()).filter(|i| !self.may_judge(&cands[*i].work)) {
+            let work = cands[i].work.as_str();
+            match held.iter_mut().find(|(w, _)| *w == work) {
+                Some((_, list)) => if list.len() < k { list.push(i) },
+                None => held.push((work, if k > 0 { vec![i] } else { Vec::new() })),
+            }
+        }
+        listed.extend(held.into_iter().flat_map(|(_, list)| list).map(|i| (i, None)));
+        Ok((cands, listed, failed))
+    }
+
+    /// The name a finished topic is kept under (`topic_cache.key`): what was asked, the works this
+    /// view leaves out, and when the index, its vectors and the topic map were last written.
+    fn topic_key(&self, topic: &str, works: Option<&str>, category: &str, tag: Option<&str>, k: i64, threshold: f64) -> String {
+        let hidden: Vec<String> = self.rows("SELECT id FROM main.works WHERE id NOT IN (SELECT id FROM works) ORDER BY id", Vec::new(), |r| text(r, "id"));
+        let (vectors, vecs) = meaning::files(self.data);
+        let stamps: Vec<String> = [self.data.join("theology.db"), vectors, vecs, self.data.join("topics.json")].iter().map(|p| {
+            std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos().to_string()).unwrap_or_default()
+        }).collect();
+        let asked = serde_json::json!({"topic": topic, "works": works, "category": category, "tag": tag, "k": k, "threshold": threshold, "hidden": hidden, "library": stamps});
+        jev::sha256_hex(asked.to_string().as_bytes())[..32].to_string()
     }
 
     /// Run one command. Its words are what follows `st`.
@@ -937,6 +1163,52 @@ pub const COMMANDS: &str = "search, topic, works, toc, read, find, near, sources
 
 /// The most passages `topic` lists: unjudged, more would bury the good ones.
 const MOST_TOPIC: usize = 60;
+
+/// What Jev is asked of a search's passages (`rerank.INSTRUCTIONS`, `rerank.CRITERIA`).
+const RERANK_INSTRUCTIONS: &str = "`question` is a question someone brought to a library of theology books and sermons. `passage` is an excerpt from one book, with its chapter headings first. Does this passage address what the question asks, so that someone looking for an answer would want to read it?";
+const RERANK_CRITERIA: (&str, &str) = (
+    "The passage discusses the subject of the question itself, even in different words or from a different angle: explaining, arguing, or applying it.",
+    "The passage is about something else, or mentions the subject only in passing.",
+);
+
+/// What Jev is asked of a topic's passages (`topics.INSTRUCTIONS`, `topics.CRITERIA`).
+const TOPIC_INSTRUCTIONS: &str = "`topic` is a subject in theology or the Christian life, with its definition and the other names it goes by. `passage` is an excerpt from one book, with its chapter headings first. Does this passage treat this subject itself (explaining, arguing, defending, preaching or applying it), so that someone studying the topic would want to read it?";
+const TOPIC_CRITERIA: (&str, &str) = (
+    "The subject of the passage is this topic, possibly under one of its other names or in older wording.",
+    "The passage is about something else, or mentions the topic only in passing or as an example.",
+);
+
+/// How long a topic whose judgments partly failed is kept (`topic_cache.PARTIAL_SECONDS`): long
+/// enough for the agent paging through it, short enough that a passing failure is tried again.
+const PARTIAL_SECONDS: u64 = 30 * 60;
+
+/// A finished topic kept in the folder under this name, if there is one.
+fn kept_topic(dir: &Path, name: &str) -> Option<String> {
+    for (file, most) in [(format!("{name}.md"), None), (format!("{name}.partial.md"), Some(PARTIAL_SECONDS))] {
+        let path = dir.join(file);
+        let Ok(meta) = std::fs::metadata(&path) else { continue };
+        if let Some(most) = most
+            && meta.modified().ok().and_then(|t| t.elapsed().ok()).is_none_or(|age| age.as_secs() > most)
+        {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            return Some(text);
+        }
+    }
+    None
+}
+
+/// Keep a finished topic, whole or not at all; a library that cannot be written goes without.
+fn keep_topic(dir: &Path, name: &str, text: &str, complete: bool) {
+    if std::fs::create_dir_all(dir).is_err() {
+        return;
+    }
+    let tmp = dir.join(format!("{name}.{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, text).is_ok() {
+        let _ = std::fs::rename(&tmp, dir.join(if complete { format!("{name}.md") } else { format!("{name}.partial.md") }));
+    }
+}
 
 fn plain_quotes(s: &str) -> String {
     s.chars().map(|c| match c {

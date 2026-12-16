@@ -51,7 +51,7 @@ fn the_tool_says_plainly_what_it_did() {
     if library.meaning().is_some() {
         // With the vectors, a search is by words and meaning, as the original's, and says nothing.
         assert!(!say(&["search", "does God change his mind"]).contains("**Note"));
-        assert!(say(&["search", "does God change his mind", "--rerank"]).starts_with("**Note: --rerank was not applied.** This library has no judging service; the search below is by words and meaning, not reranked."));
+        assert!(say(&["search", "does God change his mind", "--rerank"]).starts_with("**Note: --rerank was not applied.** The judging service (Jev) has no key here; the search below is by words and meaning, not reranked."));
         let topic = say(&["topic", "justification", "-k", "1"]);
         assert!(topic.starts_with("# Justification") && topic.contains("**Note: these passages were found as the original finds its candidates") && topic.contains("· not judged"), "{topic}");
     } else {
