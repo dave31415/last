@@ -27,6 +27,7 @@ pub mod events;
 pub mod excerpt;
 pub mod finding;
 pub mod index;
+pub mod jev;
 pub mod listing;
 pub mod meaning;
 pub mod names;
@@ -65,18 +66,32 @@ pub struct IndexLibrary {
     without: RefCell<BTreeMap<String, Rc<Connection>>>,
     /// The vectors and the model for search by meaning, when the first search asks for them.
     meaning: OnceCell<Option<Arc<meaning::Meaning>>>,
+    /// Jev, the judging service, for the agent's `topic` and `search --rerank`: asked only when
+    /// the host says so (`ask_jev`), so that a test or a comparison never spends money by accident.
+    judge: Option<jev::Judge>,
 }
 
 impl IndexLibrary {
     /// Open the library in a data folder holding `theology.db` and `catalog.json`.
     pub fn open(data: &Path) -> Result<IndexLibrary, String> {
-        Ok(IndexLibrary { db: index::open(&data.join("theology.db"))?, catalog: catalog::Catalog::load(&data.join("catalog.json"))?, works: OnceCell::new(), works_in_full: OnceCell::new(), glossary: OnceCell::new(), data: data.to_path_buf(), without: RefCell::default(), meaning: OnceCell::new() })
+        Ok(IndexLibrary { db: index::open(&data.join("theology.db"))?, catalog: catalog::Catalog::load(&data.join("catalog.json"))?, works: OnceCell::new(), works_in_full: OnceCell::new(), glossary: OnceCell::new(), data: data.to_path_buf(), without: RefCell::default(), meaning: OnceCell::new(), judge: None })
     }
 
     /// Search by meaning, if the vectors and the model are in the data folder and belong to this
     /// build of the index. Read the first time; a host may ask at start, so no reader waits.
     pub fn meaning(&self) -> Option<&meaning::Meaning> {
         self.meaning.get_or_init(|| meaning::of(&self.data, &self.db)).as_deref()
+    }
+
+    /// Let the agent's `topic` and `search --rerank` ask Jev, as the original's do. Its answers
+    /// are remembered beside the index. Without a key, they do as without Jev, and say so.
+    pub fn ask_jev(&mut self, settings: jev::Settings) {
+        self.judge = Some(jev::Judge::new(settings, &self.data));
+    }
+
+    /// Jev, if it is to be asked: what it has cost so far.
+    pub fn judge(&self) -> Option<&jev::Judge> {
+        self.judge.as_ref()
     }
 
     /// Which build of the index this is.
@@ -290,7 +305,7 @@ impl Library for IndexLibrary {
             Ok(db) => db,
             Err(why) => return AgentFound { text: format!("Error: {why}.\n"), works: Vec::new() },
         };
-        let run = st::St { db: &db, catalog: &self.catalog, data: &self.data, meaning: self.meaning(), out: RefCell::default(), drawn: RefCell::default() };
+        let run = st::St { db: &db, catalog: &self.catalog, data: &self.data, meaning: self.meaning(), judge: self.judge.as_ref(), out: RefCell::default(), drawn: RefCell::default() };
         run.run(words);
         AgentFound { text: run.out.into_inner(), works: run.drawn.into_inner().into_iter().map(|w| (self.catalog.marks(&w), w)).map(|(marks, w)| (w, marks)).collect() }
     }

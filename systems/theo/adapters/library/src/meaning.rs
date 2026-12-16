@@ -40,6 +40,8 @@ pub struct Meaning {
     body: Vec<bool>,
     /// The vectors, half precision, one after the other.
     vecs: Vec<u16>,
+    /// Each passage's rows, in order: made the first time a passage's best piece is asked for.
+    rows_of: OnceLock<HashMap<String, Vec<u32>>>,
 }
 
 /// One passage found by meaning: its best piece and how near it is.
@@ -221,7 +223,7 @@ impl Meaning {
         let works = numbered_works.1;
         let kinds: HashMap<String, bool> = index::all(db, "SELECT id, kind FROM main.nodes", [], |r| Ok((index::text(r, "id")?, index::text(r, "kind")? == "body"))).into_iter().collect();
         let body = nodes.iter().map(|n| kinds.get(n).copied().unwrap_or(false)).collect();
-        Ok(Meaning { embedder: Embedder::load(data)?, chunks, node_of, work_of, nodes, works, body, vecs })
+        Ok(Meaning { embedder: Embedder::load(data)?, chunks, node_of, work_of, nodes, works, body, vecs, rows_of: OnceLock::new() })
     }
 
     /// The bytes the vectors and their lists take.
@@ -257,6 +259,31 @@ impl Meaning {
     pub fn nearest(&self, q: &str, only: &Only, per_work: usize) -> Result<Vec<Near>, String> {
         let qv = self.embedder.embed(q)?;
         Ok(self.nearest_to(&qv, only, per_work))
+    }
+
+    /// The query embedded, as the search compares it.
+    pub fn embed(&self, q: &str) -> Result<Vec<f32>, String> {
+        self.embedder.embed(q)
+    }
+
+    /// The passage's piece nearest the query, the first of equals (`rerank.best_passage`).
+    pub fn best_piece(&self, node: &str, qv: &[f32]) -> Option<i64> {
+        let rows_of = self.rows_of.get_or_init(|| {
+            let mut m: HashMap<String, Vec<u32>> = HashMap::new();
+            for (row, n) in self.node_of.iter().enumerate() {
+                m.entry(self.nodes[*n as usize].clone()).or_default().push(row as u32);
+            }
+            m
+        });
+        let mut best: Option<(f32, usize)> = None;
+        for &row in rows_of.get(node)? {
+            let row = row as usize;
+            let s = dot(&self.vecs[row * DIM..(row + 1) * DIM], qv);
+            if best.is_none_or(|(b, _)| s > b) {
+                best = Some((s, row));
+            }
+        }
+        best.map(|(_, row)| self.chunks[row])
     }
 
     pub fn nearest_to(&self, qv: &[f32], only: &Only, per_work: usize) -> Vec<Near> {
