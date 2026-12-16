@@ -171,16 +171,21 @@ fn a_study_aid_is_shown_as_it_is_written_and_then_kept() {
     assert!(events.iter().filter(|(_, e)| e["type"] == "text").count() >= 2, "{events:?}");
     assert_eq!(done["error"], Value::Null);
     assert!(done["sources"].as_array().unwrap().iter().any(|s| s["span"].as_str().unwrap().contains("John 3")), "{done}");
-    // Asked without a question, it is kept for the next reader with the same settings.
-    let again = host.stream("/api/explain", json!({ "ref": "John 3:16", "question": "", "prefs": prefs }));
+    // Asked without a question, it is kept for the next reader with the same settings (the shelves
+    // aside), under the verses as they were typed, as the original keeps it.
+    let shelves = json!({ "audience": "student", "tradition": "", "lens": "", "bible": "kjv", "shelves": ["fathers"] });
+    let again = host.stream("/api/explain", json!({ "ref": "john 3:16", "question": "", "prefs": shelves }));
     assert_eq!((again.len(), &again[0].1["text"], again[1].1 == done), (2, &json!("Paul writes of life in the Spirit."), true));
     assert!(again.last().unwrap().0 < Duration::from_millis(250));
+    let typed_otherwise = host.stream("/api/explain", json!({ "ref": "John 3:16", "question": "", "prefs": prefs }));
+    assert!(typed_otherwise.last().unwrap().0 >= Duration::from_millis(400), "written again, as the original would");
     // A question about them is answered afresh, and streamed too.
     let asked = host.stream("/api/explain", json!({ "ref": "John 3:16", "question": "Who is 'the world'?", "prefs": prefs }));
     assert!(asked.iter().filter(|(_, e)| e["type"] == "text").count() >= 2 && asked.last().unwrap().0 >= Duration::from_millis(400));
     assert_eq!(host.post("/api/explain", json!({ "ref": "the prodigal son", "question": "" })), (400, json!({ "detail": "Not a Bible reference: 'the prodigal son'" })));
 
-    // ---- a book's introduction: readers never have one written, so there is none here
+    // ---- a book's introduction: readers never have one written, so there is none here (one written
+    // ahead of time is in the next test)
     assert_eq!(host.get("/api/intro?book=Romans"), (404, json!({ "detail": "No introduction to Romans yet." })));
     assert_eq!(host.get("/api/intro?book=Psalm"), (404, json!({ "detail": "No introduction to Psalms yet." })));
     assert_eq!(host.get("/api/intro?book=Hezekiah"), (400, json!({ "detail": "Not a book of the Bible: 'Hezekiah'" })));
@@ -245,4 +250,45 @@ fn guessing_at_a_password_or_a_code_is_stopped_after_ten_failures() {
     let kinds: Vec<&str> = events["events"].as_array().unwrap().iter().map(|e| e["kind"].as_str().unwrap()).collect();
     assert_eq!(kinds.iter().filter(|k| **k == "blocked").count(), 1, "{kinds:?}");
     assert_eq!((kinds.iter().filter(|k| **k == "login_failed").count(), kinds.iter().filter(|k| **k == "invite_failed").count()), (9, 1), "{kinds:?}");
+}
+
+#[test]
+fn an_introduction_written_ahead_of_time_is_given_as_the_original_gives_it() {
+    let Some(data) = data() else { return };
+    let state = std::env::temp_dir().join(format!("theo-host-intros-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&state);
+    // Written as the original's are, from the command line with Theo stopped (`theo intros write`).
+    let stand_in = state.join("claude-stand-in");
+    std::fs::create_dir_all(&state).unwrap();
+    std::fs::write(&stand_in, STAND_IN).unwrap();
+    #[cfg(unix)]
+    std::fs::set_permissions(&stand_in, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let written = Command::new(env!("CARGO_BIN_EXE_theo")).args(["intros", "write", "--data"]).arg(&data).arg("--state").arg(&state).args(["Rom", "Hezekiah"]).env("THEO_CLAUDE", &stand_in).output().unwrap();
+    let said = String::from_utf8_lossy(&written.stdout);
+    assert!(said.contains("Rom: written, 7 words") && said.contains("Hezekiah: failed (Not a book of the Bible: 'Hezekiah')"), "{said}");
+    assert!(!written.status.success(), "one failed, so the command says so");
+
+    let mut host = Host::start(&data, &state);
+    assert_eq!(host.get("/api/intro?book=Romans").0, 401);
+    assert_eq!(host.post("/api/setup", json!({ "username": "david", "name": "David Smith", "password": "correct horse battery" })).0, 200);
+    let (status, intro) = host.get("/api/intro?book=romans");
+    assert_eq!(status, 200, "{intro}");
+    // The original's fields, and no others.
+    let mut keys: Vec<&String> = intro.as_object().unwrap().keys().collect();
+    keys.sort();
+    assert_eq!(keys, ["book", "created", "model", "sources", "text", "title"]);
+    assert_eq!((&intro["book"], &intro["title"], &intro["text"]), (&json!("Romans"), &json!("Romans"), &json!("Paul writes of life in the Spirit.")));
+    assert!(intro["model"].is_string() && intro["created"].as_str().unwrap().len() == 19, "{intro}");
+    let sources = intro["sources"].as_array().unwrap();
+    assert!(!sources.is_empty());
+    for s in sources {
+        let mut keys: Vec<&String> = s.as_object().unwrap().keys().collect();
+        keys.sort();
+        assert_eq!(keys, ["author", "heading", "id", "kind", "name", "work"], "{s}");
+        assert!(["intro", "dictionary", "outline"].contains(&s["kind"].as_str().unwrap()), "{s}");
+    }
+    // Other books still have none.
+    assert_eq!(host.get("/api/intro?book=Psalm"), (404, json!({ "detail": "No introduction to Psalms yet." })));
+    drop(host);
+    let _ = std::fs::remove_dir_all(&state);
 }

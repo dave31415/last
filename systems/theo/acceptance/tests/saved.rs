@@ -48,7 +48,7 @@ fn search(sys: &mut System, reader: Reader, words: &str) -> Vec<SearchMatch> {
 }
 
 fn export(sys: &mut System, reader: Reader, conversation: &str, extended: bool) -> Result<String, String> {
-    let req = ExportRequest { id: 8, now: T + 900, reader, conversation: conversation.into(), turn: None, extended, form: DocumentForm::Markdown };
+    let req = ExportRequest { id: 8, now: T + 900, reader, conversation: conversation.into(), question: None, whole: true, extended, form: DocumentForm::Markdown };
     match one(sys.deliver(RootIn::ExportRequests(req))) {
         RootOut::ExportRequestsReply(Reply { id: 8, result: Ok(Answer::Saved(SavedAnswer::Document { text, .. })) }) => Ok(text),
         RootOut::ExportRequestsReply(Reply { id: 8, result: Err(why) }) => Err(why),
@@ -101,7 +101,12 @@ fn export_lays_out_what_the_record_holds_and_only_for_its_reader() {
     let doc = export(&mut sys, ann(), "c1", false).unwrap();
     assert!(doc.contains("What is justification?") && doc.contains("Justification is by faith alone.") && doc.contains("A lifelong work of the Spirit."), "{doc}");
     assert!(!doc.contains("imputation"), "the regular answer was asked for");
-    assert!(export(&mut sys, ann(), "c1", true).unwrap().contains("imputation"));
+    // Go deeper's version is that of the answer asked for; with none named, the last answer's, as
+    // the original's export chooses.
+    assert!(!export(&mut sys, ann(), "c1", true).unwrap().contains("imputation"));
+    let req = ExportRequest { id: 9, now: T + 900, reader: ann(), conversation: "c1".into(), question: Some("What is justification?".into()), whole: true, extended: true, form: DocumentForm::Markdown };
+    let Some(Ok(Answer::Saved(SavedAnswer::Document { text, .. }))) = sys.deliver(RootIn::ExportRequests(req)).into_iter().find_map(|o| match o { RootOut::ExportRequestsReply(r) => Some(r.result), _ => None }) else { panic!() };
+    assert!(text.contains("imputation") && text.contains("A lifelong work of the Spirit."), "{text}");
     assert!(export(&mut sys, bob(), "c1", false).is_err(), "Bob cannot export Ann's conversation");
 }
 

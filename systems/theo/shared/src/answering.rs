@@ -5,6 +5,14 @@ use alloc::vec::Vec;
 
 use crate::{AskKind, ChatId, ConversationId, Lookup, Outcome, PassageRead, Reader, ReaderId, Reused, Settings, Timing};
 
+/// What the agent is asked when a reader asks to go deeper on a question: the original's words,
+/// the question cut to 500 characters. A chat counts it as a question of its own, as the
+/// original does, so the page's numbering of its questions and a fresh answer's replay agree.
+pub fn go_deeper(question: &str) -> String {
+    let q: String = question.trim().chars().take(500).collect();
+    alloc::format!("Go deeper on my question: \"{q}\". Give it a thorough look across the library (use the research-question skill), building on what you have already read, and write the full answer.")
+}
+
 // ---------------------------------------------------------------- from outside
 
 /// A request to open a chat, or (the owner) to see which chats are open.
@@ -195,9 +203,12 @@ pub enum PutOp {
     Stop { chat: ChatId },
     /// Close this chat and open a new one in its place, for a fresh answer to question `turn`.
     StartOver { chat: ChatId, turn: u32, question: String, random: Vec<u8> },
+    /// Would this be refused? The same refusals in the same order, and nothing done. Asked
+    /// first, so that a chat that is not the reader's is refused before anything else is said.
+    Check(alloc::boxed::Box<PutOp>),
 }
 crate::stored!(enum PutOp {
-    Ask { chat, question, kind, step }, Stop { chat }, StartOver { chat, turn, question, random },
+    Ask { chat, question, kind, step }, Stop { chat }, StartOver { chat, turn, question, random }, Check(a),
 });
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,8 +223,10 @@ pub enum Put {
     Stopping,
     /// The new chat, and the questions asked before the one to answer fresh, in order.
     StartedOver { chat: ChatId, earlier: Vec<String> },
+    /// It would not be refused.
+    Free,
 }
-crate::stored!(enum Put { Asked, Stopping, StartedOver { chat, earlier } });
+crate::stored!(enum Put { Asked, Stopping, StartedOver { chat, earlier }, Free });
 
 /// The news that the answer in one chat has ended.
 #[derive(Debug, Clone, PartialEq, Eq)]

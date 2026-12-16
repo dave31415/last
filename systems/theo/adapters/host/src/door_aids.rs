@@ -9,7 +9,7 @@
 
 use crate::core::Theo;
 use crate::door::{moment, settings_from};
-use crate::http::{Asked, Out, ok, refused};
+use crate::http::{Asked, Out, ok, refused, theo_refused};
 use serde_json::{Value, json};
 use shared::*;
 use std::sync::Arc;
@@ -83,7 +83,7 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
         // Whether a chapter has a summary: kept (with it), being written, withdrawn, or none yet.
         ["summary"] if get => {
             let (book, chapter) = chapter_of(&asked.param("ref").unwrap_or_default())?;
-            match summary(theo, reader, ChapterSummaryOp::Look { book, chapter }).map_err(|why| refused(400, why))? {
+            match summary(theo, reader, ChapterSummaryOp::Look { book, chapter }).map_err(theo_refused)? {
                 Answer::Study(StudyAnswer::Standing(standing)) => {
                     // The book as Theo names it comes back with a kept summary; otherwise as it was asked for.
                     let (book, chapter) = chapter_of(&asked.param("ref").unwrap_or_default())?;
@@ -99,13 +99,13 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
         }
         ["summary"] if post => {
             let (book, chapter) = chapter_of(&asked.text("ref"))?;
-            let begun = summary(theo, reader.clone(), ChapterSummaryOp::Get { book, chapter }).map_err(|why| refused(400, why))?;
+            let begun = summary(theo, reader.clone(), ChapterSummaryOp::Get { book, chapter }).map_err(theo_refused)?;
             let theo = theo.clone();
             stream(begun, move |writing, after| summary(&theo, reader.clone(), ChapterSummaryOp::Follow { writing, after }))
         }
         ["explain"] if post => {
             let op = ExplanationOp::Explain { verses: asked.text("ref"), question: asked.text("question"), settings: settings_from(&asked.body["prefs"]) };
-            let begun = explanation(theo, reader.clone(), op).map_err(|why| refused(400, why))?;
+            let begun = explanation(theo, reader.clone(), op).map_err(theo_refused)?;
             let theo = theo.clone();
             stream(begun, move |writing, after| explanation(&theo, reader.clone(), ExplanationOp::Follow { writing, after }))
         }
@@ -121,11 +121,11 @@ pub fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], reader: &Reader, g
                     })).collect::<Vec<_>>(),
                 }))),
                 Ok(_) => Err(wrong()),
-                Err(why) => Err(refused(if why.starts_with("Not a book") { 400 } else { 404 }, why)),
+                Err(why) => Err(theo_refused(why)),
             }
         }
         // How long answers usually take, so the page can say what to expect while one is written.
-        ["typical-times"] if get => match theo.people(|id, now| RootIn::CostRequests(CostRequest { id, now, reader, op: CostOp::Typical })).map_err(|why| refused(400, why))? {
+        ["typical-times"] if get => match theo.people(|id, now| RootIn::CostRequests(CostRequest { id, now, reader, op: CostOp::Typical })).map_err(theo_refused)? {
             PeopleAnswer::Typical(times) => {
                 let mut body = serde_json::Map::new();
                 for t in times {

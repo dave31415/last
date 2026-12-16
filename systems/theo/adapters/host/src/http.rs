@@ -45,6 +45,8 @@ pub enum Out {
     Json { status: u16, body: Value, cookie: Option<String> },
     /// A document to download or show, with its type.
     Text { body: String, kind: &'static str },
+    /// A Markdown file to save, under this name.
+    Download { body: String, filename: String },
     /// A page of HTML made here (a public page), with its own status and headers.
     Html { status: u16, body: String, headers: Vec<(&'static str, &'static str)> },
     /// Lines sent as they are made: the function is called again and again; `Some("")` means
@@ -57,13 +59,18 @@ pub enum Out {
 pub fn ok(body: Value) -> Out {
     Out::Json { status: 200, body, cookie: None }
 }
-/// A refusal, worded for the reader. The original's pages read the reason from `detail`.
-/// A refusal passed on from one of Theo's parts comes here as a plain 400; the status the
-/// original gives that sentence is then looked up (see `status.rs`).
+/// A refusal the door makes itself, worded for the reader, with its status as given. The
+/// original's pages read the reason from `detail`.
 pub fn refused(status: u16, why: impl Into<String>) -> Out {
+    Out::Json { status, body: json!({ "detail": why.into() }), cookie: None }
+}
+
+/// A refusal passed on from one of Theo's parts, with the status the original gives that
+/// sentence (see `status.rs`). Only these are looked up: a sentence the door words itself keeps
+/// the status it is given, whatever it begins with.
+pub fn theo_refused(why: impl Into<String>) -> Out {
     let why = why.into();
-    let status = if status == 400 { crate::status::of(&why) } else { status };
-    Out::Json { status, body: json!({ "detail": why }), cookie: None }
+    refused(crate::status::of(&why), why)
 }
 
 fn unescape(raw: &str, plus: bool) -> String {
@@ -80,6 +87,11 @@ fn unescape(raw: &str, plus: bool) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A file name as a URL's path writes it (Python's `urllib.parse.quote`).
+fn quote(text: &str) -> String {
+    text.bytes().map(|b| if b.is_ascii_alphanumeric() || b"_.-~/".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
 fn header(name: &str, value: &str) -> Header {
@@ -152,6 +164,13 @@ fn handle(theo: &Arc<Theo>, site: &Site, mut request: Request, door: fn(&Arc<The
         }
         Out::Text { body, kind } => {
             let _ = request.respond(Response::from_string(body).with_header(header("Content-Type", kind)).with_header(header("Cache-Control", "no-store")));
+        }
+        Out::Download { body, filename } => {
+            // As the original: a plain name for old browsers, and the whole name in UTF-8.
+            let plain: String = filename.chars().map(|c| if c.is_ascii() && c != '"' { c } else { '_' }).collect();
+            let disposition = format!("attachment; filename=\"{plain}\"; filename*=UTF-8''{}", quote(&filename));
+            let response = Response::from_string(body).with_header(header("Content-Type", "text/markdown; charset=utf-8")).with_header(header("Content-Disposition", &disposition)).with_header(header("Cache-Control", "no-store"));
+            let _ = request.respond(response);
         }
         Out::Html { status, body, headers } => {
             let response = headers.iter().fold(Response::from_string(body).with_status_code(status).with_header(header("Content-Type", "text/html; charset=utf-8")), |r, (name, value)| r.with_header(header(name, value)));

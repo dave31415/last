@@ -120,9 +120,13 @@ pub struct Turn {
     pub timing: Option<Timing>,
     pub cost_micros: Option<u64>,
     pub outcome: Outcome,
+    /// How much of the answer came from answers kept before; none for one kept before this was.
+    pub reused: Option<Reused>,
+    /// Citations in the short version that the answer did not have.
+    pub short_unknown: Vec<String>,
 }
 crate::stored!(struct Turn {
-    question, asked_at, answer, extended, short, lookups, read, settings, timing, cost_micros, outcome,
+    question, asked_at, answer, extended, short, lookups, read, settings, timing, cost_micros, outcome, reused, short_unknown,
 });
 
 /// A saved conversation.

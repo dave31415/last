@@ -7,7 +7,7 @@ mod ports;
 pub use ports::{In, Out};
 
 use alloc::collections::BTreeMap;
-use alloc::string::ToString;
+use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use shared::{Answer, ConversationId, DocumentForm, Reply, SavedAnswer, TurnsRequest, TurnsWanted};
@@ -20,11 +20,12 @@ struct Waiting {
     request: u64,
     now: u64,
     conversation: ConversationId,
-    turn: Option<u32>,
+    question: Option<String>,
+    whole: bool,
     extended: bool,
     form: DocumentForm,
 }
-shared::stored!(struct Waiting { request, now, conversation, turn, extended, form });
+shared::stored!(struct Waiting { request, now, conversation, question, whole, extended, form });
 
 /// Nothing is kept but the requests the record has not yet answered.
 #[derive(Default)]
@@ -47,19 +48,23 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             state.last_request += 1;
             let wanted = TurnsWanted::One { conversation: req.conversation.clone(), up_to: None };
             let ask = TurnsRequest { id: state.last_request, reader: req.reader, wanted };
-            state.waiting.insert(state.last_request, Waiting { request: req.id, now: req.now, conversation: req.conversation, turn: req.turn, extended: req.extended, form: req.form });
+            state.waiting.insert(state.last_request, Waiting { request: req.id, now: req.now, conversation: req.conversation, question: req.question, whole: req.whole, extended: req.extended, form: req.form });
             (state, vec![Out::Turns(ask)])
         }
         In::TurnsReply(reply) => {
             let Some(w) = state.waiting.remove(&reply.id) else { return (state, vec![]) };
-            let result = reply.result.and_then(|found| {
+            // The record says it has no such conversation in the conversations page's words; the
+            // original's export says it with a full stop.
+            let result = reply.result.map_err(|why| if why == NO_CONVERSATION.trim_end_matches('.') { NO_CONVERSATION.to_string() } else { why });
+            let result = result.and_then(|found| {
                 let conversation = found.into_iter().find(|c| c.id == w.conversation).ok_or_else(|| NO_CONVERSATION.to_string())?;
-                // The print page keeps the maps and family trees, to draw them.
+                // The print page keeps the maps and family trees, to draw them; its name has no ending,
+                // as the original's.
                 let (pictures, ext) = match w.form {
-                    DocumentForm::Markdown => (false, "md"),
-                    DocumentForm::Print => (true, "pdf"),
+                    DocumentForm::Markdown => (false, Some("md")),
+                    DocumentForm::Print => (true, None),
                 };
-                let (filename, text) = layout::export(&conversation, w.turn, w.extended, pictures, w.now, ext).ok_or_else(|| NO_ANSWER.to_string())?;
+                let (filename, text) = layout::export(&conversation, w.question.as_deref(), w.whole, w.extended, pictures, w.now, ext).ok_or_else(|| NO_ANSWER.to_string())?;
                 Ok(Answer::Saved(SavedAnswer::Document { filename, text }))
             });
             (state, vec![Out::RequestsReply(Reply { id: w.request, result })])

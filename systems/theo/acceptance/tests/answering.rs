@@ -215,7 +215,7 @@ fn a_fresh_answer_restores_the_chat_first_then_answers_and_is_counted_once() {
     assert_ne!(new, old);
     // The first earlier question is put at once, and the reader is shown only a note.
     assert_eq!(w.asked_of_agent().last().unwrap(), &(new.as_str(), "One?", false, false));
-    assert_eq!(w.events[before..].iter().map(|e| (e.number, &e.what)).collect::<Vec<_>>(), [(1, &PieceKind::Note("Restoring the conversation (1 of 2)".into()))]);
+    assert_eq!(w.events[before..].iter().map(|e| (e.number, &e.what)).collect::<Vec<_>>(), [(1, &PieceKind::Lookup(Lookup { label: "Restoring the conversation (1 of 2)".into(), detail: "One?".into() }))]);
     // While that is going on, the new chat takes nothing else, and the old chat is gone.
     assert!(w.ask(ann(), &new, "Slip in?").is_err());
     assert!(w.ask(ann(), &old, "Still here?").is_err());
@@ -230,7 +230,7 @@ fn a_fresh_answer_restores_the_chat_first_then_answers_and_is_counted_once() {
     // For the browser it was one run of pieces: two notes, the words, one closing piece.
     let run: Vec<(u32, &PieceKind)> = w.events[before..].iter().map(|e| (e.number, &e.what)).collect();
     assert_eq!(run.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [1, 2, 3, 4]);
-    assert_eq!(run[1].1, &PieceKind::Note("Restoring the conversation (2 of 2)".into()));
+    assert_eq!(run[1].1, &PieceKind::Lookup(Lookup { label: "Restoring the conversation (2 of 2)".into(), detail: "Two?".into() }));
     assert_eq!(run[2].1, &PieceKind::Words("Third, anew.".into()));
     assert!(matches!(run[3].1, PieceKind::Closed(c) if c.answer == "Third, anew." && c.conversation == new));
     assert_eq!(w.counted, [(1, AskKind::Fresh, Some(40))], "one question, counted once");

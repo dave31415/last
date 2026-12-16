@@ -3,7 +3,7 @@
 //! are the log's (`readers/log`); the door only says that a try is being made and how it ended.
 
 use crate::core::Theo;
-use crate::http::{Asked, Out, refused};
+use crate::http::{Asked, Out, theo_refused};
 use shared::*;
 use std::sync::Arc;
 use system::RootIn;
@@ -12,7 +12,7 @@ use system::RootIn;
 /// Refused (429) when the address has failed too often in the last few minutes.
 pub fn attempt(theo: &Arc<Theo>, asked: &Asked, who: &str, username: &str) -> Result<(), Out> {
     let op = LogOp::Try { address: asked.address.clone(), who: who.to_string(), username: username.to_string() };
-    theo.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op })).map(|_| ()).map_err(|why| refused(400, why))
+    theo.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op })).map(|_| ()).map_err(theo_refused)
 }
 
 /// The try just made did not fail.

@@ -26,6 +26,8 @@ shared::stored!(struct Job { request, now, reader, op });
 
 /// What a request to readers or chats was for.
 enum Waiting {
+    /// Chats is saying whether it would refuse the question, before anything else is asked.
+    Check(Job),
     /// Readers is deciding whether the reader may ask.
     Allowance(Job),
     /// Chats is putting the question, stopping an answer or starting a chat over.
@@ -33,7 +35,7 @@ enum Waiting {
     /// Chats is putting the next question of a fresh answer's sequence to this chat.
     Step(ChatId),
 }
-shared::stored!(enum Waiting { Allowance(a), Put(a), Step(a) });
+shared::stored!(enum Waiting { Check(a), Allowance(a), Put(a), Step(a) });
 
 /// An answer being written, or the whole sequence of a fresh answer. It holds one slot.
 struct Run {
@@ -127,21 +129,12 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                 AskOp::Deeper { chat, question } => PutOp::Ask { chat, question, kind: AskKind::Deeper, step: None },
                 AskOp::Fresh { chat, turn, question, random } => PutOp::StartOver { chat, turn, question, random },
             };
-            // A chat with an answer or a fresh answer's sequence under way takes nothing new, even
-            // in the moments between two restoring questions when chats sees it as idle.
-            let busy = matches!(&op, PutOp::Ask { chat, .. } | PutOp::StartOver { chat, .. } if state.running.contains_key(chat));
-            if busy {
-                reply(req.id, Err("Still answering the last question".to_string()))
-            } else if matches!(&op, PutOp::Ask { question, .. } if question.trim().is_empty()) {
-                reply(req.id, Err("Empty message".to_string()))
-            } else if state.in_progress() >= state.at_once.unwrap_or(ANSWERS_AT_ONCE) {
-                reply(req.id, Err(BUSY.to_string()))
-            } else {
-                // The slot is claimed from here, so two questions arriving together cannot both pass.
-                let (now, reader) = (req.now, req.reader.id);
-                let id = send(&mut state, Waiting::Allowance(Job { request: req.id, now, reader: req.reader, op }));
-                vec![Out::Allowance(AllowanceRequest { id, now, reader, op: AllowanceOp::MayAsk })]
-            }
+            // Chats is asked first whether it would refuse (not the reader's chat, no words, busy,
+            // answered elsewhere, changed): the original says those before the limits below.
+            let (now, reader) = (req.now, req.reader.clone());
+            let check = PutOp::Check(alloc::boxed::Box::new(op.clone()));
+            let id = send(&mut state, Waiting::Check(Job { request: req.id, now, reader: req.reader, op }));
+            vec![Out::Chats(PutRequest { id, now, reader, op: check })]
         }
         In::AllowanceReply(said) => match (state.waiting.remove(&said.id), said.allowed) {
             (Some(Waiting::Allowance(job)), Ok(_)) => vec![put(&mut state, job)],
@@ -153,6 +146,22 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             (None, _) => vec![],
         },
         In::ChatsReply(done) => match (state.waiting.remove(&done.id), done.result) {
+            (Some(Waiting::Check(job)), Err(why)) => reply(job.request, Err(why)),
+            (Some(Waiting::Check(job)), Ok(_)) => {
+                // A chat with an answer or a fresh answer's sequence under way takes nothing new, even
+                // in the moments between two restoring questions when chats sees it as idle.
+                let busy = matches!(&job.op, PutOp::Ask { chat, .. } | PutOp::StartOver { chat, .. } if state.running.contains_key(chat));
+                if busy {
+                    reply(job.request, Err("Still answering the last question".to_string()))
+                } else if state.in_progress() >= state.at_once.unwrap_or(ANSWERS_AT_ONCE) {
+                    reply(job.request, Err(BUSY.to_string()))
+                } else {
+                    // The slot is claimed from here, so two questions arriving together cannot both pass.
+                    let (now, reader) = (job.now, job.reader.id);
+                    let id = send(&mut state, Waiting::Allowance(job));
+                    vec![Out::Allowance(AllowanceRequest { id, now, reader, op: AllowanceOp::MayAsk })]
+                }
+            }
             (Some(Waiting::Put(job)), Err(why)) => reply(job.request, Err(why)),
             (Some(Waiting::Put(job)), Ok(put)) => {
                 let run = |question: String, kind, rest: VecDeque<String>| Run { reader: job.reader.clone(), question, since: job.now, kind, cost: None, restoring: (rest.len() as u32).saturating_sub(1), rest };
@@ -170,7 +179,7 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
                         out.extend(next_step(&mut state, chat, job.now));
                         out
                     }
-                    (PutOp::StartOver { .. }, _) => reply(job.request, Err("That answer can't be refreshed.".to_string())),
+                    (PutOp::StartOver { .. } | PutOp::Check(_), _) => reply(job.request, Err("That answer can't be refreshed.".to_string())),
                 }
             }
             // Chats would not take the next question of a fresh answer: the sequence ends here.

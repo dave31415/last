@@ -13,6 +13,10 @@ text = "No question is handed on unless readers has said the reader may ask it."
 test = "no_question_without_allowance"
 
 [[contract]]
+text = "Chats is asked first whether it would refuse a question (not the reader's chat, no words, still answering, answered on another device, changed since the page was drawn). Its reason is given before the limit on answers at once and the reader's own limit are looked at, in the original's order, and then readers is not asked."
+test = "chats_refusals_come_first"
+
+[[contract]]
 text = "No more answers are being written at once than the owner allows."
 test = "answers_at_once_is_enforced"
 

@@ -13,7 +13,7 @@ fn turn(question: &str, answer: &str) -> Turn {
         lookups: vec![Lookup { label: "Reading Hodge".into(), detail: "st read hodge.3.1 for anna@example.com".into() }],
         read: vec![PassageRead { place: "hodge.3.1".into(), citation: "Hodge 3.1".into() }],
         settings: Settings(vec![("Reader".into(), "Anna".into())]),
-        timing: Some(Timing::default()), cost_micros: Some(90_000), outcome: Outcome::Finished,
+        timing: Some(Timing::default()), cost_micros: Some(90_000), outcome: Outcome::Finished, reused: None, short_unknown: vec![]
     }
 }
 const FIRST: &str = "What is justification?";

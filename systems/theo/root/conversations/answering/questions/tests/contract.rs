@@ -21,9 +21,23 @@ fn is_ending(out: &Out) -> bool {
 }
 /// One step. The note to readers of how an answer ended is left out here: it has a clause and a
 /// test of its own (`every_ending_is_reported`), and the other tests are about everything else.
+/// Chats is first asked whether it would refuse; here it never would (that it is asked first has
+/// a clause and a test of its own, `chats_refusals_come_first`).
 fn run(state: State, msg: In) -> (State, Vec<Out>) {
-    let (state, out) = step(state, msg);
-    (state, out.into_iter().filter(|o| !is_ending(o)).collect())
+    let (mut state, out) = step(state, msg);
+    let mut all = Vec::new();
+    for o in out {
+        match o {
+            Out::Chats(PutRequest { id, op: PutOp::Check(_), .. }) => {
+                let (next, more) = run(state, In::ChatsReply(PutReply { id, result: Ok(Put::Free) }));
+                state = next;
+                all.extend(more);
+            }
+            o if !is_ending(&o) => all.push(o),
+            _ => {}
+        }
+    }
+    (state, all)
 }
 /// The one request to readers in `out`.
 fn allowance(out: &[Out]) -> AllowanceRequest {
@@ -139,13 +153,15 @@ fn refused_questions_cost_nothing() {
     // An answer ending in that chat (someone else's doing) is not charged either.
     let (state, out) = run(state, ended("c", 4, AskKind::Answer, Outcome::Finished, Some(900)));
     assert!(out.is_empty());
-    // Refused here for want of room, and an empty question: readers hears nothing at all.
+    // Refused for want of room, and an empty question: readers hears nothing at all.
     let state = start(state, 3, 4, "c", "Why?");
     let (state, out) = run(state, ask(4, 5, "d", "Why?"));
     assert!(reply(&out).result.is_err() && reports(&out).is_empty());
     let (state, out) = run(state, ended("c", 4, AskKind::Answer, Outcome::Finished, None));
     assert_eq!(reports(&out).len(), 1);
-    let (state, out) = run(state, ask(5, 5, "d", "  "));
+    // (An empty question is refused by chats, before anything else: see chats_refusals_come_first.)
+    let (state, out) = step(state, ask(5, 5, "d", "  "));
+    let (state, out) = run(state, In::ChatsReply(PutReply { id: chats(&out).id, result: Err("Empty message".into()) }));
     assert_eq!(out.len(), 1);
     assert_eq!(reply(&out).result, Err("Empty message".into()));
     // A fresh answer chats refuses costs nothing.
@@ -291,4 +307,35 @@ fn every_ending_is_reported() {
     // An answer that was not started here is no business of this part.
     let (_, out) = step(State::default(), ended("elsewhere", 4, AskKind::Answer, Outcome::Finished, None));
     assert!(out.is_empty());
+}
+
+#[test]
+fn chats_refusals_come_first() {
+    // Every answer slot taken: still, a chat that is not the reader's is refused for that, as the
+    // original does, and readers is not asked.
+    let mut state = State::default();
+    for n in 0..5 {
+        state = start(state, n + 1, 1, &format!("busy{n}"), "Why?");
+    }
+    for op in [
+        AskOp::Ask { chat: "gone".into(), question: "".into() },
+        AskOp::Deeper { chat: "gone".into(), question: "Why?".into() },
+        AskOp::Fresh { chat: "gone".into(), turn: 0, question: "Why?".into(), random: vec![7; 16] },
+    ] {
+        let (next, out) = step(state, In::Requests(AskRequest { id: 9, now: 100, reader: reader(4), op: op.clone() }));
+        let check = chats(&out);
+        assert_eq!(check.op, PutOp::Check(Box::new(match op {
+            AskOp::Ask { chat, question } => PutOp::Ask { chat, question, kind: AskKind::Answer, step: None },
+            AskOp::Deeper { chat, question } => PutOp::Ask { chat, question, kind: AskKind::Deeper, step: None },
+            AskOp::Fresh { chat, turn, question, random } => PutOp::StartOver { chat, turn, question, random },
+            _ => unreachable!(),
+        })));
+        let no_chat = "No such chat session (it may have expired). Start a new chat.";
+        let (next, out) = step(next, In::ChatsReply(PutReply { id: check.id, result: Err(no_chat.into()) }));
+        assert_eq!((out.len(), reply(&out)), (1, Reply { id: 9, result: Err(no_chat.into()) }));
+        state = next;
+    }
+    // Once chats would not refuse, the limit on answers at once is the reason.
+    let (_, out) = run(state, ask(10, 4, "mine", "Why?"));
+    assert_eq!(reply(&out).result, Err("Theo is busy answering other questions. Please try again in a minute.".into()));
 }

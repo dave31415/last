@@ -44,8 +44,9 @@ fn short_title(question: &str, limit: usize) -> String {
     format!("{}…", kept.trim_end_matches([',', ';', ':', '.', '-', '—']))
 }
 
-/// `Theo - <title> - YYYY-MM-DD.<ext>`: the title cut to 60 characters, without characters a file name can't have.
-pub fn filename(title: &str, now: u64, ext: &str) -> String {
+/// `Theo - <title> - YYYY-MM-DD.<ext>`: the title cut to 60 characters, without characters a file
+/// name can't have. No ending when `ext` is none.
+pub fn filename(title: &str, now: u64, ext: Option<&str>) -> String {
     let clean: String = title.chars().filter(|c| !c.is_control() && !"<>:\"/\\|?*".contains(*c)).collect();
     let mut t = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     if t.chars().count() > 60 {
@@ -57,7 +58,8 @@ pub fn filename(title: &str, now: u64, ext: &str) -> String {
     }
     let t = t.trim_matches([' ', '.']);
     let (y, m, d) = date(now);
-    format!("Theo - {} - {y:04}-{m:02}-{d:02}.{ext}", if t.is_empty() { "Conversation" } else { t })
+    let ext = ext.map_or(String::new(), |e| format!(".{e}"));
+    format!("Theo - {} - {y:04}-{m:02}-{d:02}{ext}", if t.is_empty() { "Conversation" } else { t })
 }
 
 /// A Markdown link starting at `start`: its text, where it points, and where it ends.
@@ -212,14 +214,16 @@ fn list(out: &mut Vec<String>, heading: &str, items: &[String], numbered: bool) 
     }
 }
 
-/// (file name, Markdown) for question `turn` (from 0), or for the whole conversation. None if there
-/// is no such question. `pictures`: keep the map, family and timeline blocks for the page to draw.
-pub fn export(c: &Conversation, turn: Option<u32>, extended: bool, pictures: bool, now: u64, ext: &str) -> Option<(String, String)> {
-    let whole = turn.is_none();
-    let chosen: &[Turn] = match turn {
-        Some(n) => core::slice::from_ref(c.turns.get(n as usize)?),
-        None => &c.turns,
+/// (file name, Markdown) for the answer to `question` (its latest asking; the last answer if none
+/// is named), or for the whole conversation it is in. None if that question has no answer here.
+/// `extended`: that answer's go-deeper version, where it has one. `pictures`: keep the map, family
+/// and timeline blocks for the page to draw.
+pub fn export(c: &Conversation, question: Option<&str>, whole: bool, extended: bool, pictures: bool, now: u64, ext: Option<&str>) -> Option<(String, String)> {
+    let i = match question {
+        Some(q) => c.turns.iter().rposition(|t| t.question == q.trim())?,
+        None => c.turns.len().checked_sub(1)?,
     };
+    let chosen: &[Turn] = if whole { &c.turns } else { core::slice::from_ref(&c.turns[i]) };
     let (first, last) = (chosen.first()?, chosen.last()?);
     let title = if !whole {
         short_title(&first.question, 80)
@@ -247,7 +251,9 @@ pub fn export(c: &Conversation, turn: Option<u32>, extended: bool, pictures: boo
     let (mut sources, mut passages): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     let (mut maps, mut families) = (false, false);
     for t in chosen {
-        let answer = t.extended.as_ref().filter(|_| extended).unwrap_or(&t.answer);
+        // Go deeper's version only of the answer asked for (any asking of its question), as the original.
+        let this = t.question == c.turns[i].question;
+        let answer = t.extended.as_ref().filter(|_| extended && this).unwrap_or(&t.answer);
         maps |= answer.contains("```map");
         families |= answer.contains("```family");
         let (mut body, cited) = take_sources(&plain_links(answer, &read));

@@ -17,3 +17,7 @@ test = "questions_only_skips_answers"
 [[contract]]
 text = "It asks the record only for the conversations of the reader who is searching."
 test = "asks_only_for_the_searcher"
+
+[[contract]]
+text = "Each match says which words matched, as the original does: those marked in its snippet and those found in its question, in small letters, each once."
+test = "the_words_that_matched_are_given"

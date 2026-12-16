@@ -3,14 +3,14 @@
 
 use crate::core::Theo;
 use crate::door::moment;
-use crate::http::{Asked, Out, ok, refused};
+use crate::http::{Asked, Out, ok, refused, theo_refused};
 use serde_json::{Value, json};
 use shared::*;
 use std::sync::Arc;
 use system::RootIn;
 
 fn other(theo: &Arc<Theo>, make: impl FnOnce(u64, u64) -> RootIn) -> Result<Answer, Out> {
-    theo.other(make).map_err(|why| refused(400, why))
+    theo.other(make).map_err(theo_refused)
 }
 fn wrong() -> Out {
     refused(500, "Theo gave the wrong kind of reply.")

@@ -9,7 +9,17 @@
 // any right to use it apart from the original.
 //
 // It is data, kept here as constants because a part reads nothing from outside and the wording
-// decides what the agent is told. Ids and labels are those of the Settings page.
+// decides what a model is told. Ids and labels are those of the Settings page. It is in the shared
+// crate because more than one part chooses among it: `briefing` (what the agent is told),
+// `chats` (the settings shown under each answer) and `verse_explanations` (what the writer of a
+// quick explanation is told). Like every helper here, it is pure: the settings only choose.
+
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
+
+use crate::Settings;
 
 /// (id, label on the Settings page, text added).
 pub type Choice = (&'static str, &'static str, &'static str);
@@ -105,3 +115,113 @@ pub const MISSING_AFTER: &str = ". Don't search for them or cite them. If the re
 
 /// The kinds a note for the developers may have.
 pub const NOTE_KINDS: [&str; 6] = ["slow-lookup", "user-unhappy", "author-missed", "tool-gap", "repeated-procedure", "data-problem"];
+
+// ---------------------------------------------------------------- choosing among the wording
+
+/// A reader's settings as choices among the fixed wording. A choice that is not known is the
+/// default, as the original's: "christian", no church background, "reformed", "kjv".
+pub struct Chosen {
+    pub audience: &'static Choice,
+    pub tradition: Option<&'static Tradition>,
+    pub lens: &'static Choice,
+    pub bible: &'static Choice,
+    /// The shelves the reader wants more of, as the agent is told them, each once.
+    pub shelves: Vec<&'static str>,
+}
+
+/// The value of the first settings row with one of these names.
+fn row<'a>(settings: &'a Settings, names: &[&str]) -> &'a str {
+    settings.0.iter().find(|(name, _)| names.contains(&name.as_str())).map(|(_, value)| value.trim()).unwrap_or("")
+}
+
+/// The choices a reader's settings name. A row may name a choice by the Settings page's key and
+/// id (`audience`: `student`), as a browser sends them, or by its label and the label of the
+/// choice (`About you`: `A student of theology, or a serious reader`), as they are shown under an
+/// answer; so settings described once are chosen again the same.
+pub fn chosen(settings: &Settings) -> Chosen {
+    let find = |all: &'static [Choice], said: &str, default: usize| all.iter().find(|(id, label, _)| *id == said || *label == said).unwrap_or(&all[default]);
+    let audience = find(&AUDIENCES, row(settings, &["audience", "About you"]), 0);
+    let background = row(settings, &["tradition", "Background", "Church background"]);
+    let tradition = TRADITIONS.iter().find(|t| t.id == background || t.label == background);
+    // "My own tradition (Lutheran)" under an answer is the lens "own".
+    let perspective = row(settings, &["lens", "Perspective", "Answers centre on"]);
+    let lens = LENSES.iter().find(|(id, label, _)| *id == perspective || perspective.starts_with(label)).unwrap_or(&LENSES[0]);
+    let bible = find(&BIBLES, row(settings, &["bible", "Bible"]), 0);
+    let mut shelves: Vec<&'static str> = Vec::new();
+    for said in row(settings, &["shelves", "More attention to"]).split(';').map(str::trim) {
+        if let Some((_, prompt)) = SHELVES.iter().find(|(id, prompt)| *id == said || *prompt == said) {
+            if !shelves.contains(prompt) {
+                shelves.push(prompt);
+            }
+        }
+    }
+    Chosen { audience, tradition, lens, bible, shelves }
+}
+
+impl Chosen {
+    /// A tradition, not "none" or "not sure".
+    fn real(&self) -> bool {
+        self.tradition.is_some_and(|t| !t.standards.is_empty() || t.reformed)
+    }
+
+    /// Which lens answers really lean towards: "own" only for a tradition with standards of its
+    /// own; otherwise "balanced" or "reformed".
+    pub fn leaning(&self) -> &'static str {
+        match (self.lens.0, self.tradition) {
+            ("own", Some(t)) if !t.standards.is_empty() => "own",
+            ("balanced", _) => "balanced",
+            _ => "reformed",
+        }
+    }
+
+    /// "# The reader": who the reader is and what answers lean towards, or "" when the choices
+    /// add nothing. `with_bible`: the Bible's own note too (a quick explanation leaves it out,
+    /// as the original's does).
+    pub fn section(&self, with_bible: bool) -> String {
+        let mut parts: Vec<String> = vec![self.audience.2.to_string()];
+        let leaning = self.leaning();
+        match (leaning, self.tradition) {
+            ("own", Some(t)) => parts.push(LENSES[2].2.replace("{name}", t.name).replace("{standards}", t.standards)),
+            ("balanced", _) => parts.push(LENSES[1].2.to_string()),
+            _ => {}
+        }
+        // The balanced lens already attributes every view.
+        if leaning != "balanced" {
+            let inside = leaning == "own" || self.tradition.is_some_and(|t| t.id == "presbyterian");
+            if self.tradition.is_some_and(|t| t.id == "non-christian") || self.audience.0 == "exploring" || (self.real() && !inside) {
+                parts.push(VOICE_OUTSIDE.to_string());
+            }
+            if let Some(t) = self.tradition.filter(|_| self.real() && !inside) {
+                parts.push(VOICE_BACKGROUND.replace("{name}", t.name));
+            }
+        }
+        if with_bible {
+            parts.push(self.bible.2.to_string());
+        }
+        parts.retain(|p| !p.is_empty());
+        if parts.is_empty() { String::new() } else { format!("# The reader\n\n{}", parts.join("\n\n")) }
+    }
+
+    /// The settings in the Settings page's own words, as the original shows them under each
+    /// answer: about you, church background, what answers centre on, the Bible, and the shelves
+    /// wanted more of if any. "My own tradition" says when answers fell back to Reformed theology.
+    pub fn describe(&self) -> Settings {
+        let mut lens = self.lens.1.to_string();
+        if self.lens.0 == "own" {
+            lens = format!("{lens} ({})", self.tradition.map_or("none chosen", |t| t.label));
+            if self.leaning() != "own" && !self.tradition.is_some_and(|t| t.reformed) {
+                lens = format!("{lens}, so {}", LENSES[0].1);
+            }
+        }
+        let mut rows = vec![
+            ("About you".to_string(), self.audience.1.to_string()),
+            ("Church background".to_string(), self.tradition.map_or("Not set", |t| t.label).to_string()),
+            ("Answers centre on".to_string(), lens),
+            ("Bible".to_string(), self.bible.1.to_string()),
+        ];
+        if !self.shelves.is_empty() {
+            rows.push(("More attention to".to_string(), self.shelves.join("; ")));
+        }
+        Settings(rows)
+    }
+}

@@ -29,3 +29,7 @@ test = "deeper_is_folded_in"
 [[contract]]
 text = "A short version is kept only if the conversation belongs to the reader it was written for."
 test = "short_versions_need_the_owner"
+
+[[contract]]
+text = "A reader's conversations are listed with the most recently answered first, as the original lists them. Opened, each question with no answer says why in the original's words (it was stopped, or no answer was written), and each keeps how much of its answer was reused and the citations its short version added."
+test = "an_opened_conversation_is_shown_as_the_original_shows_it"

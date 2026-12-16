@@ -17,7 +17,7 @@ fn turn(question: &str, answer: &str) -> Turn {
         settings: Settings::default(),
         timing: None,
         cost_micros: None,
-        outcome: Outcome::Finished,
+        outcome: Outcome::Finished, reused: None, short_unknown: vec![]
     }
 }
 
@@ -236,4 +236,17 @@ fn a_refusal_from_the_record_is_passed_on_and_strays_are_ignored() {
     let (state, out) = step(state, In::TurnsReply(TurnsReply { id: ask.id, result: Err("No.".into()) }));
     assert!(matches!(&out[..], [Out::RequestsReply(Reply { id: 41, result: Err(why) })] if why == "No."));
     assert_eq!(state.waiting(), 0);
+}
+
+#[test]
+fn the_words_that_matched_are_given() {
+    // As the original: the words matched in the snippet and in the question, in small letters,
+    // each once, in order; the last word typed matches the start of a word.
+    let hit = &run(request("RECREATION"), library())[0];
+    assert_eq!(hit.marks, ["recreation", "recreations"], "{hit:?}");
+    let hit = &run(request("pastim"), library())[0];
+    assert_eq!(hit.marks, ["pastimes"]);
+    let mut req = request("recreation ");
+    req.questions_only = true;
+    assert_eq!(run(req, library())[0].marks, ["recreation"]);
 }

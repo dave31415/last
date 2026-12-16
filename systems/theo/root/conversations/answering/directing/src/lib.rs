@@ -13,11 +13,6 @@ use alloc::vec;
 use alloc::vec::Vec;
 use shared::{AgentCommand, AgentOrder, AgentReport, AnswerEnded, AskKind, Briefed, BriefingOp, BriefingRequest, ChatId, Closing, ConversationId, FinishedAnswer, Library, Lookup, Outcome, PassageRead, Piece, PieceKind, Reader, Reused, Settings, Timing};
 
-/// What the agent is told when a reader asks to go deeper on a question.
-fn deeper(question: &str) -> String {
-    let q: String = question.trim().chars().take(500).collect();
-    format!("Go deeper on my question: \"{q}\". Give it a thorough look across the library (use the research-question skill), building on what you have already read, and write the full answer.")
-}
 
 /// One answer while the agent is writing it.
 struct Draft {
@@ -121,7 +116,7 @@ fn close(state: &mut State, chat: ChatId, mut draft: Draft, end: Ending, library
     let last = match (draft.quiet(), &outcome) {
         (false, _) => Some(closing(outcome.clone())),
         (true, Outcome::Stopped) => Some(closing(Outcome::Failed("Stopped before the answer was refreshed.".to_string()))),
-        (true, Outcome::Failed(why)) => Some(closing(Outcome::Failed(format!("while restoring the conversation: {why}")))),
+        (true, Outcome::Failed(why)) => Some(closing(Outcome::Failed(format!("RuntimeError: while restoring the conversation: {why}")))),
         (true, _) => None,
     };
     let mut out = Vec::new();
@@ -147,9 +142,10 @@ pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out
             let begun = state.carrying_on.remove(&chat);
             let mut draft = Draft { reader: reader.clone(), conversation: conversation.clone(), question: question.clone(), kind, settings: settings.clone(), asked: now, first_report_ms: None, said: vec![], lookups: vec![], commands: vec![], outputs: vec![], open: BTreeMap::new(), spans: vec![], stopped: false, begun, to_ask: None };
             if let (AskKind::Restore, Some((n, of))) = (kind, step) {
-                out.push(draft.piece(&chat, now, PieceKind::Note(format!("Restoring the conversation ({n} of {of})"))));
+                // As the original's: a step the reader sees, whose detail is the question asked again.
+                out.push(draft.piece(&chat, now, PieceKind::Lookup(Lookup { label: format!("Restoring the conversation ({n} of {of})"), detail: question.clone() })));
             }
-            draft.to_ask = Some((if kind == AskKind::Deeper { deeper(&question) } else { question }, continues));
+            draft.to_ask = Some((if kind == AskKind::Deeper { shared::go_deeper(&question) } else { question }, continues));
             out.push(Out::Briefing(BriefingRequest { id: 0, now, chat: chat.clone(), reader, op: BriefingOp::Brief { settings } }));
             state.drafts.insert(chat, draft);
             out

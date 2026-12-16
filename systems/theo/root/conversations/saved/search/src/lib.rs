@@ -73,7 +73,7 @@ fn search(req: &SearchRequest, mut conversations: Vec<Conversation>) -> Vec<Sear
             if matches.len() == LIMIT {
                 return matches;
             }
-            if let Some(snippet) = snippet_if_matching(turn, &wanted, req.questions_only) {
+            if let Some((snippet, marks)) = snippet_if_matching(turn, &wanted, req.questions_only) {
                 matches.push(SearchMatch {
                     conversation: c.id.clone(),
                     title: c.title.clone(),
@@ -81,6 +81,7 @@ fn search(req: &SearchRequest, mut conversations: Vec<Conversation>) -> Vec<Sear
                     turn: i as u32,
                     question: turn.question.clone(),
                     snippet,
+                    marks,
                 });
             }
         }
@@ -164,8 +165,9 @@ fn hits(text: &[Word], unit: &Unit) -> Vec<usize> {
     out
 }
 
-/// A turn's snippet if every unit is found in it; None if it does not match.
-fn snippet_if_matching(turn: &Turn, wanted: &[Unit], questions_only: bool) -> Option<String> {
+/// A turn's snippet if every unit is found in it, and the words that matched (as the original:
+/// those marked in the snippet, and those found in the question); None if it does not match.
+fn snippet_if_matching(turn: &Turn, wanted: &[Unit], questions_only: bool) -> Option<(String, Vec<String>)> {
     let read: Vec<&str> = turn.read.iter().map(|p| p.citation.as_str()).collect();
     let read = read.join("\n");
     let none = String::new();
@@ -174,8 +176,11 @@ fn snippet_if_matching(turn: &Turn, wanted: &[Unit], questions_only: bool) -> Op
     let body_words: Vec<Vec<Word>> = bodies.iter().map(|b| words(b)).collect();
     let question = words(&turn.question);
     let mut marked: Vec<BTreeSet<usize>> = bodies.iter().map(|_| BTreeSet::new()).collect();
+    let mut marks: BTreeSet<String> = BTreeSet::new();
     for unit in wanted {
-        let mut found = !hits(&question, unit).is_empty();
+        let in_question = hits(&question, unit);
+        marks.extend(in_question.iter().map(|&k| question[k].text.clone()));
+        let mut found = !in_question.is_empty();
         if !questions_only {
             for (i, text) in body_words.iter().enumerate() {
                 let at = hits(text, unit);
@@ -189,7 +194,14 @@ fn snippet_if_matching(turn: &Turn, wanted: &[Unit], questions_only: bool) -> Op
     }
     // The first version of the answer with a match; else the answer's beginning.
     let i = marked.iter().position(|m| !m.is_empty()).unwrap_or(0);
-    Some(snippet(&bodies[i], &body_words[i], &marked[i]))
+    let snippet = snippet(&bodies[i], &body_words[i], &marked[i]);
+    for between in snippet.split(MARK_START).skip(1) {
+        let word = between.split(MARK_END).next().unwrap_or("").to_lowercase();
+        if !word.trim().is_empty() {
+            marks.insert(word);
+        }
+    }
+    Some((snippet, marks.into_iter().collect()))
 }
 
 /// A few words of `text` around its first marked word, the marked words between the two marks.

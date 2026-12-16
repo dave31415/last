@@ -195,7 +195,7 @@ fn a_restoring_question_shows_a_note_and_the_fresh_answer_carries_on() {
     let (state, out) = run(State::default(), quiet);
     let shown = pieces(&out);
     assert_eq!(shown.len(), 1, "only the note: {shown:?}");
-    assert_eq!((&shown[0].what, shown[0].first), (&PieceKind::Note("Restoring the conversation (1 of 2)".into()), true));
+    assert_eq!((&shown[0].what, shown[0].first), (&PieceKind::Lookup(Lookup { label: "Restoring the conversation (1 of 2)".into(), detail: "What is justification?".into() }), true));
     assert_eq!((kept(&out).len(), ended(&out).len()), (1, 1), "it is still kept, and questions still hears it ended");
     // The fresh answer that follows is part of the same run of pieces for the browser.
     let (_, out) = run(state, vec![ask(AskKind::Fresh, None), says(1_000, AgentReport::Words("New".into())), says(1_100, AgentReport::Said("New.".into())), finished(1_200, None)]);
@@ -211,7 +211,7 @@ fn a_restore_that_is_stopped_or_fails_tells_the_reader() {
     assert_eq!(closings(&out)[0].outcome, Outcome::Failed("Stopped before the answer was refreshed.".into()));
     assert_eq!(ended(&out)[0].outcome, Outcome::Stopped, "questions is told what really happened");
     let (_, out) = run(State::default(), vec![ask(AskKind::Restore, Some((1, 2))), finished(900, Some("boom"))]);
-    assert_eq!(closings(&out)[0].outcome, Outcome::Failed("while restoring the conversation: boom".into()));
+    assert_eq!(closings(&out)[0].outcome, Outcome::Failed("RuntimeError: while restoring the conversation: boom".into()));
 }
 
 #[test]

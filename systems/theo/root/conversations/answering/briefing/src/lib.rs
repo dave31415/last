@@ -3,7 +3,8 @@
 extern crate alloc;
 
 mod ports;
-pub mod wording;
+/// The original's wording, kept in the shared crate because other parts choose among it too.
+pub use shared::reader_wording as wording;
 pub use ports::{In, Out};
 
 use alloc::format;
@@ -11,7 +12,6 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use shared::{Briefed, BriefingOp, BriefingReply, Library, Reader, Settings};
-use wording::{Choice, Tradition};
 
 /// The most of a lookup's text the agent is given, in characters; and of a field of a note.
 const MOST_TEXT: usize = 30_000;
@@ -34,59 +34,15 @@ fn left_out(reader: &Reader, library: &dyn Library) -> Vec<String> {
 
 // ---------------------------------------------------------------- what the agent is told
 
-/// The choice a settings row names: by its id, or by its label on the Settings page.
-fn chosen<'a>(settings: &'a Settings, names: &[&str]) -> &'a str {
-    settings.0.iter().find(|(name, _)| names.contains(&name.as_str())).map(|(_, value)| value.trim()).unwrap_or("")
-}
-
-fn choice(all: &'static [Choice], said: &str, default: usize) -> &'static Choice {
-    all.iter().find(|(id, label, _)| *id == said || *label == said).unwrap_or(&all[default])
-}
-
 /// "# The reader": who the reader is and what answers lean towards, or nothing when the
 /// settings add nothing.
 pub fn reader_section(settings: &Settings) -> String {
-    let audience = choice(&wording::AUDIENCES, chosen(settings, &["About you"]), 0);
-    let background = chosen(settings, &["Background", "Church background"]);
-    let tradition: Option<&Tradition> = wording::TRADITIONS.iter().find(|t| t.id == background || t.label == background);
-    let perspective = chosen(settings, &["Perspective", "Answers centre on"]);
-    // The Settings page's own words for "my own tradition" go on to name it.
-    let lens = wording::LENSES.iter().find(|(id, label, _)| *id == perspective || perspective.starts_with(label)).map_or("reformed", |l| l.0);
-    let real = tradition.is_some_and(|t| !t.standards.is_empty() || t.reformed);
-    let mut parts: Vec<String> = vec![audience.2.to_string()];
-    let leaning = match (lens, tradition) {
-        ("own", Some(t)) if !t.standards.is_empty() => {
-            parts.push(wording::LENSES[2].2.replace("{name}", t.name).replace("{standards}", t.standards));
-            "own"
-        }
-        ("balanced", _) => {
-            parts.push(wording::LENSES[1].2.to_string());
-            "balanced"
-        }
-        _ => "reformed",
-    };
-    if leaning != "balanced" {
-        let inside = leaning == "own" || tradition.is_some_and(|t| t.id == "presbyterian");
-        if tradition.is_some_and(|t| t.id == "non-christian") || audience.0 == "exploring" || (real && !inside) {
-            parts.push(wording::VOICE_OUTSIDE.to_string());
-        }
-        if let Some(t) = tradition.filter(|_| real && !inside) {
-            parts.push(wording::VOICE_BACKGROUND.replace("{name}", t.name));
-        }
-    }
-    parts.push(choice(&wording::BIBLES, chosen(settings, &["Bible"]), 0).2.to_string());
-    parts.retain(|p| !p.is_empty());
-    if parts.is_empty() { String::new() } else { format!("# The reader\n\n{}", parts.join("\n\n")) }
+    wording::chosen(settings).section(true)
 }
 
 /// "# The reader's preferences": the shelves the reader wants more of, each once.
 pub fn preferences(settings: &Settings) -> String {
-    let mut names: Vec<&str> = Vec::new();
-    for said in chosen(settings, &["More attention to"]).split(';').map(str::trim) {
-        if let Some((_, prompt)) = wording::SHELVES.iter().find(|(id, prompt)| *id == said || *prompt == said) {
-            if !names.contains(prompt) { names.push(prompt); }
-        }
-    }
+    let names = wording::chosen(settings).shelves;
     if names.is_empty() { String::new() } else { format!("# The reader's preferences\n\n{}{}{}", wording::SHELVES_BEFORE, names.join("; "), wording::SHELVES_AFTER) }
 }
 
