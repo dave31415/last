@@ -101,7 +101,10 @@ pub fn passages_read(commands: &[String], outputs: &[(String, String)]) -> Vec<S
 }
 
 // Options of a lookup that take a value, so the value is not mistaken for what is looked up.
-const VALUED: [&str; 21] = ["-c", "--category", "-k", "--k", "-w", "--works", "--within", "-i", "-t", "--tag", "-m", "--max-words", "-d", "--depth", "--pool", "--threshold", "-v", "--versions", "--version", "--kind", "--what"];
+const VALUED: [&str; 26] = ["-c", "--category", "-k", "--k", "-w", "--works", "--within", "-i", "-t", "--tag", "-m", "--max-words", "-d", "--depth", "--pool", "--threshold", "-v", "--versions", "--version", "--kind", "--what", "--suggestion", "--evidence", "-n", "--max", "--max-verses"];
+
+/// What the reader is shown while the agent follows the original's skill for a thorough answer.
+pub const SKILL_LABEL: &str = "Doing a thorough lookup across the library";
 
 /// A short, plain line saying what one lookup is doing. `cite` turns a place into its citation.
 pub fn label(command: &str, cite: &dyn Fn(&str) -> Option<String>) -> String {
@@ -117,6 +120,7 @@ pub fn label(command: &str, cite: &dyn Fn(&str) -> Option<String>) -> String {
         }
         clean.push(word);
     }
+    if clean.first().is_some_and(|w| w == "skill") { return SKILL_LABEL.to_string(); }
     // The first `st` lookup in a chain such as `st read X && st sources X`.
     let Some(at) = clean.iter().position(|w| w == "st") else { return VAGUE.to_string() };
     let rest = &clean[at + 1..];
@@ -138,16 +142,37 @@ pub fn label(command: &str, cite: &dyn Fn(&str) -> Option<String>) -> String {
         "works" => "Checking the library",
         "near" => "Looking near",
         "log-improvement" => "Noting something for the developers",
+        // The original has no words of its own for the rest ("Looking something up"); these
+        // are this Theo's.
+        "find" => "Looking for words in",
+        "commentary" => "Finding commentary on",
+        "cited" => "Finding where the books cite",
+        "proofs" => "Looking up the proof texts of",
+        "intros" => "Finding introductions to",
+        "term" => "Looking up the term",
+        "bibles" => "Listing the Bibles",
+        "places" => "Finding the places named in",
+        "place" => "Looking up the place",
+        "people" => "Finding the people named in",
+        "person" => "Looking up the person",
+        "events" => "Finding the events of",
+        "event" => "Looking up the event",
+        "xref" => "Finding cross-references for",
+        "harmony" => "Comparing the confessions",
         _ => VAGUE,
     };
     let Some(first) = args.first() else {
-        return if lookup == "topic" { "Listing the topics".to_string() } else { verb.to_string() };
+        return match lookup.as_str() {
+            "topic" => "Listing the topics".to_string(),
+            "term" => "Listing the glossary".to_string(),
+            _ => verb.trim_end_matches(|c: char| c == ' ').to_string(),
+        };
     };
     match lookup.as_str() {
-        "sources" | "works" | "log-improvement" | "cite" => verb.to_string(),
+        "sources" | "works" | "log-improvement" | "cite" | "bibles" | "harmony" => verb.to_string(),
         "find" => format!("Looking for “{first}”"),
-        "read" | "toc" | "near" => format!("{verb} {}", cite(first).unwrap_or_else(|| first.to_string())),
-        "search" | "bible-search" | "topic" => format!("{verb} “{first}”"),
+        "read" | "toc" | "near" | "proofs" => format!("{verb} {}", cite(first).unwrap_or_else(|| first.to_string())),
+        "search" | "bible-search" | "topic" | "term" => format!("{verb} “{first}”"),
         _ => format!("{verb} {first}"),
     }
 }

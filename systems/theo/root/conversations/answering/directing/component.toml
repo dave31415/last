@@ -1,12 +1,13 @@
-purpose = "Speaks to the AI agent and listens to it. It passes on each order, and turns what the agent reports into what a reader sees: a plain note for each lookup, the words of the answer as they come, and at the end the whole answer with its sources linked to the passages, the passages read, the time taken and the cost."
+purpose = "Speaks to the AI agent and listens to it. It passes on each order, with what briefing says the agent is to be told; it takes each lookup the agent asks for to briefing and hands back what briefing gives; and it turns what the agent reports into what a reader sees: a plain note for each lookup, the words of the answer as they come, and at the end the whole answer with its sources linked to the passages, the passages read, the time taken and the cost."
 role = "The only part that deals with the AI agent. Chats tells it what is wanted. What comes back it gives to delivery piece by piece, and whole, at the end, to be kept."
 leaf = true
 reads = ["library"]
 
 [ports]
 orders = { dir = "in", type = "AgentOrder", about = "What the agent should do: answer this question in this chat, stop, sleep, or forget a conversation" }
-agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent: here is a question, stop, sleep, forget a conversation" }
-agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: a lookup, some words of the answer, or that it has finished" }
+agent_commands = { dir = "out", type = "AgentCommand", about = "Instructions to the AI agent: here is a question and what to know of the reader, here is what your lookup found, stop, sleep, forget a conversation; and its notes for the developers, to be written down" }
+agent_events = { dir = "in", type = "AgentEvent", about = "What the AI agent reports as it works: a lookup it asks for, a lookup made, some words of the answer, or that it has finished" }
+briefing = { dir = "requires", request = "BriefingRequest", reply = "BriefingReply", about = "Requires briefing to say what the agent is to be told for a chat, and to answer each lookup the agent asks for" }
 pieces = { dir = "out", type = "Piece", about = "One piece of an answer for the reader: some words, a note of a lookup, or the closing piece" }
 finished = { dir = "out", type = "FinishedAnswer", about = "Each answer when it ends, with its question, to be kept" }
 ended = { dir = "out", type = "AnswerEnded", about = "News that the answer in a chat has ended, how it ended and what it cost" }
@@ -30,3 +31,15 @@ test = "sources_are_linked"
 [[contract]]
 text = "An answer the reader stopped is marked as stopped, not as failed."
 test = "stopped_is_not_failed"
+
+[[contract]]
+text = "The agent is asked a question only once briefing has said what it is to be told for that chat, and is told exactly that."
+test = "the_agent_is_asked_only_once_briefed"
+
+[[contract]]
+text = "Every lookup the agent asks for is answered once: with what briefing gives for the chat's reader, or, when no answer is being written in that chat, with a plain refusal. A note for the developers that briefing accepted is sent out to be written down."
+test = "every_lookup_asked_for_is_answered"
+
+[[contract]]
+text = "Every lookup command, and the skill, has a plain label of its own for the reader."
+test = "every_command_has_a_label_of_its_own"

@@ -20,6 +20,7 @@ members = [
     "root/conversations/answering/questions",
     "root/conversations/answering/chats",
     "root/conversations/answering/directing",
+    "root/conversations/answering/briefing",
     "root/conversations/answering/delivery",
     "root/conversations/saved/record",
     "root/conversations/saved/search",

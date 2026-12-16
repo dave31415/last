@@ -109,6 +109,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "c_conversations__answering__briefing"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
 name = "c_conversations__answering__chats"
 version = "0.0.0"
 dependencies = [
@@ -595,6 +602,7 @@ dependencies = [
  "c_bible_reader__writing",
  "c_browsing__reading",
  "c_browsing__search",
+ "c_conversations__answering__briefing",
  "c_conversations__answering__chats",
  "c_conversations__answering__delivery",
  "c_conversations__answering__directing",

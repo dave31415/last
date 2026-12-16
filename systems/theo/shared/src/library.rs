@@ -47,6 +47,11 @@ impl Marks {
     pub fn shown_to(&self, reader: &Reader) -> bool {
         if reader.owner { !self.others_only } else { !self.owner_only }
     }
+    /// May the AI agent answering this reader be given it? Only what the reader may be shown,
+    /// and nothing that is not for models.
+    pub fn for_agent_of(&self, reader: &Reader) -> bool {
+        self.shown_to(reader) && !self.not_for_models
+    }
     /// May something written from it by a model be kept and shown to every reader?
     pub fn for_everyone_through_a_model(&self) -> bool {
         !self.owner_only && !self.not_for_models
@@ -271,6 +276,14 @@ pub struct DateProposal {
 }
 crate::stored!(struct DateProposal { year, label, basis, about });
 
+/// What one lookup of the agent's found: the text its lookup tool prints, and every work that
+/// text draws on, so that the part that asked can check each against its reader.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AgentFound {
+    pub text: String,
+    pub works: Vec<(String, Marks)>,
+}
+
 pub trait Library {
     // ------------------------------------------------------------ the books
 
@@ -340,4 +353,16 @@ pub trait Library {
     fn search(&self, _words: &str, _within: &SearchWithin, _leave_out: &[String], _per_work: u32, _most_works: u32) -> (bool, Vec<SearchHit>) { (false, Vec::new()) }
     /// Verses of one Bible by their words.
     fn search_scripture(&self, _words: &str, _bible: &str) -> Vec<Verse> { Vec::new() }
+
+    // ------------------------------------------------------------ the agent's lookups
+
+    /// One command of the agent's lookup tool, as its words (`search`, `grace`, `-k`, `1`), run
+    /// as if the works named in `leave_out` were not in the library, so that what it counts and
+    /// ranks is right for its reader. It is not told who is asking: the part says what to leave
+    /// out, and checks the works named in the answer.
+    fn agent_lookup(&self, _words: &[String], _leave_out: &[String]) -> AgentFound { AgentFound::default() }
+    /// Each work that stands in for another: (the stand-in, the work it stands in for).
+    fn stand_ins(&self) -> Vec<(String, String)> { Vec::new() }
+    /// A work as it is named in a sentence: "Charles Hodge, Systematic Theology (1871)".
+    fn work_named(&self, _work: &str) -> Option<String> { None }
 }
