@@ -21,16 +21,24 @@ impl Library for Shelf {
     fn search(&self, words: &str, _: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> (bool, Vec<SearchHit>) {
         self.asked.borrow_mut().push((words.to_string(), per_work, most_works));
         self.passed_over.borrow_mut().push(leave_out.to_vec());
-        let hit = |work: &str, place: &str| SearchHit { place: place.into(), work: work.into(), citation: place.to_uppercase(), excerpt: "my only comfort".into(), marks: vec![(8, 7)], part: 1 };
+        let hit = |work: &str, place: &str| SearchHit { place: place.into(), work: work.into(), author: String::new(), title: work.to_uppercase(), year: Some(1647), path: vec![place.to_uppercase()], page: None, citation: place.to_uppercase(), excerpt: "my only comfort".into(), marks: vec![(8, 7)], anchor: "my only comfort".into(), piece: Some(1) };
         (words.starts_with('"'), vec![hit("wsc", "wsc.q1"), hit("hc", "hc.ld1.q1"), hit("hc-old", "hc-old.q1")])
     }
-    fn search_scripture(&self, words: &str, bible: &str) -> Vec<Verse> {
-        if bible == "kjv" && words == "shepherd" { vec![Verse { reference: "Psalm 23:1".into(), chapter: 23, verse: 1, text: "The LORD is my shepherd".into() }] } else { vec![] }
+    fn citation(&self, place: &str) -> Option<String> {
+        ["wsc.q1", "hc.ld1.q1", "hc-old.q1"].contains(&place).then(|| place.to_uppercase())
     }
-    fn understand(&self, typed: &str) -> Option<Reference> {
+    fn bibles(&self) -> Vec<BibleListed> {
+        vec![BibleListed { id: "kjv".into(), label: "KJV".into(), note: None }]
+    }
+    fn find_verses(&self, words: &str, bible: &str) -> (bool, Vec<VerseFound>) {
+        let found = VerseFound { reference: "Psalm 23:1".into(), excerpt: "The LORD is my shepherd".into(), marks: vec![(15, 8)] };
+        (false, if bible == "kjv" && words == "shepherd" { vec![found] } else { vec![] })
+    }
+    /// What was typed, read forgivingly: a misspelt book is guessed at.
+    fn typed_reference(&self, typed: &str) -> Option<(String, bool)> {
         match typed {
-            "rom 8 28" => Some(Reference { book: "Romans".into(), from: (8, 28), to: (8, 28), written: "Romans 8:28".into() }),
-            "Ruth" => Some(Reference { book: "Ruth".into(), from: (1, 0), to: (4, 0), written: "Ruth".into() }),
+            "rom 8 28" => Some(("Romans 8:28".into(), false)),
+            "Ruth" => Some(("Ruth".into(), false)),
             _ => None,
         }
     }
@@ -47,7 +55,7 @@ fn ask(state: State, shelf: &Shelf, reader: Reader, now: u64, op: LibrarySearchO
     (state, reply.result.map(|a| match a { Answer::Browse(b) => b, other => panic!("{other:?}") }))
 }
 fn words(w: &str) -> LibrarySearchOp {
-    LibrarySearchOp::Search { words: w.into(), within: SearchWithin::Everywhere, per_work: 3, most_works: 25 }
+    LibrarySearchOp::Search { words: w.into(), within: SearchWithin::Everywhere, per_work: 3, most_works: 25, as_words: false }
 }
 fn places(answer: Result<BrowseAnswer, String>) -> Vec<String> {
     match answer { Ok(BrowseAnswer::Hits { hits, .. }) => hits.into_iter().map(|h| h.place).collect(), other => panic!("{other:?}") }
@@ -67,11 +75,30 @@ fn search_respects_hidden_works() {
 }
 
 #[test]
+fn a_phrase_inside_a_place_the_reader_may_not_see_is_refused_as_if_it_were_not_there() {
+    let shelf = Shelf::default();
+    let inside = |place: &str, words: &str| LibrarySearchOp::Search { words: words.into(), within: SearchWithin::Place(place.into()), per_work: 3, most_works: 25, as_words: false };
+    let (state, missing) = ask(State::default(), &shelf, anna(), T, inside("nothing.q1", "\"only comfort\""));
+    assert_eq!(missing, Err("No such node: nothing.q1".to_string()));
+    let (state, kept) = ask(state, &shelf, anna(), T, inside("hc.ld1.q1", "\"only comfort\""));
+    assert_eq!(kept, Err("No such node: hc.ld1.q1".to_string()));
+    let (state, whole) = ask(state, &shelf, anna(), T, inside("hc", "\"only comfort\""));
+    assert_eq!(whole, Err("No such node: hc".to_string()));
+    let (state, stand_in) = ask(state, &shelf, owner(), T, inside("hc-old", "\"only comfort\""));
+    assert_eq!(stand_in, Err("No such node: hc-old".to_string()));
+    // What the reader may see is searched, a whole work or a place in it.
+    let (state, found) = ask(state, &shelf, anna(), T, inside("wsc", "\"only comfort\""));
+    assert_eq!(places(found), ["wsc.q1", "hc-old.q1"]);
+    let (_, found) = ask(state, &shelf, owner(), T, inside("hc.ld1.q1", "\"only comfort\""));
+    assert_eq!(places(found), ["wsc.q1", "hc.ld1.q1"]);
+}
+
+#[test]
 fn search_words_are_not_kept() {
     let shelf = Shelf::default();
     let (state, found) = ask(State::default(), &shelf, anna(), T, words("a very private sorrow"));
     assert!(found.is_ok());
-    let (state, found) = ask(state, &shelf, anna(), T + 5, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "kjv".into() });
+    let (state, found) = ask(state, &shelf, anna(), T + 5, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "kjv".into(), as_words: false });
     assert!(found.is_ok());
     // All that is remembered is who searched and when.
     assert_eq!(state.remembered(), [(2, T), (2, T + 5)]);
@@ -96,7 +123,7 @@ fn searches_per_minute_are_limited() {
     let (state, refused) = ask(state, &shelf, anna(), T + 60, words("grace"));
     assert_eq!(refused, Err("That's a lot of searches in a minute. Wait a moment, then try again.".to_string()));
     assert_eq!(shelf.asked.borrow().len(), PER_MINUTE); // the refused search was not made
-    let (state, refused) = ask(state, &shelf, anna(), T + 60, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "kjv".into() });
+    let (state, refused) = ask(state, &shelf, anna(), T + 60, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "kjv".into(), as_words: false });
     assert!(refused.is_err());
     let (state, other) = ask(state, &shelf, owner(), T + 60, words("grace")); // someone else is not held up
     assert!(other.is_ok());
@@ -111,26 +138,35 @@ fn a_reference_is_not_a_search() {
     let (state, answer) = ask(State::default(), &shelf, anna(), T, words("  rom  8 28 "));
     assert_eq!(answer, Ok(BrowseAnswer::GoTo("Romans 8:28".into())));
     assert!(shelf.asked.borrow().is_empty());
-    assert!(state.remembered().is_empty());
+    assert_eq!(state.remembered().len(), 1); // it is counted all the same
     // A book's name alone, and a number that is no reference, are words to search for.
     let (state, answer) = ask(state, &shelf, anna(), T, words("Ruth"));
     assert!(matches!(answer, Ok(BrowseAnswer::Hits { .. })));
     let (state, answer) = ask(state, &shelf, anna(), T, words("1689 confession"));
     assert!(matches!(answer, Ok(BrowseAnswer::Hits { .. })));
     // Inside one work, what was typed is searched for whatever it looks like.
-    let inside = LibrarySearchOp::Search { words: "rom 8 28".into(), within: SearchWithin::Work("calvin_romans".into()), per_work: 3, most_works: 25 };
-    let (_, answer) = ask(state, &shelf, anna(), T, inside);
+    let inside = LibrarySearchOp::Search { words: "rom 8 28".into(), within: SearchWithin::Work("calvin_romans".into()), per_work: 3, most_works: 25, as_words: false };
+    let (state, answer) = ask(state, &shelf, anna(), T, inside);
     assert!(matches!(answer, Ok(BrowseAnswer::Hits { .. })));
-    assert_eq!(shelf.asked.borrow().len(), 3);
+    // And so it is when the reader asks for the words themselves.
+    let as_words = LibrarySearchOp::Search { words: "rom 8 28".into(), within: SearchWithin::Everywhere, per_work: 3, most_works: 25, as_words: true };
+    let (state, answer) = ask(state, &shelf, anna(), T, as_words);
+    assert!(matches!(answer, Ok(BrowseAnswer::Hits { .. })));
+    assert_eq!(shelf.asked.borrow().len(), 4);
+    // The same in a search of the Bible's own words.
+    let (state, answer) = ask(state, &shelf, anna(), T, LibrarySearchOp::Scripture { words: "rom 8 28".into(), bible: "kjv".into(), as_words: false });
+    assert_eq!(answer, Ok(BrowseAnswer::GoTo("Romans 8:28".into())));
+    let (_, answer) = ask(state, &shelf, anna(), T, LibrarySearchOp::Scripture { words: "rom 8 28".into(), bible: "kjv".into(), as_words: true });
+    assert_eq!(answer, Ok(BrowseAnswer::Verses { exact: false, verses: vec![] }));
 }
 
 #[test]
 fn the_search_is_tidied_and_kept_within_bounds() {
     let shelf = Shelf::default();
-    let op = LibrarySearchOp::Search { words: " \"faithful   Saviour\" ".into(), within: SearchWithin::Shelf("standards".into()), per_work: 500, most_works: 500 };
+    let op = LibrarySearchOp::Search { words: " \"faithful   Saviour\" ".into(), within: SearchWithin::Shelf("standards".into()), per_work: 500, most_works: 500, as_words: false };
     let (state, answer) = ask(State::default(), &shelf, anna(), T, op);
     assert!(matches!(answer, Ok(BrowseAnswer::Hits { exact: true, .. })));
-    let op = LibrarySearchOp::Search { words: "x".repeat(400), within: SearchWithin::Everywhere, per_work: 0, most_works: 0 };
+    let op = LibrarySearchOp::Search { words: "x".repeat(400), within: SearchWithin::Everywhere, per_work: 0, most_works: 0, as_words: false };
     let (state, _) = ask(state, &shelf, anna(), T, op);
     assert_eq!(*shelf.asked.borrow(), [("\"faithful Saviour\"".to_string(), MOST_PER_WORK, MOST_WORKS), ("x".repeat(300), 1, 1)]);
     let (state, nothing) = ask(state, &shelf, anna(), T, words("   "));
@@ -141,8 +177,10 @@ fn the_search_is_tidied_and_kept_within_bounds() {
 #[test]
 fn scripture_is_searched_by_its_words() {
     let shelf = Shelf::default();
-    let (_, answer) = ask(State::default(), &shelf, anna(), T, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "kjv".into() });
-    assert_eq!(answer, Ok(BrowseAnswer::Lines(vec![BrowseLine { place: "Psalm 23:1".into(), title: String::new(), detail: "The LORD is my shepherd".into() }])));
+    let (state, answer) = ask(State::default(), &shelf, anna(), T, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "kjv".into(), as_words: false });
+    assert_eq!(answer, Ok(BrowseAnswer::Verses { exact: false, verses: vec![VerseFound { reference: "Psalm 23:1".into(), excerpt: "The LORD is my shepherd".into(), marks: vec![(15, 8)] }] }));
+    let (_, answer) = ask(state, &shelf, anna(), T, LibrarySearchOp::Scripture { words: "shepherd".into(), bible: "nope".into(), as_words: false });
+    assert_eq!(answer, Err("No Bible 'nope'".to_string()));
 }
 
 #[test]

@@ -18,7 +18,7 @@ pub enum In {
 pub enum Out {
     /// The reply to requests
     RequestsReply(shared::Reply),
-    /// Requires readers to say whether this reader may ask, and to record the question and its cost
+    /// Requires readers to say whether this reader may ask, and to record the question, its cost and how its answer ended
     Allowance(shared::AllowanceRequest),
     /// Requires chats to put an allowed question to the agent in the reader's chat, to stop an answer, or to start a chat over for a fresh answer
     Chats(shared::PutRequest),

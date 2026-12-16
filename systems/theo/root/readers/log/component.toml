@@ -1,9 +1,9 @@
 purpose = "Records sign-ups and sign-in problems for the admin page. Nothing else in accounts reads it or writes to it."
-role = "Stands alone at this level. It keeps the record of sign-ups and sign-in problems and talks only to the outside."
+role = "It keeps the record of sign-ups and sign-in problems. The outside writes to it and reads it; the overview reads it to count what the owner has not yet seen."
 leaf = true
 
 [ports]
-requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", about = "Record an event, list recent events, count today's sign-ups" }
+requests = { dir = "provides", request = "LogRequest", reply = "PeopleReply", many = true, about = "Record an event, list recent events, count today's sign-ups. Asked from outside, and by the overview" }
 
 [[contract]]
 text = "Events older than 90 days are dropped."

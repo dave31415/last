@@ -39,6 +39,8 @@ impl World {
                     RootOut::Allowance(req) => match req.op {
                         AllowanceOp::MayAsk => pending.push(RootIn::AllowanceReply(AllowanceReply { id: req.id, allowed: Ok(None) })),
                         AllowanceOp::Asked { kind, cost_micros } => self.counted.push((req.reader, kind, cost_micros)),
+                        // How each answer ended is readers' to keep; the whole of Theo is tested with it in theo.rs.
+                        AllowanceOp::Ended { .. } => {}
                     },
                     RootOut::ChatEvents(e) => self.events.push(e),
                     RootOut::AgentCommands(c) => self.commands.push(c),
@@ -50,6 +52,8 @@ impl World {
                     RootOut::ChatRequestsReply(r) | RootOut::AskRequestsReply(r) | RootOut::MissedRequestsReply(r) | RootOut::SavedRequestsReply(r)
                     | RootOut::SearchRequestsReply(r) | RootOut::ExportRequestsReply(r) | RootOut::LinkRequestsReply(r) | RootOut::SummaryRequestsReply(r)
                     | RootOut::FeedbackRequestsReply(r) => self.replies.push(r),
+                    // The owner's list of every link is asked for by readers; no test here asks for it (theo.rs does).
+                    RootOut::AllLinksReply(_) => {}
                 }
             }
         }
@@ -270,7 +274,7 @@ fn a_public_page_is_made_from_the_record_shows_only_what_was_chosen_and_outlives
     assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 0 }), Ok(LinkAnswer::Picture(PagePicture { kind: PictureKind::Map, source: "places: jericho\n".into() })));
     assert_eq!(w.link(None, LinkOp::Picture { key: key.clone(), number: 1 }), Err("No such picture.".into()));
     let look = |names: &[&str]| LinkOp::Look { key: key.clone(), wanted: PictureData::Places { names: names.iter().map(|n| n.to_string()).collect(), passage: String::new() } };
-    assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jericho"]) })), Ok(Answer::Browse(BrowseAnswer::Map(vec![]))), "allowed; this test's library is empty");
+    assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jericho"]) })), Ok(Answer::Browse(BrowseAnswer::Map { places: vec![], missing: vec![] })), "allowed; this test's library is empty");
     assert_eq!(w.request(|id, now| RootIn::LinkRequests(LinkRequest { id, now, reader: None, op: look(&["jerusalem"]) })), Err("Not shown on this page.".into()));
 
     // Publishing the same thing again gives the same link; that answer alone is another page.

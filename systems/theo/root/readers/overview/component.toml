@@ -1,0 +1,35 @@
+purpose = "The owner's pages that draw on more than one part. What is waiting for the owner: people to approve, feedback not dealt with, and the answers that went wrong, sign-in problems and sign-ups since the owner last looked. Who is using Theo right now. And every public link with the name of who made it. It keeps one thing of its own: when the owner last looked at each list."
+role = "Asks the parts that own the facts and puts their answers together, so that nothing outside Theo has to. It holds none of their facts between requests."
+leaf = true
+
+[ports]
+requests = { dir = "provides", request = "OverviewRequest", reply = "PeopleReply", about = "The owner asks what is waiting, says a list has been looked at, asks who is using Theo now, or asks for every public link" }
+people = { dir = "requires", request = "UsageRequest", reply = "PeopleReply", about = "Asks usage who everyone is and who is waiting, who was active in the last day, and which answers went wrong" }
+log = { dir = "requires", request = "LogRequest", reply = "PeopleReply", about = "Asks the log for the last week's sign-ups and sign-in problems" }
+feedback = { dir = "requires", request = "FeedbackRequest", reply = "Reply", about = "Asks conversations for the feedback not yet dealt with, to count it" }
+open_chats = { dir = "requires", request = "ChatRequest", reply = "Reply", about = "Asks conversations which chats are open and which are being answered" }
+public_links = { dir = "requires", request = "AllLinksRequest", reply = "AllLinksReply", about = "Asks conversations for every public link" }
+
+[[contract]]
+text = "Every request here is the owner's only. Anyone else is refused before any other part is asked."
+test = "only_the_owner_is_answered"
+
+[[contract]]
+text = "What is waiting counts the people waiting to be approved, the feedback not dealt with, and the answers that went wrong, sign-in problems and sign-ups that are newer than the owner's last look and no more than a week old."
+test = "what_is_waiting_is_counted"
+
+[[contract]]
+text = "Once the owner has looked at a list, only newer entries are counted, and when they looked is remembered."
+test = "what_was_seen_is_not_counted_again"
+
+[[contract]]
+text = "Who is using Theo now is what conversations says about the chats, with each reader's name from usage, and the people usage says were active in the last day."
+test = "who_is_here_now_is_named"
+
+[[contract]]
+text = "Every public link is listed as conversations gave it, with the name of who made it."
+test = "public_links_are_named"
+
+[[contract]]
+text = "If any part asked refuses, the refusal is passed on in its words and nothing is made up in its place."
+test = "a_refusal_is_passed_on"

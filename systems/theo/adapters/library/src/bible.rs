@@ -185,8 +185,13 @@ fn piece(piece: &str, book: &'static str, ch: Option<u32>, after_verse: bool) ->
 /// A reference as an author writes it: "Rom. 5:12-21", "1 Cor 13", "John 3:16, 18; 4:24",
 /// "Gen 1:1-2:3", "Ps. 23.1", and lists that change book. None if it is not one.
 pub fn parse(reference: &str) -> Option<Vec<Ref>> {
-    let m = REF.captures(reference)?;
-    let mut book = book_name(&m[1])?;
+    parse_or_why(reference).ok()
+}
+
+/// The same, with the reason when it cannot be read, in the original's words.
+pub fn parse_or_why(reference: &str) -> Result<Vec<Ref>, String> {
+    let m = REF.captures(reference).ok_or_else(|| format!("Not a Bible reference: {}", shared::quoted(reference)))?;
+    let mut book = book_name(&m[1]).ok_or_else(|| format!("Unknown book: {}", shared::quoted(&m[1])))?;
     let mut out: Vec<Ref> = Vec::new();
     let mut ch = None;
     let rest = m[2].replace(['–', '—'], "-");
@@ -195,18 +200,20 @@ pub fn parse(reference: &str) -> Option<Vec<Ref>> {
             continue;
         }
         if NEW_BOOK.is_match(part) && !FF.is_match(part) {
-            out.extend(parse(part)?);
-            let last = out.last()?;
-            book = last.book;
-            ch = Some(last.ch2);
+            out.extend(parse_or_why(part)?);
+            if let Some(last) = out.last() {
+                book = last.book;
+                ch = Some(last.ch2);
+            }
             continue;
         }
         let after_verse = out.last().is_some_and(|r| r.v1.is_some());
-        let (r, next) = piece(part, book, ch, after_verse)?;
+        let cut = part.replace('.', ":");
+        let (r, next) = piece(part, book, ch, after_verse).ok_or_else(|| format!("Can't read {} in {}", shared::quoted(cut.trim_end_matches(['a', 'b'])), shared::quoted(reference)))?;
         ch = next;
         out.push(r);
     }
-    if out.is_empty() { None } else { Some(out) }
+    Ok(out)
 }
 
 /// Edit distance, counting two swapped letters as one edit ("jhon" -> "john").
@@ -281,6 +288,11 @@ fn verses_of_one_chapter(refs: Vec<Ref>) -> Vec<Ref> {
 /// A reference typed by a person, read forgivingly: "john 3 16", "jn 3v16", "joihn 3 16",
 /// "first corinthians 13 4", and a book alone ("romans": its first chapter).
 pub fn resolve(text: &str) -> Option<Vec<Ref>> {
+    resolve_typed(text).map(|(refs, _)| refs).filter(|refs| !refs.is_empty())
+}
+
+/// The same, with whether the book's name had to be guessed.
+pub fn resolve_typed(text: &str) -> Option<(Vec<Ref>, bool)> {
     static CHAP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s+\b(?:chapter|chap)\b\.?\s*").unwrap());
     static TYPED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*((?:[123]\s*)?[a-z][a-z .']*?)\s*(\d.*)?$").unwrap());
     let s = text.trim().trim_end_matches(['.', ';', ',']).split_whitespace().collect::<Vec<_>>().join(" ");
@@ -289,13 +301,25 @@ pub fn resolve(text: &str) -> Option<Vec<Ref>> {
         return None;
     }
     if let Some(refs) = parse(&s) {
-        return Some(verses_of_one_chapter(refs));
+        return Some((verses_of_one_chapter(refs), false));
     }
     let m = TYPED.captures(&s)?;
     let named = m[1].trim();
-    let book = book_name(named).or_else(|| guess_book(named))?;
+    let (book, guessed) = match book_name(named) {
+        Some(book) => (book, false),
+        None => (guess_book(named)?, true),
+    };
     let rest = m.get(2).map_or("1".to_string(), |r| tidy(r.as_str()));
-    parse(&format!("{} {}", display(book), rest)).map(verses_of_one_chapter)
+    parse(&format!("{} {}", display(book), rest)).map(|refs| (verses_of_one_chapter(refs), guessed))
+}
+
+/// Every way a book may be written in a reference, in lower case and in order: all names and
+/// abbreviations, and the full names alone.
+pub fn book_spellings() -> (Vec<String>, Vec<String>) {
+    let mut full: Vec<String> = BOOKS.iter().flat_map(|(name, _)| [name.to_lowercase(), display(name).to_lowercase()]).collect();
+    full.sort();
+    full.dedup();
+    (ALIASES.keys().cloned().collect(), full)
 }
 
 #[cfg(test)]

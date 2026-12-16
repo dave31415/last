@@ -3,7 +3,7 @@
 extern crate alloc;
 
 mod ports;
-pub use ports::{In, Out};
+pub use ports::{Caller, In, Out};
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -20,7 +20,7 @@ pub struct State {
 shared::stored!(struct State { events });
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
-    let In::Requests(req) = msg;
+    let In::Requests(who, req) = msg;
     let now = req.now;
     let result = match req.op {
         LogOp::Record { kind, address, who, detail } => {
@@ -50,5 +50,5 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
             Ok(PeopleAnswer::Events(list))
         }
     };
-    (state, vec![Out::RequestsReply(PeopleReply { id: req.id, result })])
+    (state, vec![Out::RequestsReply(who, PeopleReply { id: req.id, result })])
 }

@@ -1,15 +1,31 @@
-purpose = "Answers what a map, family tree or timeline on a public page asks to look up, and only that: the places a map names or its passage names, the family of the person a tree is about and of each of their relatives, the events a timeline names or its passage covers, and the places of those events. Anything else is refused."
+purpose = "Answers what a map, family tree or timeline on a public page asks to look up, and only that: the places a map names or its passage names, the family of the person a tree is about and of each of their relatives, the events a timeline names or its passage covers, and the places of those events, each in a list or one in full. Anything else is refused, and nothing from a work kept to the owner is given."
 role = "The rule for what a visitor may look up. Pages hands it one page's answers with each request; it keeps nothing itself."
 leaf = true
 reads = ["library"]
 
 [ports]
-requests = { dir = "provides", request = "LookRequest", reply = "LookReply", about = "The answers of one public page, and what a picture on it asks to look up" }
+requests = { dir = "provides", request = "LookRequest", reply = "LookReply", about = "The answers of one public page, and what a picture on it asks to look up: places, a family, events, or one place or one event in full" }
 
 [[contract]]
-text = "A visitor can look up only the places, people and events that the page's own pictures name. One thing not named refuses the whole request."
+text = "A visitor can look up only the places, people and events that the page's own pictures name: the places a map names or its passage names, the person a family tree is about and each of their relatives, the events a timeline names or its passage covers, and the places where those events happened. One thing not named refuses the whole request."
 test = "visitors_see_only_what_the_page_names"
 
 [[contract]]
-text = "What is given is Scripture's own facts (where a place was, who is related to whom, when an event happened) and no words from any work in the library, so nothing kept to the owner is given."
+text = "A page whose answers draw no map, family tree or timeline gives nothing, and so does a page with no answers left."
+test = "a_page_that_draws_nothing_gives_nothing"
+
+[[contract]]
+text = "What counts as named is the library's own name for a thing, and the words the picture itself wrote. A name that several share is no way in to another of them: a tree that shows a little-known Isaac does not give Abraham's son."
+test = "a_shared_name_lets_no_one_else_in"
+
+[[contract]]
+text = "A visitor is given nothing from a work kept to the owner. For one place in full, its dictionary entries from such a work are left out; for one event in full, the passages of such a work that it is told from are left out. A visitor is shown what a reader who is not the owner is shown, and no more."
+test = "nothing_from_a_work_kept_to_the_owner"
+
+[[contract]]
+text = "A map, a family tree and a timeline are given as Scripture's own facts (where a place was, who is related to whom, when an event happened) and carry nothing from any work in the library."
 test = "only_facts_no_works"
+
+[[contract]]
+text = "A request that asks for nothing is refused and told what to give, in the words a signed-in reader is told. A name the page wrote that is no place or no event is listed as missing on a map or a timeline, and refused when asked for in full."
+test = "what_cannot_be_answered_is_refused"

@@ -9,11 +9,11 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Answer, BrowseAnswer, BrowseLine, Library, LibrarySearchOp, Reader, ReaderId, Reply, SearchWithin, DAY};
+use shared::{Answer, BrowseAnswer, Library, LibrarySearchOp, Reader, ReaderId, Reply, SearchWithin, DAY};
 
 /// Searches a reader may make in a minute.
 pub const PER_MINUTE: usize = 60;
-/// The most works a library-wide result may come from, and the most hits from one work.
+/// The most works a result may come from, and the most hits from one work.
 pub const MOST_WORKS: u32 = 60;
 pub const MOST_PER_WORK: u32 = 20;
 /// The longest time the owner can ask about. A search older than this is forgotten.
@@ -61,29 +61,41 @@ impl State {
 pub fn step(mut state: State, msg: In, library: &dyn Library) -> (State, Vec<Out>) {
     let In::Requests(req) = msg;
     let result = match req.op {
-        LibrarySearchOp::Search { words, within, per_work, most_works } => {
+        LibrarySearchOp::Search { words, within, per_work, most_works, as_words } => {
             // Inside one work the words are always searched for, even if they read as a reference.
-            let may_go = !matches!(within, SearchWithin::Work(_) | SearchWithin::Place(_));
+            let may_go = !as_words && !matches!(within, SearchWithin::Work(_) | SearchWithin::Place(_));
             search(&mut state, &req.reader, req.now, &words, may_go, library, |words| {
                 // The works this reader may not see are passed over, and anything found in one all the same is dropped.
                 let hidden: Vec<String> = library.works().into_iter().filter(|w| !w.marks.shown_to(&req.reader)).map(|w| w.place).collect();
                 let (exact, mut hits) = library.search(words, &within, &hidden, per_work.clamp(1, MOST_PER_WORK), most_works.clamp(1, MOST_WORKS));
                 hits.retain(|h| !hidden.contains(&h.work));
-                BrowseAnswer::Hits { exact, hits }
+                // An exact phrase looked for inside a place that is not there, or is not this
+                // reader's to see, is refused in the same words for both.
+                if let (true, SearchWithin::Place(place)) = (exact, &within) {
+                    let work = place.split('.').next().unwrap_or("");
+                    let there = if place == work { library.works().iter().any(|w| w.place == work) } else { library.citation(place).is_some() };
+                    if !there || hidden.iter().any(|h| h == work) {
+                        return Err(alloc::format!("No such node: {place}"));
+                    }
+                }
+                Ok(BrowseAnswer::Hits { exact, hits })
             })
         }
-        LibrarySearchOp::Scripture { words, bible } => search(&mut state, &req.reader, req.now, &words, true, library, |words| {
-            let verses = library.search_scripture(words, &bible);
-            BrowseAnswer::Lines(verses.into_iter().map(|v| BrowseLine { place: v.reference, title: String::new(), detail: v.text }).collect())
+        LibrarySearchOp::Scripture { words, bible, as_words } => search(&mut state, &req.reader, req.now, &words, !as_words, library, |words| {
+            if !library.bibles().iter().any(|b| b.id == bible) {
+                return Err(alloc::format!("No Bible {}", shared::quoted(&bible)));
+            }
+            let (exact, verses) = library.find_verses(words, &bible);
+            Ok(BrowseAnswer::Verses { exact, verses })
         }),
         LibrarySearchOp::Counts { days } => counts(&mut state, &req.reader, req.now, days),
     };
     (state, vec![Out::RequestsReply(Reply { id: req.id, result: result.map(Answer::Browse) })])
 }
 
-/// The steps every search goes through: the limit, a reference on its own, then the search itself,
-/// which is counted. `words` is dropped when this returns; only the time is kept.
-fn search(state: &mut State, reader: &Reader, now: u64, words: &str, may_go: bool, library: &dyn Library, find: impl FnOnce(&str) -> BrowseAnswer) -> Result<BrowseAnswer, String> {
+/// The steps every search goes through: the limit, the count, a reference on its own, then the
+/// search itself. `words` is dropped when this returns; only the time is kept.
+fn search(state: &mut State, reader: &Reader, now: u64, words: &str, may_go: bool, library: &dyn Library, find: impl FnOnce(&str) -> Result<BrowseAnswer, String>) -> Result<BrowseAnswer, String> {
     let words: String = words.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MOST_LETTERS).collect();
     if words.is_empty() {
         return Err(NOTHING_TYPED.to_string());
@@ -91,20 +103,21 @@ fn search(state: &mut State, reader: &Reader, now: u64, words: &str, may_go: boo
     if state.in_last_minute(reader.id, now) >= PER_MINUTE {
         return Err(TOO_MANY.to_string());
     }
+    // Counted whether it turns out to be a reference or a search.
+    state.count(reader.id, now);
     if may_go && let Some(written) = reference(&words, library) {
         return Ok(BrowseAnswer::GoTo(written));
     }
-    state.count(reader.id, now);
-    Ok(find(&words))
+    find(&words)
 }
 
-/// The words as a Bible reference, when they are nothing else. A book name alone is not one:
-/// "Ruth" and "Job" are also words to search for.
+/// The words as a Bible reference, when they are nothing else, read forgivingly. A book name
+/// alone is not one: "Ruth" and "Job" are also words to search for.
 fn reference(words: &str, library: &dyn Library) -> Option<String> {
     if !words.chars().any(|c| c.is_ascii_digit()) {
         return None;
     }
-    library.understand(words).map(|found| found.written)
+    library.typed_reference(words).map(|(written, _)| written)
 }
 
 fn counts(state: &mut State, reader: &Reader, now: u64, days: u32) -> Result<BrowseAnswer, String> {

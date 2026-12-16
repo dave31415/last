@@ -5,6 +5,8 @@ extern crate alloc;
 mod ports;
 pub use ports::{In, Out};
 
+mod owner;
+
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec;
@@ -181,6 +183,10 @@ pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
         In::LookingReply(reply) => {
             let Some(request) = state.handed.remove(&reply.id) else { return (state, vec![]) };
             return (state, vec![Out::RequestsReply(Reply { id: request, result: reply.result.map(Answer::Browse) })]);
+        }
+        In::Everyone(request) => {
+            let reply = owner::everyone(&state, request);
+            return (state, vec![Out::EveryoneReply(reply)]);
         }
         In::Requests(req) => req,
     };

@@ -1,0 +1,27 @@
+purpose = "The text of Scripture for the Bible reader, and what the library has on a passage: the names a book goes by, the books and chapters of a Bible, a chapter whole, a typed reference understood, the commentary and sermons on a passage, where the library's works cite it, the sections of the confessions that give it as a proof, and a section's proof texts with their verses. The library finds all of these; this part decides which of them the reader in front of it may be shown. It remembers nothing."
+role = "Everything a reader reads of Scripture and of what is written on it passes through here, so this is where a work is withheld from someone who may not see it. Books, names and search are the other ways in, and each does its own withholding."
+leaf = true
+reads = ["library"]
+
+[ports]
+requests = { dir = "provides", request = "BibleRequest", reply = "Reply", about = "A chapter of the Bible, the list of its books, a typed reference understood, what the commentaries and sermons have on a passage, where the library's works cite it, and the confessions' proof texts" }
+
+[[contract]]
+text = "A reader is shown nothing from a work they may not see: it is not listed among what is written on a passage, among the works that cite one or among the confessions that give one as a proof, and its proof texts are refused as if it did not exist. The owner, who has a work still in copyright, is not shown the free text that stands in for it; everyone else is shown the stand-in and not the owner's copy."
+test = "nothing_from_a_work_the_reader_may_not_see"
+
+[[contract]]
+text = "A reference that cannot be read is refused, and so is a Bible the library does not have. What was typed into the Bible reader's box and is not a reference is not guessed at: the reader is told the passage finder can look for it. A reference that was read by guessing at a misspelt book says so."
+test = "what_is_not_a_reference_is_refused"
+
+[[contract]]
+text = "A chapter of the Bible is shown whole, whatever verses were asked for, with those verses marked (those of every passage the reference names) and with the chapters before and after it named, into the next book or back into the one before. Where this Bible leaves out a verse that another has, the verse is shown in its place from that other Bible, and says which."
+test = "a_chapter_is_shown_whole_with_its_neighbours"
+
+[[contract]]
+text = "The works that cite a passage are listed in the library's order, each with a few of the places where it does and a count of the rest. Asked for some shelves only, works on other shelves are left out. Never fewer than 1 place of a work is shown, nor more than 50."
+test = "what_cites_a_passage_is_listed_by_work"
+
+[[contract]]
+text = "A section's proof texts come footnote by footnote, each passage with its verses from the reader's Bible. No more than 30 verses of one passage are shown, with a count of the rest; a verse this Bible leaves out is shown from the Bible that has it, and is marked as left out."
+test = "proof_texts_come_with_their_verses"

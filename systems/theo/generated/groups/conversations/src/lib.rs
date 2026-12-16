@@ -3,6 +3,10 @@
 
 use std::collections::VecDeque;
 
+/// Says which part inside sent a request out. Hand it back unchanged with the reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Caller(pub u32);
+
 #[derive(Debug, Clone)]
 pub enum RootIn {
     ChatRequests(shared::ChatRequest),
@@ -17,6 +21,7 @@ pub enum RootIn {
     SummaryRequests(shared::SummaryRequest),
     SummarizerReply(shared::WritingResult),
     FeedbackRequests(shared::FeedbackRequest),
+    AllLinks(shared::AllLinksRequest),
 }
 
 #[derive(Debug, Clone)]
@@ -35,6 +40,7 @@ pub enum RootOut {
     Summarizer(shared::WritingRequest),
     SummaryUsage(shared::UsageReport),
     FeedbackRequestsReply(shared::Reply),
+    AllLinksReply(shared::AllLinksReply),
 }
 
 enum Task {
@@ -89,7 +95,7 @@ impl System {
         match msg {
             RootIn::ChatRequests(v) => {
                 self.trace.push(format!("(outside).chat_requests -> conversations/answering/chats.requests: {:?}", v));
-                q.push_back(Task::L1(c_conversations__answering__chats::In::Requests(v.clone())));
+                q.push_back(Task::L1(c_conversations__answering__chats::In::Requests(c_conversations__answering__chats::Caller(773227688), v.clone())));
             }
             RootIn::AskRequests(v) => {
                 self.trace.push(format!("(outside).ask_requests -> conversations/answering/questions.requests: {:?}", v));
@@ -133,7 +139,11 @@ impl System {
             }
             RootIn::FeedbackRequests(v) => {
                 self.trace.push(format!("(outside).feedback_requests -> conversations/feedback.requests: {:?}", v));
-                q.push_back(Task::L11(c_conversations__feedback::In::Requests(v.clone())));
+                q.push_back(Task::L11(c_conversations__feedback::In::Requests(c_conversations__feedback::Caller(1273972192), v.clone())));
+            }
+            RootIn::AllLinks(v) => {
+                self.trace.push(format!("(outside).all_links -> conversations/public_links/pages.everyone: {:?}", v));
+                q.push_back(Task::L7(c_conversations__public_links__pages::In::Everyone(v.clone())));
             }
         }
         while let Some(task) = q.pop_front() {
@@ -168,9 +178,11 @@ impl System {
                     self.changed.insert(1);
                     for o in outs {
                         match o {
-                            c_conversations__answering__chats::Out::RequestsReply(v) => {
-                                self.trace.push(format!("conversations/answering/chats.requests_reply -> (outside).chat_requests_reply: {:?}", v));
-                                out.push(RootOut::ChatRequestsReply(v.clone()));
+                            c_conversations__answering__chats::Out::RequestsReply(who, v) => {
+                                if who.0 == 773227688 {
+                                    self.trace.push(format!("conversations/answering/chats.requests_reply -> (outside).chat_requests_reply: {:?}", v));
+                                    out.push(RootOut::ChatRequestsReply(v.clone()));
+                                }
                             }
                             c_conversations__answering__chats::Out::QuestionsReply(v) => {
                                 self.trace.push(format!("conversations/answering/chats.questions_reply -> conversations/answering/questions.chats_reply: {:?}", v));
@@ -330,6 +342,10 @@ impl System {
                                 self.trace.push(format!("conversations/public_links/pages.looking -> conversations/public_links/lookups.requests: {:?}", v));
                                 q.push_back(Task::L9(c_conversations__public_links__lookups::In::Requests(v.clone())));
                             }
+                            c_conversations__public_links__pages::Out::EveryoneReply(v) => {
+                                self.trace.push(format!("conversations/public_links/pages.everyone_reply -> (outside).all_links_reply: {:?}", v));
+                                out.push(RootOut::AllLinksReply(v.clone()));
+                            }
                         }
                     }
                 }
@@ -394,9 +410,11 @@ impl System {
                     self.changed.insert(11);
                     for o in outs {
                         match o {
-                            c_conversations__feedback::Out::RequestsReply(v) => {
-                                self.trace.push(format!("conversations/feedback.requests_reply -> (outside).feedback_requests_reply: {:?}", v));
-                                out.push(RootOut::FeedbackRequestsReply(v.clone()));
+                            c_conversations__feedback::Out::RequestsReply(who, v) => {
+                                if who.0 == 1273972192 {
+                                    self.trace.push(format!("conversations/feedback.requests_reply -> (outside).feedback_requests_reply: {:?}", v));
+                                    out.push(RootOut::FeedbackRequestsReply(v.clone()));
+                                }
                             }
                         }
                     }

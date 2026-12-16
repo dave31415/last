@@ -3,14 +3,14 @@
 extern crate alloc;
 
 mod ports;
-pub use ports::{In, Out};
+pub use ports::{Caller, In, Out};
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 use shared::{
-    AgentOrder, Answer, AskAnswer, AskKind, ChatId, ChatOp, LiveChat, LiveChatOp, LiveChatReply, OpenChat, Put, PutOp,
-    PutReply, Reader, Reply, Settings, name_from,
+    AgentOrder, Answer, AnswerInProgress, AskAnswer, AskKind, ChatId, ChatOp, LiveChat, LiveChatOp, LiveChatReply, OpenChat, Put, PutOp,
+    PutReply, Reader, Reply, RightNow, Settings, name_from,
 };
 
 /// An idle chat's agent is put to sleep after this long, and the chat is closed after `IDLE`.
@@ -68,6 +68,15 @@ impl State {
         });
     }
 
+    /// The open chats no answer is being written in, the most recently used first.
+    fn idle(&self, now: u64) -> Vec<OpenChat> {
+        let mut open: Vec<OpenChat> = (self.chats.values().filter(|c| !c.answering))
+            .map(|c| OpenChat { reader: c.reader.id, idle_seconds: now.saturating_sub(c.last_used), questions: c.questions.len() as u32, asleep: !c.awake })
+            .collect();
+        open.sort_by_key(|o| o.idle_seconds);
+        open
+    }
+
     fn mine(&mut self, chat: &str, reader: &Reader) -> Result<&mut Chat, String> {
         self.chats.get_mut(chat).filter(|c| c.reader.id == reader.id).ok_or_else(|| NO_CHAT.into())
     }
@@ -95,13 +104,15 @@ impl State {
     fn request(&mut self, now: u64, reader: Reader, op: ChatOp) -> Result<AskAnswer, String> {
         match op {
             ChatOp::Open { random, settings } => self.open_chat(&random, reader, None, settings, now).map(AskAnswer::Chat),
-            ChatOp::OpenChats if !reader.owner => Err(OWNER.into()),
-            ChatOp::OpenChats => {
-                let mut open: Vec<OpenChat> = (self.chats.values().filter(|c| !c.answering))
-                    .map(|c| OpenChat { reader: c.reader.id, idle_seconds: now.saturating_sub(c.last_used), questions: c.questions.len() as u32, asleep: !c.awake })
+            ChatOp::OpenChats | ChatOp::RightNow if !reader.owner => Err(OWNER.into()),
+            ChatOp::OpenChats => Ok(AskAnswer::OpenChats(self.idle(now))),
+            // A chat's time was last set when its question was put, so that is how long its answer has been under way.
+            ChatOp::RightNow => {
+                let mut answering: Vec<AnswerInProgress> = (self.chats.values().filter(|c| c.answering))
+                    .map(|c| AnswerInProgress { reader: c.reader.id, question: c.questions.last().cloned().unwrap_or_default(), seconds: now.saturating_sub(c.last_used) })
                     .collect();
-                open.sort_by_key(|o| o.idle_seconds);
-                Ok(AskAnswer::OpenChats(open))
+                answering.sort_by(|a, b| b.seconds.cmp(&a.seconds));
+                Ok(AskAnswer::RightNow(RightNow { answering, open: self.idle(now) }))
             }
         }
     }
@@ -187,10 +198,10 @@ fn sleep(id: &str, c: &mut Chat, out: &mut Vec<Out>) {
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     let mut out = Vec::new();
     match msg {
-        In::Requests(r) => {
+        In::Requests(who, r) => {
             state.tidy(r.now, &mut out);
             let result = state.request(r.now, r.reader, r.op).map(Answer::Asking);
-            out.push(Out::RequestsReply(Reply { id: r.id, result }));
+            out.push(Out::RequestsReply(who, Reply { id: r.id, result }));
         }
         In::Questions(r) => {
             state.tidy(r.now, &mut out);

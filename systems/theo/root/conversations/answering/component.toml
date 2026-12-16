@@ -3,7 +3,7 @@ role = "Where an answer is made. It is the only part that talks to the AI agent 
 children = ["questions", "chats", "directing", "delivery"]
 
 [ports]
-chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", about = "Open a chat; and (the owner) see which chats are open" }
+chat_requests = { dir = "provides", request = "ChatRequest", reply = "Reply", many = true, about = "Open a chat; and (the owner) see which chats are open and which are being answered" }
 question_requests = { dir = "provides", request = "AskRequest", reply = "Reply", about = "Ask a question, go deeper, answer again fresh, stop an answer; and (the owner) see who is being answered now and set how many answers may be written at once" }
 missed_requests = { dir = "provides", request = "MissedRequest", reply = "Reply", about = "Fetch the pieces of an answer that a browser missed" }
 events = { dir = "out", type = "ChatEvent", about = "An answer as it arrives, piece by piece, each piece numbered" }

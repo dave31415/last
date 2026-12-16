@@ -17,6 +17,7 @@ members = [
     "root/readers/usage",
     "root/readers/log",
     "root/readers/costs",
+    "root/readers/overview",
     "root/conversations/answering/questions",
     "root/conversations/answering/chats",
     "root/conversations/answering/directing",
@@ -34,7 +35,9 @@ members = [
     "root/bible_reader/book_introductions",
     "root/bible_reader/passage_finder",
     "root/bible_reader/writing",
-    "root/browsing/reading",
+    "root/browsing/books",
+    "root/browsing/scripture",
+    "root/browsing/names",
     "root/browsing/search",
     "acceptance",
 ]

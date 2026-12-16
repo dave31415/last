@@ -1,10 +1,10 @@
-use c_readers__log::{step, In, Out, State};
+use c_readers__log::{step, Caller, In, Out, State};
 use shared::{PeopleAnswer, Event, EventKind, LogOp, LogRequest, PeopleReply, DAY};
 
 fn ask(state: State, now: u64, op: LogOp) -> (State, PeopleReply) {
-    let (state, out) = step(state, In::Requests(LogRequest { id: 3, now, op }));
+    let (state, out) = step(state, In::Requests(Caller(2), LogRequest { id: 3, now, op }));
     match out.as_slice() {
-        [Out::RequestsReply(r)] => (state, r.clone()),
+        [Out::RequestsReply(Caller(2), r)] => (state, r.clone()), // back to whoever asked
         other => panic!("expected exactly one reply, got {other:?}"),
     }
 }

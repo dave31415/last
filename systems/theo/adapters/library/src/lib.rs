@@ -9,20 +9,34 @@
 //! work carries that work's marks, and the part that asked does the withholding.
 //!
 //! Not here yet: search by meaning. Every search is by words.
+//!
+//! `listing`, `page`, `finding` and `excerpt` answer what the pages read (the list of the
+//! library, a passage for the side panel, the reader's search). `books` keeps the lookups the
+//! AI agent's tool uses.
 
 pub mod bible;
 pub mod books;
 pub mod catalog;
 pub mod cite;
+pub mod cited;
+pub mod events;
+pub mod excerpt;
+pub mod finding;
 pub mod index;
+pub mod listing;
 pub mod names;
+pub mod page;
+pub mod people;
+pub mod places;
 pub mod scripture;
+pub mod verselist;
 
 use std::cell::OnceCell;
 use std::path::Path;
 
 use rusqlite::Connection;
-use shared::{FamilyTree, Library, LibraryLine, MapPlace, NameRecord, TimelineEvent, PassageText, Reference, SearchHit, SearchWithin, Verse, Work, WrittenOn};
+use shared::{BibleListed, GlossaryTerm, OnPassage, PageFound, ProofFound, Shelf, StandardCiting, VerseFound, WorkFound};
+use shared::{BiblePerson, CitedWork, EventFull, Family, HistoryKind, Library, LibraryLine, NameRecord, PassageText, PersonHere, PersonPage, Place, PlaceDetail, PlaceHere, PlacePage, Reference, SearchHit, SearchWithin, TimelineEvent, Verse, Work, WrittenOn};
 
 pub(crate) use books::fts_query as fts_words;
 
@@ -31,12 +45,15 @@ pub struct IndexLibrary {
     catalog: catalog::Catalog,
     /// The list of works is asked for with nearly every request and never changes.
     works: OnceCell<Vec<Work>>,
+    /// So do the fuller list of works and the glossary, each of which reads through much of the index.
+    works_in_full: OnceCell<Vec<WorkFound>>,
+    glossary: OnceCell<Vec<GlossaryTerm>>,
 }
 
 impl IndexLibrary {
     /// Open the library in a data folder holding `theology.db` and `catalog.json`.
     pub fn open(data: &Path) -> Result<IndexLibrary, String> {
-        Ok(IndexLibrary { db: index::open(&data.join("theology.db"))?, catalog: catalog::Catalog::load(&data.join("catalog.json"))?, works: OnceCell::new() })
+        Ok(IndexLibrary { db: index::open(&data.join("theology.db"))?, catalog: catalog::Catalog::load(&data.join("catalog.json"))?, works: OnceCell::new(), works_in_full: OnceCell::new(), glossary: OnceCell::new() })
     }
 
     /// Which build of the index this is.
@@ -46,8 +63,26 @@ impl IndexLibrary {
 }
 
 impl Library for IndexLibrary {
-    fn shelves(&self) -> Vec<LibraryLine> {
-        books::shelves(&self.catalog)
+    fn shelves(&self) -> Vec<Shelf> {
+        listing::shelves(&self.catalog)
+    }
+    fn works_in_full(&self) -> Vec<WorkFound> {
+        self.works_in_full.get_or_init(|| listing::works_in_full(&self.db, &self.catalog)).clone()
+    }
+    fn bibles(&self) -> Vec<BibleListed> {
+        listing::bibles(&self.catalog)
+    }
+    fn books_in_words(&self, books: &[u32]) -> String {
+        listing::books_in_words(books)
+    }
+    fn page(&self, place: &str, piece: Option<u32>) -> Option<PageFound> {
+        page::page(&self.db, &self.catalog, place, piece)
+    }
+    fn glossary(&self) -> Vec<GlossaryTerm> {
+        self.glossary.get_or_init(|| listing::glossary(&self.db, &self.catalog)).clone()
+    }
+    fn glossary_groups(&self) -> Vec<(String, String)> {
+        listing::glossary_groups()
     }
     fn works(&self) -> Vec<Work> {
         self.works.get_or_init(|| books::works(&self.db, &self.catalog)).clone()
@@ -74,6 +109,27 @@ impl Library for IndexLibrary {
     fn book_names(&self) -> Vec<(String, String)> {
         bible::book_names()
     }
+    fn book_spellings(&self) -> (Vec<String>, Vec<String>) {
+        bible::book_spellings()
+    }
+    fn book_number(&self, book: &str) -> Option<u32> {
+        bible::from_display(book).and_then(bible::ord)
+    }
+    fn references(&self, written: &str) -> Result<Vec<Reference>, String> {
+        scripture::references(written)
+    }
+    fn typed_reference(&self, typed: &str) -> Option<(String, bool)> {
+        scripture::typed_reference(typed)
+    }
+    fn listed_on(&self, references: &[Reference]) -> Vec<OnPassage> {
+        scripture::listed_on(&self.db, &self.catalog, references)
+    }
+    fn standards_citing(&self, references: &[Reference]) -> Vec<StandardCiting> {
+        cited::standards_citing(&self.db, &self.catalog, references)
+    }
+    fn proofs_under(&self, place: &str) -> Option<(String, Vec<ProofFound>)> {
+        cited::proofs_under(&self.db, place)
+    }
     fn bible_outline(&self, bible: &str) -> Vec<(String, Vec<u32>)> {
         scripture::bible_outline(&self.db, &self.catalog, bible)
     }
@@ -93,6 +149,9 @@ impl Library for IndexLibrary {
         scripture::introductions_to(&self.db, &self.catalog, book)
     }
 
+    fn cited_by(&self, reference: &Reference, proofs: bool, prose: bool, per_work: u32) -> Vec<CitedWork> {
+        cited::cited_by(&self.db, &self.catalog, reference, proofs, prose, per_work)
+    }
     fn names_in(&self, reference: &Reference) -> Vec<NameRecord> {
         names::names_in(&self.db, &self.catalog, reference)
     }
@@ -118,19 +177,55 @@ impl Library for IndexLibrary {
         names::events_for(&self.db, &self.catalog, events, periods, reference, words)
     }
 
-    fn family_tree(&self, who: &str) -> Option<FamilyTree> {
-        names::family_tree(&self.db, who)
+    fn people_like(&self, words: &str, most: u32) -> Vec<BiblePerson> {
+        people::search(&self.db, words, most)
     }
-    fn map_places(&self, places: &[String], reference: Option<&Reference>) -> Vec<MapPlace> {
-        names::map_places(&self.db, places, reference)
+    fn places_like(&self, words: &str, most: u32) -> Vec<Place> {
+        places::search(&self.db, words, most)
     }
-    fn timeline(&self, events: &[String], periods: &[String], reference: Option<&Reference>, words: &str) -> Vec<TimelineEvent> {
-        names::timeline(&self.db, events, periods, reference, words)
+    fn family_of(&self, who: &str) -> Option<Family> {
+        people::resolve(&self.db, who).and_then(|p| people::family(&self.db, &p.id))
+    }
+    fn person_page(&self, who: &str, bible: &str) -> Option<PersonPage> {
+        people::page(&self.db, &self.catalog, who, bible)
+    }
+    fn people_in(&self, reference: &Reference) -> Vec<PersonHere> {
+        people::in_passage(&self.db, reference)
+    }
+    fn places_named(&self, names: &[String]) -> (Vec<Place>, Vec<String>) {
+        places::by_ids(&self.db, names)
+    }
+    fn places_in(&self, reference: &Reference) -> Vec<PlaceHere> {
+        places::for_refs(&self.db, reference)
+    }
+    fn place_detail(&self, id: &str) -> Option<PlaceDetail> {
+        places::detail(&self.db, &self.catalog, id)
+    }
+    fn place_page(&self, place: &str, bible: &str) -> Option<PlacePage> {
+        places::page(&self.db, &self.catalog, place, bible)
+    }
+    fn events_named(&self, names: &[String]) -> (Vec<TimelineEvent>, Vec<String>) {
+        events::by_ids(&self.db, names)
+    }
+    fn events_in(&self, reference: &Reference, kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        events::for_refs(&self.db, reference, kind)
+    }
+    fn events_between(&self, from: i32, to: i32, kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        events::in_range(&self.db, from, to, kind)
+    }
+    fn events_matching(&self, words: &str, kind: Option<HistoryKind>) -> Vec<TimelineEvent> {
+        events::lookup(&self.db, words, kind)
+    }
+    fn event_full(&self, event: &str) -> Option<EventFull> {
+        events::detail(&self.db, &self.catalog, event)
     }
 
-    /// Every search here is by words, so the flag is always true.
+    /// Every search here is by words; the flag says whether a quoted phrase was searched for exactly.
     fn search(&self, words: &str, within: &SearchWithin, leave_out: &[String], per_work: u32, most_works: u32) -> (bool, Vec<SearchHit>) {
-        (true, books::search(&self.db, &self.catalog, words, within, leave_out, per_work, most_works))
+        finding::search(&self.db, &self.catalog, words, within, leave_out, per_work, most_works)
+    }
+    fn find_verses(&self, words: &str, bible: &str) -> (bool, Vec<VerseFound>) {
+        scripture::find_verses(&self.db, &self.catalog, words, bible)
     }
     fn search_scripture(&self, words: &str, bible: &str) -> Vec<Verse> {
         scripture::search_scripture(&self.db, &self.catalog, words, bible)

@@ -65,7 +65,7 @@ fn who(theo: &Arc<Theo>, token: &Option<String>) -> Option<Account> {
     }
 }
 
-fn quota_json(a: &Allowance) -> Value {
+pub(crate) fn quota_json(a: &Allowance) -> Value {
     json!({ "kind": match a.kind { AllowanceKind::None => "none", AllowanceKind::Trial => "trial", AllowanceKind::Daily => "daily" }, "used": a.used, "limit": a.limit })
 }
 
@@ -81,8 +81,10 @@ fn quota(theo: &Arc<Theo>, user: u64) -> Value {
 fn me(theo: &Arc<Theo>, account: &Account) -> Value {
     let mut me = json!({ "username": account.username, "name": account.name, "role": if account.is_owner() { "owner" } else { "friend" }, "quota": quota(theo, account.id), "auth": true });
     if account.is_owner() {
-        if let Ok(PeopleAnswer::People(all)) = theo.people(|id, now| RootIn::UsageRequests(UsageRequest { id, now, op: UsageOp::People })) {
-            me["waiting"] = json!(all.iter().filter(|p| p.waiting).count());
+        // What is waiting for the owner: the count on the Admin button, and the reminder.
+        if let Some(needs) = crate::door_owner::attention_json(theo, &Reader { id: account.id, owner: true }) {
+            me["waiting"] = needs["waiting"].clone();
+            me["attention"] = needs;
         }
     }
     let user = account.id;
@@ -306,9 +308,21 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
         }
         ["signup"] if post => {
             let op = JoinOp::SignUp { email: asked.text("email"), name: asked.text("name"), password: asked.text("password"), answer: asked.text("answer") };
-            return match people(theo, |id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: random(32), op }))? {
-                PeopleAnswer::Account(account) => Ok(sign_in(theo, &account)),
-                _ => Err(wrong()),
+            // A sign-up, or one that was refused and why, goes into the log the owner reads.
+            let note = |kind: EventKind, detail: String| {
+                let (address, who) = (asked.address.clone(), asked.text("email"));
+                let _ = theo.people(|id, now| RootIn::LogRequests(LogRequest { id, now, op: LogOp::Record { kind, address, who, detail } }));
+            };
+            return match theo.people(|id, now| RootIn::JoiningRequests(JoinRequest { id, now, random: random(32), op })) {
+                Ok(PeopleAnswer::Account(account)) => {
+                    note(EventKind::SignUp, String::new());
+                    Ok(sign_in(theo, &account))
+                }
+                Ok(_) => Err(wrong()),
+                Err(why) => {
+                    note(EventKind::SignUpFailed, why.clone());
+                    Err(refused(400, why))
+                }
             };
         }
         ["invitations", code] if get => {
@@ -328,6 +342,12 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
         // The front page, before signing in: the examples the owner chose, and the library as
         // anyone may see it.
         ["public", "featured"] | ["library", "public"] if get => return crate::door_public::front(theo, path),
+        // What a picture on a public page asks for: a visitor's, so before any sign-in.
+        ["public", rest @ ..] if get && rest.len() > 1 => {
+            if let Some(out) = crate::door_pictures::answer(theo, asked, rest) {
+                return out;
+            }
+        }
         _ => {}
     }
 
@@ -465,6 +485,7 @@ fn answer(theo: &Arc<Theo>, asked: &Asked, path: &[&str], get: bool, post: bool,
 
         ["public", rest @ ..] => crate::door_public::answer(theo, asked, rest, &account, reader, get, post, delete),
         ["admin", rest @ ..] => crate::door_admin::answer(theo, asked, rest, &reader, get, post, put),
+        ["costs"] if get => crate::door_owner::my_costs(theo, asked, &reader),
         _ => crate::door_library::answer(theo, asked, path, &account, reader, get, post, put, delete),
     }
 }

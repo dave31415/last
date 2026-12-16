@@ -1,5 +1,8 @@
-use c_readers__usage::{step, In, Out, State};
+use c_readers__usage::{step, Caller, In, Out, State};
 use shared::{Account, AccountEvent, Allowance, AllowanceKind, CostFor, CostLine, CostOp, CostRequest, PeopleAnswer, PeopleReply, Reader, Role, Status, UsageOp, UsageRequest, DAY};
+
+/// Who asks in these tests. The reply must go back to the same one.
+const WHO: Caller = Caller(1);
 
 const T: u64 = 1_000 * DAY;
 
@@ -14,9 +17,9 @@ fn tell(state: State, account: Account) -> State {
 }
 
 fn ask(state: State, now: u64, op: UsageOp) -> (State, PeopleReply) {
-    let (state, out) = step(state, In::Requests(UsageRequest { id: 11, now, op }));
+    let (state, out) = step(state, In::Requests(WHO, UsageRequest { id: 11, now, op }));
     match out.as_slice() {
-        [Out::RequestsReply(r)] => { assert_eq!(r.id, 11); (state, r.clone()) }
+        [Out::RequestsReply(WHO, r)] => { assert_eq!(r.id, 11); (state, r.clone()) }
         other => panic!("expected exactly one reply, got {other:?}"),
     }
 }
@@ -212,7 +215,7 @@ fn the_table_of_people_has_what_each_has_cost() {
     let s = tell(tell(State::default(), account(1, Role::Owner, Status::Approved)), account(2, Role::Friend, Status::Approved));
     let s = asks(s, 2, &[T + 1, T + 2]);
     let owner = Reader { id: 1, owner: true };
-    let roster = |s: State, id: u64, reader: &Reader| step(s, In::Requests(UsageRequest { id, now: T + 10, op: UsageOp::Roster { reader: reader.clone(), days: 30 } }));
+    let roster = |s: State, id: u64, reader: &Reader| step(s, In::Requests(WHO, UsageRequest { id, now: T + 10, op: UsageOp::Roster { reader: reader.clone(), days: 30 } }));
 
     // Asked for the table, usage does not reply yet. It asks costs, for the same days and in the asker's name.
     let (s, out) = roster(s, 41, &owner);
@@ -222,7 +225,7 @@ fn the_table_of_people_has_what_each_has_cost() {
     let line = |reader, what, cost_micros, unpriced| CostLine { reader, what, count: 1, unpriced, cost_micros };
     let lines = vec![line(Some(2), CostFor::Answers, 80_000, 1), line(Some(2), CostFor::StudyAids, 700, 0), line(None, CostFor::StudyAids, 4_000, 0), line(Some(7), CostFor::Answers, 9, 0)];
     let (s, out) = step(s, In::CostTotalsReply(PeopleReply { id: *asked, result: Ok(PeopleAnswer::Costs(lines)) }));
-    let [Out::RequestsReply(PeopleReply { id: 41, result: Ok(PeopleAnswer::Roster(table)) })] = out.as_slice() else { panic!("{out:?}") };
+    let [Out::RequestsReply(WHO, PeopleReply { id: 41, result: Ok(PeopleAnswer::Roster(table)) })] = out.as_slice() else { panic!("{out:?}") };
     assert_eq!(table.iter().map(|l| (l.person.account.id, l.person.total, l.cost_micros, l.unpriced)).collect::<Vec<_>>(), [(1, 0, 0, 0), (2, 2, 80_700, 1)]);
     // The people are those the plain list gives.
     let (s, plain) = ask(s, T + 10, UsageOp::People);
@@ -235,14 +238,121 @@ fn the_table_of_people_has_what_each_has_cost() {
     let (s, out) = roster(s, 42, &Reader { id: 2, owner: false });
     let [Out::CostTotals(CostRequest { id: asked, reader: Reader { id: 2, owner: false }, .. })] = out.as_slice() else { panic!("{out:?}") };
     let (s, out) = step(s, In::CostTotalsReply(PeopleReply { id: *asked, result: Err("Only the owner can do that.".into()) }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(PeopleReply { id: 42, result: Err(why) })] if why == "Only the owner can do that."), "{out:?}");
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(WHO, PeopleReply { id: 42, result: Err(why) })] if why == "Only the owner can do that."), "{out:?}");
     // Two asked at once each get their own answer, whichever comes back first.
     let (s, a) = roster(s, 51, &owner);
     let (s, b) = roster(s, 52, &owner);
     let ([Out::CostTotals(a)], [Out::CostTotals(b)]) = (a.as_slice(), b.as_slice()) else { panic!() };
     assert_ne!(a.id, b.id);
     let (s, out) = step(s, In::CostTotalsReply(PeopleReply { id: b.id, result: Ok(PeopleAnswer::Costs(vec![])) }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(PeopleReply { id: 52, .. })]));
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(WHO, PeopleReply { id: 52, .. })]));
     let (_, out) = step(s, In::CostTotalsReply(PeopleReply { id: a.id, result: Ok(PeopleAnswer::Costs(vec![])) }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(PeopleReply { id: 51, .. })]));
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(WHO, PeopleReply { id: 51, .. })]));
+}
+
+#[test]
+fn endings_are_passed_on_once() {
+    use shared::{AllowanceOp, AnswerEnding, AskKind, Outcome, Reused, Timing};
+    let state = tell(State::default(), Account { approved_at: Some(T), ..account(3, Role::Friend, Status::Approved) });
+    let timing = Timing { total_ms: 61_000, start_ms: 900, model_ms: Some(40_000), lookups_ms: 12_000, steps: 5, lookups: 3 };
+    let how = AllowanceOp::Ended { kind: AskKind::Restore, outcome: Outcome::Failed("The agent broke.".into()), timing: timing.clone(), reused: Reused::Some };
+    let (state, out) = may(state, T + 3, 3, how);
+    let endings: Vec<&AnswerEnding> = out.iter().filter_map(|o| if let Out::AnswerEndings(e) = o { Some(e) } else { None }).collect();
+    assert_eq!(endings, [&AnswerEnding { at: T + 3, reader: 3, kind: AskKind::Restore, outcome: Outcome::Failed("The agent broke.".into()), timing, reused: Reused::Some }]);
+    // Nothing else goes anywhere but the acknowledgement: no cost, and no question counted.
+    assert_eq!(out.len(), 2);
+    assert_eq!(allowed(&out), Ok(None));
+    let (_, a) = allowance(state, T + 4, 3);
+    assert_eq!(a.used, 0);
+}
+
+/// Ask usage for a report; it asks costs. Returns what it asked.
+fn report(s: State, id: u64, now: u64, op: UsageOp) -> (State, CostRequest) {
+    let (s, out) = step(s, In::Requests(WHO, UsageRequest { id, now, op }));
+    let [Out::CostTotals(asked)] = out.as_slice() else { panic!("usage should ask costs and say nothing yet: {out:?}") };
+    (s, asked.clone())
+}
+/// Costs answers; usage replies to whoever asked.
+fn costs_say(s: State, asked: u64, result: Result<PeopleAnswer, String>) -> (State, PeopleReply) {
+    let (s, out) = step(s, In::CostTotalsReply(PeopleReply { id: asked, result }));
+    let [Out::RequestsReply(WHO, reply)] = out.as_slice() else { panic!("{out:?}") };
+    (s, reply.clone())
+}
+fn from_costs(days: u32, readers: &[(Option<u64>, u64)]) -> shared::CostReport {
+    use shared::{CostKind, CostReader, CostSum};
+    let sum = |cost_micros| CostSum { count: 1, unpriced: 0, cost_micros };
+    let total: u64 = readers.iter().map(|r| r.1).sum();
+    shared::CostReport {
+        days,
+        total: CostSum { count: readers.len() as u32, unpriced: 0, cost_micros: total },
+        readers: readers.iter().map(|(reader, cost)| CostReader { reader: *reader, sum: sum(*cost), name: String::new(), username: None, questions: 0 }).collect(),
+        kinds: vec![(CostKind::Answer, sum(total))],
+        daily: vec![(T / DAY, sum(total))],
+        speed: vec![],
+    }
+}
+
+#[test]
+fn the_cost_report_names_each_reader() {
+    let s = tell(tell(State::default(), account(1, Role::Owner, Status::Approved)), account(2, Role::Friend, Status::Approved));
+    let s = asks(s, 2, &[T - 40 * DAY, T + 1, T + 2]);
+    let owner = Reader { id: 1, owner: true };
+    // Usage asks costs for everyone's, for the same days and in the asker's name.
+    let (s, asked) = report(s, 61, T + 10, UsageOp::Costs { reader: owner.clone(), days: 30 });
+    assert_eq!((asked.now, &asked.reader, &asked.op), (T + 10, &owner, &CostOp::Report { days: 30, of: None }));
+    // Costs gives readers and sums. Usage fills in who each is and the questions they asked in those days.
+    let given = from_costs(30, &[(Some(2), 80_000), (None, 4_000), (Some(7), 9)]);
+    let (s, reply) = costs_say(s, asked.id, Ok(PeopleAnswer::CostReport(given.clone())));
+    let Ok(PeopleAnswer::CostReport(got)) = reply.result else { panic!("{reply:?}") };
+    assert_eq!(reply.id, 61);
+    assert_eq!(got.readers.iter().map(|r| (r.reader, r.name.as_str(), r.username.as_deref(), r.questions)).collect::<Vec<_>>(), [
+        (Some(2), "User 2", Some("user2"), 2), // the question of 40 days ago is outside the 30 days
+        (None, "Unknown", None, 0),
+        (Some(7), "Unknown", None, 0), // an account usage has never heard of
+    ]);
+    // The money is exactly what costs said.
+    assert_eq!((got.total, &got.kinds, &got.daily), (given.total, &given.kinds, &given.daily));
+    assert_eq!(got.readers.iter().map(|r| r.sum).collect::<Vec<_>>(), given.readers.iter().map(|r| r.sum).collect::<Vec<_>>());
+    // Someone who is not the owner: usage still asks, and passes on what costs says, in its words.
+    let (s, asked) = report(s, 62, T + 10, UsageOp::Costs { reader: Reader { id: 2, owner: false }, days: 30 });
+    assert_eq!(asked.reader, Reader { id: 2, owner: false });
+    let (_, reply) = costs_say(s, asked.id, Err("Only the owner can do that.".into()));
+    assert_eq!((reply.id, reply.result), (62, Err("Only the owner can do that.".to_string())));
+}
+
+#[test]
+fn a_reader_sees_their_own_usage() {
+    let s = tell(tell(State::default(), account(1, Role::Owner, Status::Approved)), Account { approved_at: Some(T - 50 * DAY), ..account(2, Role::Friend, Status::Approved) });
+    let s = asks(s, 2, &[T - 40 * DAY, T - 3 * DAY, T + 1, T + 2]);
+    let two = Reader { id: 2, owner: false };
+    // Asked in the reader's own name, for that reader's costs alone: never as the owner.
+    let (s, asked) = report(s, 71, T + 10, UsageOp::MyCosts { reader: two.clone(), days: 30 });
+    assert_eq!((&asked.reader, &asked.op), (&two, &CostOp::Report { days: 30, of: Some(2) }));
+    let given = from_costs(30, &[(Some(2), 80_000)]);
+    let (s, reply) = costs_say(s, asked.id, Ok(PeopleAnswer::CostReport(given.clone())));
+    let Ok(PeopleAnswer::MyUsage(mine)) = reply.result else { panic!("{reply:?}") };
+    // Three questions in the 30 days, two of them in the last 24 hours, out of the default ten a day.
+    assert_eq!((mine.questions, mine.allowance), (3, Allowance { kind: AllowanceKind::Daily, used: 2, limit: Some(10) }));
+    assert_eq!((mine.report.total, &mine.report.daily), (given.total, &given.daily));
+    // What costs refuses stays refused.
+    let (s, asked) = report(s, 72, T + 10, UsageOp::MyCosts { reader: two, days: 30 });
+    let (_, reply) = costs_say(s, asked.id, Err("Costs are kept for the last 366 days only.".into()));
+    assert_eq!(reply.result, Err("Costs are kept for the last 366 days only.".to_string()));
+}
+
+#[test]
+fn answers_that_went_wrong_are_named() {
+    use shared::{AnswerCounts, AnswerProblem, AnswerReport, AskKind, Outcome};
+    let s = tell(tell(State::default(), account(1, Role::Owner, Status::Approved)), account(2, Role::Friend, Status::Approved));
+    let owner = Reader { id: 1, owner: true };
+    let (s, asked) = report(s, 81, T + 10, UsageOp::Answers { reader: owner.clone(), days: 7 });
+    assert_eq!((&asked.reader, &asked.op), (&owner, &CostOp::Answers { days: 7 }));
+    let problem = |reader, outcome| AnswerProblem { at: T, reader, who: String::new(), kind: AskKind::Answer, outcome, total_ms: 9_000 };
+    let given = AnswerReport { days: 7, counts: AnswerCounts { finished: 5, failed: 1, stopped: 0, empty: 1 }, problems: vec![problem(2, Outcome::Empty), problem(44, Outcome::Failed("broke".into()))] };
+    let (_, reply) = costs_say(s, asked.id, Ok(PeopleAnswer::AnswerReport(given.clone())));
+    let Ok(PeopleAnswer::AnswerReport(got)) = reply.result else { panic!("{reply:?}") };
+    // Each with the reader's name; one usage has never heard of is shown as unknown, not left out.
+    assert_eq!(got.problems.iter().map(|p| (p.reader, p.who.as_str())).collect::<Vec<_>>(), [(2, "User 2"), (44, "?")]);
+    assert_eq!((got.days, got.counts), (given.days, given.counts));
+    assert_eq!(got.problems.iter().map(|p| p.outcome.clone()).collect::<Vec<_>>(), [Outcome::Empty, Outcome::Failed("broke".into())]);
 }

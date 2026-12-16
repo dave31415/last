@@ -369,8 +369,8 @@ fn visitors_are_answered_by_showing_and_lookups() {
     assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 33, result: Err(why) })] if why == "Not shown on this page."));
     let (state, out) = step(state, request(34, T, None, LinkOp::Look { key: key.clone(), wanted: wanted.clone() }));
     let [Out::Looking(look)] = out.as_slice() else { panic!("{out:?}") };
-    let (state, out) = step(state, In::LookingReply(LookReply { id: look.id, result: Ok(BrowseAnswer::Map(vec![])) }));
-    assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 34, result: Ok(Answer::Browse(BrowseAnswer::Map(_))) })]));
+    let (state, out) = step(state, In::LookingReply(LookReply { id: look.id, result: Ok(BrowseAnswer::Map { places: vec![], missing: vec![] }) }));
+    assert!(matches!(out.as_slice(), [Out::RequestsReply(Reply { id: 34, result: Ok(Answer::Browse(BrowseAnswer::Map { .. })) })]));
 
     // A key that is no page, and a page that was emptied: nothing is handed on.
     for op in [LinkOp::Picture { key: "zz".into(), number: 0 }, LinkOp::Look { key: "zz".into(), wanted: wanted.clone() }] {
@@ -380,4 +380,42 @@ fn visitors_are_answered_by_showing_and_lookups() {
     let (state, picture) = ask(state, None, LinkOp::Picture { key: key.clone(), number: 0 });
     let (_, look) = ask(state, None, LinkOp::Look { key, wanted });
     assert_eq!((picture, look), (Err("No such page.".into()), Err("No such page.".into())));
+}
+
+// ---- the owner's list of every link (kept apart: see src/owner.rs)
+
+#[test]
+fn only_the_owner_lists_every_link() {
+    let everyone = |state: State, reader: Reader| {
+        let (state, out) = step(state, In::Everyone(AllLinksRequest { id: 31, now: T + 100, reader }));
+        match out.as_slice() {
+            [Out::EveryoneReply(AllLinksReply { id: 31, result })] => (state, result.clone()),
+            other => panic!("{other:?}"),
+        }
+    };
+    let whole = chat();
+    let (state, first) = make_at(State::default(), anna(), &whole, FIRST, true, false, b'a', T);
+    let (state, second) = make_at(state, anna(), &whole, SECOND, true, false, b'b', T + 10);
+    let (first, second) = (key_of(first), key_of(second));
+    // A visitor opens the first page twice; the owner makes the second a front-page example.
+    let (state, _) = opened(state, &first);
+    let (state, _) = opened(state, &first);
+    let (state, done) = ask(state, Some(owner()), LinkOp::SetExample { key: second.clone(), shown: true });
+    assert_eq!(done, Ok(Answer::Done));
+    // Anyone but the owner is refused, the maker too.
+    let (state, refused) = everyone(state, anna());
+    assert_eq!(refused, Err("Only the owner can do that.".to_string()));
+    // The owner: every link, newest first, with how many questions it holds, the last of them, and how often it was opened.
+    let (state, all) = everyone(state, owner());
+    let all = all.unwrap();
+    assert_eq!(all.iter().map(|l| (l.key.as_str(), l.questions, l.views, l.example, l.deleted)).collect::<Vec<_>>(), [(second.as_str(), 2, 0, Some(1), None), (first.as_str(), 1, 2, None, None)]);
+    assert_eq!((all[0].title.as_str(), all[0].last.as_str(), all[0].made), (FIRST, SECOND, T + 10));
+    // Who made each is a reader's number and nothing more: no name is kept here.
+    assert!(all.iter().all(|l| l.maker == 1 && l.name.is_none()));
+    // Once the conversation is deleted the links are still listed, emptied, with when that happened.
+    let (state, _) = step(state, In::Removed(ConversationRemoved { conversation: whole.id.clone(), at: T + 200 }));
+    let (_, all) = everyone(state, owner());
+    let all = all.unwrap();
+    assert_eq!(all.len(), 2);
+    assert!(all.iter().all(|l| l.deleted == Some(T + 200) && l.questions == 1 && l.title.is_empty() && l.last.is_empty() && l.example.is_none()));
 }

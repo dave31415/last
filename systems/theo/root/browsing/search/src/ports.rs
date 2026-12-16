@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// Search the library by meaning or by exact words; and (the owner) see how many searches each reader has made
+    /// Search the library, or one Bible, by words or by exact words; and (the owner) see how many searches each reader has made
     Requests(shared::LibrarySearchRequest),
 }
 

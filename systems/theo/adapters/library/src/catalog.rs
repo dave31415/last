@@ -28,6 +28,11 @@ pub struct Catalog {
     pub shelf_style: BTreeMap<String, String>,
     /// (id, label), in the catalog's order.
     pub bibles: Vec<(String, String)>,
+    /// Bible -> the note that says what it is. Empty for a catalog written before notes were.
+    pub bible_notes: BTreeMap<String, String>,
+    /// (shelf id, how it is put to a reader), in display order. The wording is empty for a
+    /// catalog written before it was brought across.
+    pub shelves: Vec<(String, String)>,
     /// Bible book -> nodes listed by hand as its introductions.
     pub book_intros: BTreeMap<String, Vec<String>>,
 }
@@ -46,6 +51,7 @@ impl Catalog {
         let doc: Value = serde_json::from_str(&raw).map_err(|e| format!("{}: {e}", file.display()))?;
         let mut out = Catalog::default();
         for shelf in doc["shelves"].as_array().into_iter().flatten() {
+            out.shelves.push((text(shelf, "id"), text(shelf, "prompt")));
             for c in shelf["categories"].as_array().into_iter().flatten() {
                 out.categories.push((text(c, "id"), text(c, "name"), text(shelf, "id")));
                 if !text(shelf, "cite").is_empty() {
@@ -66,6 +72,9 @@ impl Catalog {
         }
         for b in doc["bibles"].as_array().into_iter().flatten() {
             out.bibles.push((text(b, "id"), text(b, "label")));
+            if let Some(note) = b.get("note").and_then(Value::as_str) {
+                out.bible_notes.insert(text(b, "id"), note.to_string());
+            }
         }
         for (book, nodes) in doc["book_intros"].as_object().into_iter().flatten() {
             out.book_intros.insert(book.clone(), nodes.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect());

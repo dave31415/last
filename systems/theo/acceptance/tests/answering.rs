@@ -50,6 +50,8 @@ impl World {
                             pending.push(RootIn::AllowanceReply(AllowanceReply { id: req.id, allowed }));
                         }
                         AllowanceOp::Asked { kind, cost_micros } => self.counted.push((req.reader, kind, cost_micros)),
+                        // How each answer ended is readers' to keep; the whole of Theo is tested with it in theo.rs.
+                        AllowanceOp::Ended { .. } => {}
                     },
                     RootOut::Events(e) => self.events.push(e),
                     RootOut::AgentCommands(c) => self.commands.push(c),

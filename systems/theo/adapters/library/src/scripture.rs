@@ -7,12 +7,12 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use rusqlite::Connection;
-use shared::{Reference, Verse, WrittenKind, WrittenOn};
+use shared::{OnPassage, Reference, Verse, VerseFound, WrittenKind, WrittenOn};
 
 use crate::bible::{self, Ref};
 use crate::catalog::Catalog;
 use crate::index;
-use crate::{cite, fts_words};
+use crate::{cite, excerpt, fts_words};
 
 /// No more than this much of one commentary section or sermon is handed over at once.
 pub const MOST_TEXT: usize = 12_000;
@@ -25,7 +25,7 @@ pub fn reference(r: &Ref) -> Reference {
 
 /// The book and span of a reference handed back to the library: (book's place in the canon,
 /// first, last), as chapter*1000 + verse.
-fn span(reference: &Reference) -> Option<(u32, u32, u32)> {
+pub(crate) fn span(reference: &Reference) -> Option<(u32, u32, u32)> {
     let ord = bible::ord(bible::from_display(&reference.book)?)?;
     let last = if reference.to.1 == 0 { 999 } else { reference.to.1 };
     Some((ord, reference.from.0 * 1000 + reference.from.1, reference.to.0 * 1000 + last))
@@ -86,35 +86,40 @@ pub fn search_scripture(db: &Connection, catalog: &Catalog, words: &str, named: 
 
 // ------------------------------------------------------------------- written on a passage
 
-struct On {
-    node: String,
-    work: String,
-    kind: String,
+pub(crate) struct On {
+    pub node: String,
+    pub work: String,
+    pub kind: String,
     start: u32,
     width: u32,
-    span: String,
+    pub span: String,
     year: i64,
+    pub author: String,
+    pub title: String,
 }
 
-/// Commentary sections and sermons on a passage. Within each work, sections that fit inside
-/// the passage asked for are listed at their largest (for "Romans 8", Calvin's section on
-/// 8:28-30 and not each of its verses); a section larger than what was asked is listed only if
-/// nothing more specific matches (for "Romans 8:28", Calvin on 8:28 and not his whole chapter).
-fn on(db: &Connection, ord: u32, lo: u32, hi: u32) -> Vec<On> {
-    let sql = "SELECT p.node_id, p.work_id, p.kind, p.start, p.stop, p.span, w.year FROM passages p JOIN works w ON w.id = p.work_id \
+/// Commentary sections and sermons on any of some passages, each given as (the book's place in
+/// the canon, first, last). Within each work, sections that fit inside a passage asked for are
+/// listed at their largest (for "Romans 8", Calvin's section on 8:28-30 and not each of its
+/// verses); a section larger than what was asked is listed only if nothing more specific
+/// matches (for "Romans 8:28", Calvin on 8:28 and not his whole chapter).
+pub(crate) fn on(db: &Connection, passages: &[(u32, u32, u32)]) -> Vec<On> {
+    let sql = "SELECT p.node_id, p.work_id, p.kind, p.start, p.stop, p.span, w.year, w.author, w.title FROM passages p JOIN works w ON w.id = p.work_id \
                WHERE p.book_ord=?1 AND p.start<=?2 AND p.stop>=?3 AND p.kind IN ('commentary', 'sermon')";
     let mut found: BTreeMap<String, (On, bool)> = BTreeMap::new();
     let mut met: Vec<String> = Vec::new(); // in the order the index gives them, which settles ties
-    for (row, stop) in index::all(db, sql, rusqlite::params![ord, hi, lo], |r| {
-        let (start, stop) = (index::number(r, "start")? as u32, index::number(r, "stop")? as u32);
-        Ok((On { node: index::text(r, "node_id")?, work: index::text(r, "work_id")?, kind: index::text(r, "kind")?, start, width: stop.saturating_sub(start), span: index::text(r, "span")?, year: index::number(r, "year")? }, stop))
-    }) {
-        let inside = row.start >= lo && stop <= hi;
-        let before = found.get(&row.node).is_some_and(|(_, was)| *was);
-        if !found.contains_key(&row.node) {
-            met.push(row.node.clone());
+    for &(ord, lo, hi) in passages {
+        for (row, stop) in index::all(db, sql, rusqlite::params![ord, hi, lo], |r| {
+            let (start, stop) = (index::number(r, "start")? as u32, index::number(r, "stop")? as u32);
+            Ok((On { node: index::text(r, "node_id")?, work: index::text(r, "work_id")?, kind: index::text(r, "kind")?, start, width: stop.saturating_sub(start), span: index::text(r, "span")?, year: index::number(r, "year")?, author: index::text(r, "author")?, title: index::text(r, "title")? }, stop))
+        }) {
+            let inside = row.start >= lo && stop <= hi;
+            let before = found.get(&row.node).is_some_and(|(_, was)| *was);
+            if !found.contains_key(&row.node) {
+                met.push(row.node.clone());
+            }
+            found.insert(row.node.clone(), (row, inside || before));
         }
-        found.insert(row.node.clone(), (row, inside || before));
     }
     let ids: BTreeSet<String> = found.keys().cloned().collect();
     let fits = |id: &str| found.get(id).is_some_and(|(_, inside)| *inside);
@@ -137,6 +142,49 @@ fn on(db: &Connection, ord: u32, lo: u32, hi: u32) -> Vec<On> {
     let mut keep: Vec<On> = met.iter().filter(|id| !drop.contains(*id)).filter_map(|id| found.remove(id)).map(|(row, _)| row).collect();
     keep.sort_by(|a, b| (a.kind != "commentary", a.year, &a.work, a.start, a.width).cmp(&(b.kind != "commentary", b.year, &b.work, b.start, b.width)));
     keep
+}
+
+/// The commentary sections and sermons on any of some passages, as a list shows them: each
+/// with its work's author and title, how it is cited and its size.
+pub fn listed_on(db: &Connection, catalog: &Catalog, references: &[Reference]) -> Vec<OnPassage> {
+    let passages: Vec<(u32, u32, u32)> = references.iter().filter_map(span).collect();
+    on(db, &passages).into_iter().map(|row| OnPassage {
+        citation: cite::cite(db, catalog, &row.node, None),
+        words: index::node(db, &row.node).map_or(0, |n| n.words.max(0) as u32),
+        marks: catalog.marks(&row.work),
+        sermon: row.kind == "sermon",
+        place: row.node, work: row.work, author: row.author, title: row.title, span: row.span,
+    }).collect()
+}
+
+/// A reference as an author writes it, read strictly: every passage it names, or why it
+/// cannot be read.
+pub fn references(written: &str) -> Result<Vec<Reference>, String> {
+    bible::parse_or_why(written).map(|refs| refs.iter().map(reference).collect())
+}
+
+/// What a person typed, read forgivingly: the reference as properly written (every passage it
+/// names, joined by "; "), and whether the book's name had to be guessed.
+pub fn typed_reference(typed: &str) -> Option<(String, bool)> {
+    let (refs, guessed) = bible::resolve_typed(typed)?;
+    Some((refs.iter().map(|r| r.to_string()).collect::<Vec<_>>().join("; "), guessed))
+}
+
+/// Verses of one Bible by their words, the best first, each cut round its best sentence.
+pub fn find_verses(db: &Connection, catalog: &Catalog, words: &str, named: &str) -> (bool, Vec<VerseFound>) {
+    let query = excerpt::parse(words);
+    let Some(version) = catalog.bibles.iter().map(|(id, _)| id).find(|id| *id == named) else { return (query.exact(), Vec::new()) };
+    if !query.exact() && query.words.is_empty() {
+        return (false, Vec::new());
+    }
+    let matching = if query.exact() { excerpt::fts(&query) } else { excerpt::keywords(&query) };
+    let sql = "SELECT v.book_ord, v.chapter, v.verse, v.text, bm25(verses_fts) AS score FROM verses_fts JOIN verses v ON v.id = verses_fts.rowid WHERE verses_fts MATCH ?1 AND v.version IN (?2) ORDER BY score LIMIT 50";
+    let found = index::all(db, sql, rusqlite::params![fts_words(&matching), version], |r| {
+        let book = bible::book_at(index::number(r, "book_ord")? as u32).map(bible::display).unwrap_or_default();
+        let cut = excerpt::excerpt(&index::text(r, "text")?, &query, 80);
+        Ok(VerseFound { reference: format!("{book} {}:{}", index::number(r, "chapter")?, index::number(r, "verse")?), excerpt: cut.text, marks: cut.marks })
+    });
+    (query.exact(), found)
 }
 
 /// Everything a division says, itself and all under it, in order; no more than MOST_TEXT.
@@ -184,8 +232,8 @@ fn written(db: &Connection, catalog: &Catalog, node: &str, on: &str, kind: Writt
 }
 
 pub fn written_on(db: &Connection, catalog: &Catalog, reference: &Reference) -> Vec<WrittenOn> {
-    let Some((ord, lo, hi)) = span(reference) else { return Vec::new() };
-    on(db, ord, lo, hi).into_iter().filter_map(|row| {
+    let Some(passage) = span(reference) else { return Vec::new() };
+    on(db, &[passage]).into_iter().filter_map(|row| {
         let kind = if row.kind == "sermon" { WrittenKind::Sermon } else { WrittenKind::Commentary };
         written(db, catalog, &row.node, &row.span, kind)
     }).collect()

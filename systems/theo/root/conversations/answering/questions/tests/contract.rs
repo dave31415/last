@@ -11,10 +11,19 @@ fn owner(id: u64, now: u64, op: AskOp) -> In {
     In::Requests(AskRequest { id, now, reader: Reader { id: 1, owner: true }, op })
 }
 fn ended(chat: &str, who: u64, kind: AskKind, outcome: Outcome, cost: Option<u64>) -> In {
-    In::Ended(AnswerEnded { chat: chat.into(), reader: who, at: 200, kind, outcome, cost_micros: cost })
+    In::Ended(AnswerEnded { chat: chat.into(), reader: who, at: 200, kind, outcome, cost_micros: cost, timing: took(), reused: Reused::Some })
 }
+fn took() -> Timing {
+    Timing { total_ms: 61_000, start_ms: 900, model_ms: Some(40_000), lookups_ms: 12_000, steps: 5, lookups: 3 }
+}
+fn is_ending(out: &Out) -> bool {
+    matches!(out, Out::Allowance(AllowanceRequest { op: AllowanceOp::Ended { .. }, .. }))
+}
+/// One step. The note to readers of how an answer ended is left out here: it has a clause and a
+/// test of its own (`every_ending_is_reported`), and the other tests are about everything else.
 fn run(state: State, msg: In) -> (State, Vec<Out>) {
-    step(state, msg)
+    let (state, out) = step(state, msg);
+    (state, out.into_iter().filter(|o| !is_ending(o)).collect())
 }
 /// The one request to readers in `out`.
 fn allowance(out: &[Out]) -> AllowanceRequest {
@@ -253,4 +262,33 @@ fn a_chat_with_an_answer_under_way_takes_nothing_new() {
     let (state, _first) = fresh();
     let (_, out) = run(state, In::Requests(AskRequest { id: 9, now: 150, reader: reader(4), op: AskOp::Ask { chat: "new".into(), question: "Slip in?".into() } }));
     assert_eq!(reply(&out), Reply { id: 9, result: Err("Still answering the last question".into()) });
+}
+
+#[test]
+fn every_ending_is_reported() {
+    let endings = |out: &[Out]| out.iter().filter(|o| is_ending(o)).map(|o| if let Out::Allowance(a) = o { (a.reader, a.now, a.op.clone()) } else { unreachable!() }).collect::<Vec<_>>();
+    let how = |kind, outcome: &Outcome| AllowanceOp::Ended { kind, outcome: outcome.clone(), timing: took(), reused: Reused::Some };
+    // However an answer ends, readers is told how, once, with where its time went.
+    for outcome in [Outcome::Finished, Outcome::Stopped, Outcome::Empty, Outcome::Failed("The agent broke.".into())] {
+        let state = start(State::default(), 1, 4, "c", "Why?");
+        let (state, out) = step(state, ended("c", 4, AskKind::Answer, outcome.clone(), Some(9)));
+        assert_eq!(endings(&out), [(4, 200, how(AskKind::Answer, &outcome))]);
+        // The same news again is not passed on again.
+        let (_, out) = step(state, ended("c", 4, AskKind::Answer, outcome, Some(9)));
+        assert!(out.is_empty());
+    }
+    // Each answer of a fresh answer's sequence is told on its own, the restoring ones too.
+    let (state, first) = fresh();
+    let (state, _) = run(state, put_ok(first.id, Put::Asked));
+    let (state, out) = step(state, ended("new", 4, AskKind::Restore, Outcome::Finished, Some(0)));
+    assert_eq!(endings(&out), [(4, 200, how(AskKind::Restore, &Outcome::Finished))]);
+    let (state, _) = run(state, put_ok(chats(&out).id, Put::Asked));
+    let (state, out) = step(state, ended("new", 4, AskKind::Restore, Outcome::Finished, Some(0)));
+    assert_eq!(endings(&out).len(), 1);
+    let (state, _) = run(state, put_ok(chats(&out).id, Put::Asked));
+    let (_, out) = step(state, ended("new", 4, AskKind::Fresh, Outcome::Finished, Some(5)));
+    assert_eq!(endings(&out), [(4, 200, how(AskKind::Fresh, &Outcome::Finished))]);
+    // An answer that was not started here is no business of this part.
+    let (_, out) = step(State::default(), ended("elsewhere", 4, AskKind::Answer, Outcome::Finished, None));
+    assert!(out.is_empty());
 }

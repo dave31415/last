@@ -3,7 +3,7 @@
 /// Messages this component can receive.
 #[derive(Debug, Clone)]
 pub enum In {
-    /// The answers of one public page, and what a picture on it asks to look up
+    /// The answers of one public page, and what a picture on it asks to look up: places, a family, events, or one place or one event in full
     Requests(shared::LookRequest),
 }
 

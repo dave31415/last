@@ -95,7 +95,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "c_browsing__reading"
+name = "c_browsing__books"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_browsing__names"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_browsing__scripture"
 version = "0.0.0"
 dependencies = [
  "shared",
@@ -229,6 +243,13 @@ dependencies = [
 
 [[package]]
 name = "c_readers__membership__sessions"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "c_readers__overview"
 version = "0.0.0"
 dependencies = [
  "shared",
@@ -593,7 +614,9 @@ dependencies = [
  "c_bible_reader__passage_finder",
  "c_bible_reader__verse_explanations",
  "c_bible_reader__writing",
- "c_browsing__reading",
+ "c_browsing__books",
+ "c_browsing__names",
+ "c_browsing__scripture",
  "c_browsing__search",
  "c_conversations__answering__chats",
  "c_conversations__answering__delivery",
@@ -613,6 +636,7 @@ dependencies = [
  "c_readers__membership__joining",
  "c_readers__membership__preferences",
  "c_readers__membership__sessions",
+ "c_readers__overview",
  "c_readers__site",
  "c_readers__usage",
  "shared",
