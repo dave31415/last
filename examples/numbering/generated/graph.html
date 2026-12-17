@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbering demo · what talks to what</title>
+<style>
+:root { --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2933; --muted:#66727f; --line:#d5dbe1; --faint:#e8ecf0;
+  --blue:#2f6fb3; --out:#c2571a; --loop:#c62828; --see:#7b4bb3; --state:#c2571a; --ref:#2c7a62;
+  --c0:#2f6fb3; --c1:#2c7a62; --c2:#b0531a; --c3:#7b4bb3; --c4:#a0306b; --c5:#5b6b1e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181d; --panel:#1b2128; --ink:#e6eaee; --muted:#98a4b0; --line:#343d47; --faint:#252c35;
+  --blue:#6aa9e8; --out:#e39a63; --loop:#ff7a70; --see:#b796e6; --state:#e39a63; --ref:#63c2a3;
+  --c0:#6aa9e8; --c1:#63c2a3; --c2:#e39a63; --c3:#b796e6; --c4:#e37fb0; --c5:#b5c765; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 17px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+header h1 { font-size: 20px; margin: 0; }
+header a { color: var(--blue); cursor: pointer; text-decoration: none; font-size: 16px; } header a:hover { text-decoration: underline; }
+header .muted { color: var(--muted); font-size: 16px; }
+main { flex: 1; display: flex; min-height: 0; }
+#canvas { flex: 1; min-width: 0; overflow: auto; padding: 10px 6px; }
+aside { width: 420px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 16px; }
+aside h2 { font-size: 19px; margin: 0 0 6px; }
+aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
+aside dl { margin: 0; } aside dt { font-weight: 600; margin-top: 7px; } aside dd { margin: 0; }
+aside ul { margin: 4px 0; padding-left: 20px; }
+aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
+aside a { color: var(--blue); }
+.muted { color: var(--muted); }
+.legend { display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
+.legend i { display: inline-block; width: 30px; height: 0; border-top: 2.5px solid; vertical-align: middle; margin-right: 8px; }
+.legend b.sw { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 2px solid; vertical-align: -3px; margin-right: 8px; }
+svg text { fill: var(--ink); font-size: 17px; }
+svg text.sub { fill: var(--muted); font-size: 13px; }
+svg text.heading { fill: var(--muted); font-size: 15px; font-weight: 600; }
+.box rect { fill-opacity: .13; stroke-width: 2; }
+.box { cursor: pointer; }
+.box .mark { stroke: none; fill-opacity: 1; }
+.edge { fill: none; stroke: var(--ink); stroke-width: 1.8; opacity: .7; }
+.edge.loop { stroke: var(--loop); stroke-dasharray: 7 5; stroke-width: 2.2; opacity: .95; }
+.edge.see { stroke: var(--see); stroke-dasharray: 2 5; stroke-width: 2.2; opacity: .95; }
+.edge-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+svg.focus .edge { opacity: .08; } svg.focus .edge.on { opacity: 1; stroke-width: 2.8; }
+svg.focus .box { opacity: .25; } svg.focus .box.on { opacity: 1; }
+svg.focus .box.me rect { stroke-width: 3.5; }
+#tip { position: fixed; z-index: 10; max-width: 480px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
+  box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 16px; pointer-events: none; display: none; }
+#tip p { margin: 5px 0 0; } #tip b.t { font-size: 17px; }
+@media (max-width: 760px) { main { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><h1>Numbering demo · what talks to what</h1><span class="muted" id="count"></span><a href="tree.html">The whole tree</a><a href="view.html">The step-by-step viewer</a></header>
+<main><div id="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div><aside id="panel"></aside></main>
+<div id="tip"></div>
+<script>const DATA = {"title": "Numbering demo", "source": "wires", "nodes": [{"id": "#make_invoice", "name": "make_invoice", "parent": "", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make an invoice with this name", "lines": 0, "many": false, "bundle": "#making", "senders": ["outside"], "receivers": ["invoices"], "replyTo": []}, {"id": "#make_order", "name": "make_order", "parent": "", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make an order with this name", "lines": 0, "many": false, "bundle": "#making", "senders": ["outside"], "receivers": ["orders"], "replyTo": []}, {"id": "#documents", "name": "documents", "parent": "", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "Each finished document", "lines": 0, "many": false, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["outside"], "replyTo": []}, {"id": "#clock", "name": "clock", "parent": "", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock, which is outside, to say what time it is", "lines": 0, "many": true, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["outside"], "replyTo": ["invoices", "orders"]}, {"id": "#making", "name": "making", "parent": "", "children": [], "kind": "port", "isBundle": true, "members": ["#make_invoice", "#make_order"], "dir": "in", "purpose": "The two kinds of document that can be requested", "lines": 0}, {"id": "", "name": "Numbering demo", "parent": null, "children": ["invoices", "orders", "counter", "#make_invoice", "#make_order", "#documents", "#clock", "#making"], "kind": "group", "purpose": "Makes numbered, dated invoices and orders. One counter gives out the numbers, so no two documents share one.", "role": "", "reads": [], "store": "store", "ports": [{"name": "make_invoice", "dir": "in", "type": "Label", "about": "Make an invoice with this name"}, {"name": "make_order", "dir": "in", "type": "Label", "about": "Make an order with this name"}, {"name": "documents", "dir": "out", "type": "Document", "about": "Each finished document"}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock, which is outside, to say what time it is", "many": true}], "promises": []}, {"id": "invoices.#make", "name": "make", "parent": "invoices", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make a document with this name", "lines": 0, "many": false, "bundle": null, "senders": ["outside"], "receivers": ["invoices"], "replyTo": []}, {"id": "invoices.#numbers", "name": "numbers", "parent": "invoices", "children": [], "kind": "port", "dir": "requires", "type": "NumberRequest", "reply": "Number", "purpose": "Requires the counter to give the next number", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["counter"], "replyTo": ["invoices"]}, {"id": "invoices.#clock", "name": "clock", "parent": "invoices", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock to say what time it is", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["outside"], "replyTo": ["invoices"]}, {"id": "invoices.#made", "name": "made", "parent": "invoices", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "The finished document", "lines": 0, "many": false, "bundle": null, "senders": ["invoices"], "receivers": ["outside"], "replyTo": []}, {"id": "invoices", "name": "invoices", "parent": "", "children": ["invoices.#make", "invoices.#numbers", "invoices.#clock", "invoices.#made"], "kind": "leaf", "purpose": "Makes one invoice at a time: gets a number, gets the time, and sends out the finished document.", "role": "One of the two document makers. It shares the counter and the clock with the other and never talks to it.", "reads": ["letterhead"], "store": "store", "ports": [{"name": "make", "dir": "in", "type": "Label", "about": "Make a document with this name"}, {"name": "numbers", "dir": "requires", "request": "NumberRequest", "reply": "Number", "about": "Requires the counter to give the next number", "many": false}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock to say what time it is", "many": false}, {"name": "made", "dir": "out", "type": "Document", "about": "The finished document"}], "promises": ["A document is sent out only once it has both a number and a time.", "A document records how many numbers it was shown as given out at the moment it received its own number."], "publishes": [], "sees": [{"name": "issued", "type": "Issued", "about": "How many numbers had been given out when the request for this document arrived"}], "lines": 42, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}, {"id": "orders.#make", "name": "make", "parent": "orders", "children": [], "kind": "port", "dir": "in", "type": "Label", "reply": null, "purpose": "Make a document with this name", "lines": 0, "many": false, "bundle": null, "senders": ["outside"], "receivers": ["orders"], "replyTo": []}, {"id": "orders.#numbers", "name": "numbers", "parent": "orders", "children": [], "kind": "port", "dir": "requires", "type": "NumberRequest", "reply": "Number", "purpose": "Requires the counter to give the next number", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["counter"], "replyTo": ["orders"]}, {"id": "orders.#clock", "name": "clock", "parent": "orders", "children": [], "kind": "port", "dir": "requires", "type": "TimeRequest", "reply": "Time", "purpose": "Requires the clock to say what time it is", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["outside"], "replyTo": ["orders"]}, {"id": "orders.#made", "name": "made", "parent": "orders", "children": [], "kind": "port", "dir": "out", "type": "Document", "reply": null, "purpose": "The finished document", "lines": 0, "many": false, "bundle": null, "senders": ["orders"], "receivers": ["outside"], "replyTo": []}, {"id": "orders", "name": "orders", "parent": "", "children": ["orders.#make", "orders.#numbers", "orders.#clock", "orders.#made"], "kind": "leaf", "purpose": "Makes one order at a time: gets a number, gets the time, and sends out the finished document.", "role": "One of the two document makers. It shares the counter and the clock with the other and never talks to it.", "reads": ["letterhead"], "store": "store", "ports": [{"name": "make", "dir": "in", "type": "Label", "about": "Make a document with this name"}, {"name": "numbers", "dir": "requires", "request": "NumberRequest", "reply": "Number", "about": "Requires the counter to give the next number", "many": false}, {"name": "clock", "dir": "requires", "request": "TimeRequest", "reply": "Time", "about": "Requires the clock to say what time it is", "many": false}, {"name": "made", "dir": "out", "type": "Document", "about": "The finished document"}], "promises": ["A document is sent out only once it has both a number and a time.", "A document records how many numbers it was shown as given out at the moment it received its own number."], "publishes": [], "sees": [{"name": "issued", "type": "Issued", "about": "How many numbers had been given out when the request for this document arrived"}], "lines": 42, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}, {"id": "counter.#next", "name": "next", "parent": "counter", "children": [], "kind": "port", "dir": "provides", "type": "NumberRequest", "reply": "Number", "purpose": "Gives the next unused number to whoever asks", "lines": 0, "many": true, "bundle": null, "senders": ["invoices", "orders"], "receivers": ["counter"], "replyTo": ["invoices", "orders"]}, {"id": "counter", "name": "counter", "parent": "", "children": ["counter.#next"], "kind": "leaf", "purpose": "Gives out document numbers: 1, 2, 3 and so on, never the same one twice.", "role": "The one thing the two document makers share. Each asks it for a number and gets its own reply.", "reads": [], "store": "store", "ports": [{"name": "next", "dir": "provides", "request": "NumberRequest", "reply": "Number", "about": "Gives the next unused number to whoever asks", "many": true}], "promises": ["No number is given out twice.", "Each reply goes back to the one who asked.", "What it publishes is how many numbers it has given out, which is also the last number it gave."], "publishes": [{"name": "issued", "type": "Issued", "about": "How many numbers have been given out so far"}], "sees": [], "lines": 32, "effects": {}, "state": ["a private state value, held by the runtime"], "defs": []}], "edges": [{"from": "#make_invoice", "to": "invoices", "fromPort": "make_invoice", "toPort": "make", "twoWay": false, "label": "make_invoice -> make (Label)", "why": "Invoices makes invoices."}, {"from": "#make_order", "to": "orders", "fromPort": "make_order", "toPort": "make", "twoWay": false, "label": "make_order -> make (Label)", "why": "Orders makes orders."}, {"from": "invoices", "to": "counter", "fromPort": "numbers", "toPort": "next", "twoWay": true, "label": "numbers requires next: request NumberRequest, reply Number", "why": "Every invoice needs a number nobody else has."}, {"from": "orders", "to": "counter", "fromPort": "numbers", "toPort": "next", "twoWay": true, "label": "numbers requires next: request NumberRequest, reply Number", "why": "Every order needs a number nobody else has, from the same sequence as invoices."}, {"from": "invoices", "to": "#clock", "fromPort": "clock", "toPort": "clock", "twoWay": true, "label": "clock requires clock: request TimeRequest, reply Time", "why": "An invoice is dated, and the time comes from outside."}, {"from": "orders", "to": "#clock", "fromPort": "clock", "toPort": "clock", "twoWay": true, "label": "clock requires clock: request TimeRequest, reply Time", "why": "An order is dated, and the time comes from outside."}, {"from": "invoices", "to": "#documents", "fromPort": "made", "toPort": "documents", "twoWay": false, "label": "made -> documents (Document)", "why": "Finished invoices leave the system here."}, {"from": "orders", "to": "#documents", "fromPort": "made", "toPort": "documents", "twoWay": false, "label": "made -> documents (Document)", "why": "Finished orders leave the system here."}], "glossary": {"types": {"Label": "The name to put on a new document.", "NumberRequest": "A request for the next unused document number.", "Number": "A document number.", "TimeRequest": "A request for the current time.", "Time": "The current time, as a count of seconds.", "Document": "A finished document: its kind, its name, its number, when it was made, and how many documents had been numbered before it was asked for.", "Issued": "How many document numbers have been given out so far."}, "terms": {}}, "reference": {"letterhead": "The fixed wording printed at the top of every document. Nothing in the system changes it."}, "stores": {"store": {"branch": "", "about": "Where what the parts hold is kept across a stop and a start. Each part's state is kept under its own place in the tree, and no part can reach another's."}}, "sees": [{"from": "counter", "fromPort": "issued", "to": "invoices", "toPort": "issued", "type": "Issued", "about": "How many numbers had been given out when the request for this document arrived", "published": "How many numbers have been given out so far", "grants": [{"at": "(root)", "why": "An invoice records how many documents had been numbered before it was asked for."}]}, {"from": "counter", "fromPort": "issued", "to": "orders", "toPort": "issued", "type": "Issued", "about": "How many numbers had been given out when the request for this document arrived", "published": "How many numbers have been given out so far", "grants": [{"at": "(root)", "why": "An order records how many documents had been numbered before it was asked for."}]}]};</script>
+<script>
+// This page draws the parts and the connections between them, and nothing else. A box is a part (a leaf of
+// the tree: the only things that hold code). A line joins two parts that send each other messages, followed
+// through the ports of every branch between them to the parts at the two ends. The branches are not drawn
+// as things: they only give each box its colour.
+const N = new Map(DATA.nodes.map(n => [n.id, n]));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const parts = id => N.get(id).children.filter(c => N.get(c).kind !== 'port');
+const parentOf = id => N.get(id).parent;
+const ancestors = id => { const a = []; let x = id; while (x !== null && x !== undefined) { a.push(x); x = parentOf(x); } return a; };
+const fromPath = p => p.replace(/\//g, '.');
+const name = id => N.get(id).name;
+const pathName = id => ancestors(id).reverse().slice(1).map(name).join(' / ') || name(id);
+const branchName = id => ancestors(id).reverse().slice(1, -1).map(name).join(' / ');
+
+// GRAPH-CORE-BEGIN (plain functions of the data, with no page in them, so that they can be checked outside a browser)
+function graphCore(D) {
+  const NN = new Map(D.nodes.map(n => [n.id, n]));
+  const kids = id => NN.get(id).children.filter(c => NN.get(c).kind !== 'port');
+  const up = id => { const a = []; let x = id; while (x !== null && x !== undefined) { a.push(x); x = NN.get(x).parent; } return a; };
+  const leaves = [];
+  (function walk(id) { const n = NN.get(id); if (n.kind === 'leaf') leaves.push(id); else kids(id).forEach(walk); })(D.nodes.find(n => n.parent === null && n.kind !== 'port').id);
+  const row = new Map(leaves.map((l, i) => [l, i]));
+  // The top branch a part is in (the part itself, if it hangs straight from the root): this gives its colour.
+  const top = id => { const a = up(id); return a.length >= 2 ? a[a.length - 2] : id; };
+  // Every pair of parts that talk, with what travels between them; and what each part hears from or sends outside.
+  const links = new Map(), outside = new Map(leaves.map(l => [l, { from: [], to: [] }]));
+  for (const p of D.nodes) {
+    if (p.kind !== 'port' || p.isBundle || NN.get(p.parent).kind !== 'leaf') continue;
+    const me = p.parent;
+    if (p.dir === 'in' || p.dir === 'provides') {
+      for (const s of p.senders || []) {
+        if (s === 'outside') { outside.get(me).from.push(p); continue; }
+        const from = s.replace(/\//g, '.'); if (!NN.has(from) || from === me) continue;
+        const [a, b] = row.get(from) < row.get(me) ? [from, me] : [me, from], k = a + '|' + b;
+        if (!links.has(k)) links.set(k, { a, b, items: [] });
+        links.get(k).items.push({ from, to: me, port: p, twoWay: p.dir === 'provides' });
+      }
+    } else if ((p.receivers || []).includes('outside')) outside.get(me).to.push(p);
+  }
+  const all = [...links.values()];
+  // A spanning tree of each connected piece, chosen so that the lines left over (the ones that close a loop)
+  // are, where there is a choice, the ones that reach furthest across the tree of branches.
+  const far = l => NN.get(l.a).parent === NN.get(l.b).parent ? 0 : top(l.a) === top(l.b) ? 1 : 2;
+  const boss = new Map(leaves.map(l => [l, l])), find = x => { while (boss.get(x) !== x) { boss.set(x, boss.get(boss.get(x))); x = boss.get(x); } return x; };
+  const inTree = new Set(), adj = new Map(leaves.map(l => [l, []]));
+  for (const l of [...all].sort((p, q) => far(p) - far(q) || row.get(p.a) - row.get(q.a) || row.get(p.b) - row.get(q.b))) {
+    const ra = find(l.a), rb = find(l.b); if (ra === rb) continue;
+    boss.set(ra, rb); inTree.add(l); adj.get(l.a).push(l.b); adj.get(l.b).push(l.a);
+  }
+  const pieces = new Map(); for (const l of leaves) { const r = find(l); if (!pieces.has(r)) pieces.set(r, []); pieces.get(r).push(l); }
+  // Each piece is laid out from its middle part: the one from which the furthest part is nearest.
+  const dist = s => { const d = new Map([[s, 0]]), q = [s]; for (let i = 0; i < q.length; i++) for (const y of adj.get(q[i])) if (!d.has(y)) { d.set(y, d.get(q[i]) + 1); q.push(y); } return d; };
+  const pos = new Map(), parent = new Map(), alone = [];
+  let slot = 0, deepest = 0; const groups = [];
+  const big = [...pieces.values()].filter(p => p.length > 1).sort((p, q) => q.length - p.length);
+  for (const piece of big) {
+    let root = piece[0], best = Infinity;
+    for (const c of piece) { const e = Math.max(...dist(c).values()); if (e < best || (e === best && adj.get(c).length > adj.get(root).length)) { best = e; root = c; } }
+    const first = slot;
+    (function place(id, from, depth) {
+      parent.set(id, from); deepest = Math.max(deepest, depth);
+      const ch = adj.get(id).filter(c => c !== from).sort((p, q) => row.get(p) - row.get(q));
+      if (!ch.length) { pos.set(id, { depth, slot: slot++ }); return; }
+      ch.forEach(c => place(c, id, depth + 1));
+      pos.set(id, { depth, slot: (pos.get(ch[0]).slot + pos.get(ch[ch.length - 1]).slot) / 2 });
+    })(root, null, 0);
+    groups.push({ root, first, last: slot - 1, size: piece.length }); slot += 0.6;
+  }
+  for (const p of pieces.values()) if (p.length === 1) alone.push(p[0]);
+  const loops = all.filter(l => !inTree.has(l));
+  return { leaves, row, top, links: all, outside, inTree, loops, pos, parent, alone, groups, slots: slot, deepest, pieces: pieces.size };
+}
+// GRAPH-CORE-END
+const G = graphCore(DATA), leaves = G.leaves, outside = G.outside;
+const tops = [...new Set(leaves.map(G.top))], colour = id => `var(--c${tops.indexOf(G.top(id)) % 6})`;
+// What one part sees of another (a read): it can look and cannot change. Present only in systems that use it.
+const SEES = (DATA.sees || []).filter(s => s.from && s.to && N.has(s.from) && N.has(s.to) && G.row.has(s.from) && G.row.has(s.to));
+
+// ---------------------------------------------------------------- drawing
+const svg = document.getElementById('svg'), NS = 'http://www.w3.org/2000/svg';
+const S = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+const BW = 236, BH = 50, COLW = 320, ROWH = 66, X0 = 20, TOP = 34, PERROW = 3;
+const XY = new Map();
+for (const [id, p] of G.pos) XY.set(id, { x: X0 + p.depth * COLW, y: TOP + p.slot * ROWH });
+const aloneTop = TOP + G.slots * ROWH + (G.alone.length && G.groups.length ? 40 : 0);
+G.alone.forEach((id, i) => XY.set(id, { x: X0 + (i % PERROW) * COLW, y: aloneTop + Math.floor(i / PERROW) * ROWH }));
+const els = { boxes: new Map(), edges: [] };
+const mid = id => ({ x: XY.get(id).x + BW / 2, y: XY.get(id).y + BH / 2 });
+
+// A curve between two boxes. A parent and child of the layout join side to side. Any other pair joins by
+// whichever sides face each other; two boxes in one column are joined by an arc that bulges out to the right.
+function curve(a, b) {
+  const A = XY.get(a), B = XY.get(b);
+  if (Math.abs(A.x - B.x) < 1) {
+    const x = A.x + BW, y1 = A.y + BH / 2, y2 = B.y + BH / 2, out = Math.min(110, 30 + Math.abs(y2 - y1) * 0.25);
+    return `M${x},${y1} C${x + out},${y1} ${x + out},${y2} ${x},${y2}`;
+  }
+  const [L, R, flip] = A.x < B.x ? [A, B, false] : [B, A, true];
+  const x1 = L.x + BW, y1 = L.y + BH / 2, x2 = R.x, y2 = R.y + BH / 2, h = Math.max(40, (x2 - x1) * 0.5);
+  return flip ? `M${x2},${y2} C${x2 - h},${y2} ${x1 + h},${y1} ${x1},${y1}` : `M${x1},${y1} C${x1 + h},${y1} ${x2 - h},${y2} ${x2},${y2}`;
+}
+
+function draw() {
+  svg.innerHTML = '';
+  const defs = S('defs', {});
+  for (const [k, c] of [['line', 'var(--ink)'], ['loop', 'var(--loop)'], ['see', 'var(--see)']]) {
+    const m = S('marker', { id: 'gh-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
+    S('path', { d: 'M0,1 L10,5 L0,9 z', style: `fill:${c}` }, m);
+  }
+  const edgeLayer = S('g', {}), boxLayer = S('g', {});
+  // Lines. An arrowhead points at the part that is asked or told.
+  for (const l of G.links) {
+    const isLoop = !G.inTree.has(l), k = isLoop ? 'loop' : 'line', d = curve(l.a, l.b);
+    const toB = l.items.some(i => i.to === l.b), toA = l.items.some(i => i.to === l.a);
+    const p = S('path', { class: 'edge' + (isLoop ? ' loop' : ''), d, ...(toB ? { 'marker-end': `url(#gh-${k})` } : {}), ...(toA ? { 'marker-start': `url(#gh-${k})` } : {}) }, edgeLayer);
+    const hit = S('path', { class: 'edge-hit', d }, edgeLayer);
+    hit.addEventListener('mouseenter', ev => { focusLink(l); tip(tipLink(l), ev); }); hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { focus(); hideTip(); }); hit.addEventListener('click', () => showLink(l));
+    els.edges.push({ l, el: p, a: l.a, b: l.b });
+  }
+  for (const s of SEES) {
+    const d = curve(s.from, s.to), p = S('path', { class: 'edge see', d, 'marker-end': 'url(#gh-see)' }, edgeLayer);
+    const hit = S('path', { class: 'edge-hit', d }, edgeLayer);
+    hit.addEventListener('mouseenter', ev => { focusSee(s); tip(tipSee(s), ev); }); hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { focus(); hideTip(); }); hit.addEventListener('click', () => showSee(s));
+    els.edges.push({ s, el: p, a: s.from, b: s.to });
+  }
+  // Boxes.
+  if (G.alone.length) { const t = S('text', { class: 'heading', x: X0, y: aloneTop - 12 }, boxLayer); t.textContent = 'Parts that talk to no other part'; }
+  let W = 0, H = 0;
+  for (const id of leaves) {
+    const n = N.get(id), at = XY.get(id), g = S('g', { class: 'box', transform: `translate(${at.x},${at.y})` }, boxLayer), c = colour(id);
+    S('rect', { x: 0, y: 0, width: BW, height: BH, rx: 8, style: `fill:${c};stroke:${c}` }, g);
+    const t = S('text', { x: 12, y: 21 }, g); t.textContent = n.name;
+    const sub = S('text', { class: 'sub', x: 12, y: 40 }, g); sub.textContent = branchName(id) || name(G.top(id));
+    const o = outside.get(id);
+    if (o.from.length) { const m = S('path', { class: 'mark', d: `M${BW - 22},8 l8,6 l-8,6 z`, style: `fill:${c}` }, g); S('title', {}, m).textContent = `Asked or told from outside in ${o.from.length} way${o.from.length > 1 ? 's' : ''}`; }
+    g.addEventListener('mouseenter', ev => { focus(id); tip(tipNode(id), ev); }); g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', () => { focus(); hideTip(); }); g.addEventListener('click', () => showNode(id));
+    els.boxes.set(id, g); W = Math.max(W, at.x + BW); H = Math.max(H, at.y + BH);
+  }
+  W += 140; H += 30;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+// ---------------------------------------------------------------- highlighting
+function clearOn() { els.boxes.forEach(e => e.classList.remove('on', 'me')); els.edges.forEach(e => e.el.classList.remove('on')); }
+function focus(id) {
+  svg.classList.toggle('focus', id !== undefined); clearOn(); if (id === undefined) return;
+  els.boxes.get(id).classList.add('on', 'me');
+  for (const e of els.edges) if (e.a === id || e.b === id) { e.el.classList.add('on'); els.boxes.get(e.a).classList.add('on'); els.boxes.get(e.b).classList.add('on'); }
+}
+function focusEdge(e) { svg.classList.add('focus'); clearOn(); e.el.classList.add('on'); els.boxes.get(e.a).classList.add('on'); els.boxes.get(e.b).classList.add('on'); }
+function focusLink(l) { focusEdge(els.edges.find(e => e.l === l)); }
+function focusSee(s) { focusEdge(els.edges.find(e => e.s === s)); }
+
+// ---------------------------------------------------------------- words
+const tipEl = document.getElementById('tip');
+function tip(html, ev) { tipEl.innerHTML = html; tipEl.style.display = 'block'; moveTip(ev); }
+function moveTip(ev) { const r = tipEl.getBoundingClientRect(); let tx = ev.clientX + 16, ty = ev.clientY + 14;
+  if (tx + r.width > innerWidth - 8) tx = ev.clientX - r.width - 16; if (ty + r.height > innerHeight - 8) ty = innerHeight - r.height - 8; tipEl.style.left = tx + 'px'; tipEl.style.top = ty + 'px'; }
+function hideTip() { tipEl.style.display = 'none'; }
+const lca = (a, b) => { const s = new Set(ancestors(a)); return ancestors(b).find(x => s.has(x)); };
+const itemWords = i => `${esc(name(i.from))} ${i.twoWay ? 'asks' : 'tells'} ${esc(name(i.to))}: <span class="muted">${esc(i.port.purpose || i.port.name)}</span>`;
+const loopWords = 'This line is drawn dashed because it closes a loop: the two parts were already joined by another way round.';
+function tipNode(id) { const n = N.get(id); return `<b class="t">${esc(n.name)}</b> <span class="muted">· in ${esc(branchName(id) || name(G.top(id)))}</span>` + (n.role ? `<p>${esc(n.role)}</p>` : '') + (n.purpose ? `<p class="muted">${esc(n.purpose)}</p>` : ''); }
+function tipLink(l) { return `<b class="t">${esc(name(l.a))} — ${esc(name(l.b))}</b>` + l.items.map(i => `<p>${itemWords(i)}</p>`).join('') + (G.inTree.has(l) ? '' : `<p class="muted">${loopWords}</p>`); }
+function tipSee(s) { return `<b class="t">${esc(name(s.to))} sees what ${esc(name(s.from))} publishes</b><p class="muted">${esc(s.about || s.published || '')}</p><p class="muted">It can look and cannot change anything.</p>`; }
+
+const panel = document.getElementById('panel');
+const back = `<p class="muted"><a href="#" onclick="showKey();return false">Back to the key</a></p>`;
+function showNode(id) {
+  const n = N.get(id), mine = G.links.filter(l => l.a === id || l.b === id), o = outside.get(id);
+  const sees = SEES.filter(s => s.to === id), seen = SEES.filter(s => s.from === id);
+  panel.innerHTML = `<h2>${esc(n.name)}</h2><div class="muted">${esc(pathName(id))} · ${(n.lines || 0).toLocaleString('en-US')} lines</div>` +
+    (n.role ? `<p class="role">${esc(n.role)}</p>` : '') + (n.purpose ? `<p>${esc(n.purpose)}</p>` : '') +
+    ((n.promises || []).length ? '<h3>What it promises</h3><ul>' + n.promises.map(p => `<li>${esc(p)}</li>`).join('') + '</ul>' : '') +
+    `<h3>What it keeps and reads</h3><p>${(n.state || []).length ? 'It keeps state between messages.' : 'It keeps nothing between messages.'}${(n.reads || []).length ? ' It reads the fixed reference material: ' + esc(n.reads.join(', ')) + '.' : ''}</p>` +
+    (mine.length ? `<h3>Talks to</h3><dl>` + mine.map(l => { const other = l.a === id ? l.b : l.a;
+      return `<dt>${esc(name(other))} <span class="muted" style="font-weight:400">· ${esc(branchName(other) || name(G.top(other)))}</span></dt>` + l.items.map(i => `<dd>${itemWords(i)}</dd>`).join(''); }).join('') + '</dl>' : `<h3>Talks to</h3><p class="muted">No other part. It is asked from outside and answers.</p>`) +
+    (sees.length ? '<h3>Sees</h3><dl>' + sees.map(s => `<dt>${esc(name(s.from))}</dt><dd>${esc(s.about || s.published || '')}</dd>`).join('') + '</dl>' : '') +
+    (seen.length ? '<h3>Seen by</h3><dl>' + seen.map(s => `<dt>${esc(name(s.to))}</dt><dd>${esc(s.published || s.about || '')}</dd>`).join('') + '</dl>' : '') +
+    (o.from.length ? '<h3>Asked or told from outside</h3><dl>' + o.from.map(p => `<dt>${esc(p.name)}</dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    (o.to.length ? '<h3>Reaches outside</h3><dl>' + o.to.map(p => `<dt>${esc(p.name)}</dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') + back;
+}
+function showLink(l) {
+  const far = parentOf(l.a) !== parentOf(l.b);
+  panel.innerHTML = `<h2>${esc(name(l.a))} — ${esc(name(l.b))}</h2><div class="muted">${esc(pathName(l.a))}<br>${esc(pathName(l.b))}</div>` +
+    (G.inTree.has(l) ? '' : `<p class="role">${loopWords} Which of the lines round a loop is the dashed one is a choice made in drawing; the number of dashed lines is not.</p>`) +
+    `<p>${far ? 'The two parts are in different branches, which meet in <b>' + esc(name(lca(l.a, l.b))) + '</b>.' : 'Both parts are in <b>' + esc(name(parentOf(l.a))) + '</b>.'}</p>` +
+    '<h3>What travels along it</h3><dl>' + l.items.map(i => `<dt>${esc(name(i.from))} → ${esc(name(i.to))} <span class="muted" style="font-weight:400">· ${i.twoWay ? 'a question and its answer' : 'a message'}</span></dt><dd>${esc(i.port.purpose || '')}</dd>`).join('') + '</dl>' + back;
+}
+function showSee(s) {
+  panel.innerHTML = `<h2>${esc(name(s.to))} sees ${esc(name(s.from))}</h2><div class="muted">${esc(pathName(s.to))}<br>${esc(pathName(s.from))}</div>` +
+    `<p>${esc(name(s.to))} is shown something ${esc(name(s.from))} publishes, as it stood when the current message arrived from outside. It can look and cannot change anything, so this line is not counted as a loop.</p>` +
+    (s.published ? `<h3>What is published</h3><p>${esc(s.published)}</p>` : '') + (s.about ? `<h3>Why it is seen</h3><p>${esc(s.about)}</p>` : '') + back;
+}
+function showKey() {
+  const root = DATA.nodes.find(n => n.parent === null && n.kind !== 'port'), joined = leaves.length - G.alone.length, nl = G.loops.length;
+  panel.innerHTML = `<h2>${esc(root.name)}</h2>` + (root.purpose ? `<p>${esc(root.purpose)}</p>` : '') +
+    `<h3>What this page shows</h3><p>Every box is a part: a piece that holds code. A line joins two parts that send each other messages. Nothing else is drawn, so this is the picture of what is connected to what.</p>
+     <h3>Key</h3><div class="legend">
+       <span><i style="border-color:var(--ink)"></i>two parts talk; the arrowhead points at the one that is asked or told</span>
+       <span><i style="border-color:var(--loop);border-top-style:dashed"></i>the same, and it closes a loop</span>
+       ${SEES.length ? '<span><i style="border-color:var(--see);border-top-style:dotted"></i>one part sees what another publishes (not counted as a loop)</span>' : ''}
+       <span><b style="display:inline-block;width:0;height:0;border:7px solid transparent;border-left:10px solid var(--muted);vertical-align:-3px;margin-right:6px"></b>in the corner of a box: the part is also asked or told from outside</span></div>
+     <h3>Colours: the branch a part is in</h3><div class="legend">` + tops.map((t, i) => `<span><b class="sw" style="border-color:var(--c${i % 6});background:color-mix(in srgb, var(--c${i % 6}) 15%, transparent)"></b>${esc(name(t))} <span class="muted">· ${leaves.filter(l => G.top(l) === t).length} parts</span></span>`).join('') + `</div>
+     <p class="muted">A branch is a grouping of parts and holds no code of its own. It is not drawn here; it only gives its parts their colour.</p>
+     <h3>Counts</h3><p>${leaves.length} parts. ${G.links.length} pairs of parts talk to each other. ${joined} parts are joined into ${G.groups.length} connected piece${G.groups.length === 1 ? '' : 's'}; ${G.alone.length} talk to no other part.</p>
+     <p>${nl === 0 ? 'There are no loops: the connections form a tree.' : `<b>${nl}</b> line${nl === 1 ? ' closes' : 's close'} a loop (drawn dashed). Take ${nl === 1 ? 'it' : 'them'} away and what is left is a tree.`}</p>
+     <p class="muted">Hover a box to pick out what it talks to; click a box or a line for more.</p>`;
+}
+document.getElementById('count').textContent = `${leaves.length} parts · ${G.links.length} connections · ${G.loops.length} that close a loop`;
+draw(); showKey();
+</script>
+</body>
+</html>
