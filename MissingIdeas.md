@@ -55,7 +55,7 @@ to go.
 
 Evidence: findings 1, 2, 4 and 8.
 
-**Accepted provisionally (David, 2026-12-17): the door as a declared table.** One line for each
+**Not decided: the door as a declared table (proposed by Claude, 2026-12-17).** David: "I can accept that provisionally", by which he means he has to think it over more. Nothing below is agreed. One line for each
 way in: the address and method, who may use it, which root port and message it becomes, and how
 each reply becomes a web answer. The tool writes the door's code from the table and the viewer
 shows it on the root's border. A line can only translate; it has no way to join, keep or decide.
