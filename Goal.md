@@ -118,8 +118,18 @@ whole is still a proposal.
   it stays readable however many paths there are. Backward, it is everything that can affect a
   part. This is the yardstick made visible: how far an effect can reach. It is the per-event form
   of "the reach of a change" in MissingIdeas.md. Reads ("sees") belong in it too. The tool can
-  draw a loose blanket today from the wires alone; with each part declaring what it may send for
-  what it receives, the blanket becomes tight.
+  draw a loose blanket today from the wires alone. It will be too wide, because it assumes a part
+  may send anything after receiving anything. With each part declaring what it may send for what
+  it receives, the blanket becomes tight.
+- **The size of a blanket is a measure.** A small one can be held in mind whole, by a developer
+  or an agent. One that covers most of the graph is a warning, and the tool could count it.
+- **The two views together.** The blanket answers "what is involved?". The walk answers "in what
+  order, and under which conditions?". A developer would usually look at the blanket first, then
+  walk a path inside it. Walking backward ("this part refused; how did we get here?") is likely
+  the most used when something has gone wrong.
+- **What could be shown now.** The loose blanket needs no change to Last or to any part of Theo.
+  It is the one thing in this discussion that does not. The tight blanket and the walk need the
+  new declaration; the reads need "sees". None of it is built.
 - **Feedback** makes a path that can go round any number of times. Walking it, the developer
   simply arrives back at a part already visited, and the viewer says so.
 - **The outside must say its part too.** What the AI agent may send back after an order is not in
