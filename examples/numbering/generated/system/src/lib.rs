@@ -35,6 +35,8 @@ pub struct System {
     r_letterhead: Box<dyn shared::Letterhead>,
     /// The parts that have run since `take_changed` was last asked.
     changed: std::collections::BTreeSet<usize>,
+    /// What counter publishes as `issued`, as it stood when the current outside message arrived. Empty between messages.
+    w2_issued: Option<shared::Issued>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
@@ -42,13 +44,14 @@ pub struct System {
 impl System {
     /// The reference data is supplied from outside, once, and never changes.
     pub fn new(letterhead: Box<dyn shared::Letterhead>) -> Self {
-        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), r_letterhead: letterhead, changed: Default::default(), trace: Vec::new() }
+        Self { s0: Default::default(), s1: Default::default(), s2: Default::default(), r_letterhead: letterhead, changed: Default::default(), w2_issued: None, trace: Vec::new() }
     }
 
     pub fn deliver(&mut self, msg: RootIn) -> Vec<RootOut> {
         let mut q: VecDeque<Task> = VecDeque::new();
         let mut out: Vec<RootOut> = Vec::new();
         let mut budget: u32 = 100000;
+        self.w2_issued = None;
         #[cfg(feature = "restarts")]
         self.restart();
         match msg {
@@ -75,8 +78,9 @@ impl System {
             budget = budget.checked_sub(1).expect("message loop: delivery budget exhausted");
             match task {
                 Task::L0(m) => {
+                    if self.w2_issued.is_none() { self.w2_issued = Some(c_counter::issued(&self.s2)); }
                     let state = std::mem::take(&mut self.s0);
-                    let (state, outs): (c_invoices::State, Vec<c_invoices::Out>) = c_invoices::step(state, m, &*self.r_letterhead);
+                    let (state, outs): (c_invoices::State, Vec<c_invoices::Out>) = c_invoices::step(state, m, &*self.r_letterhead, self.w2_issued.as_ref().expect("kept just above"));
                     self.s0 = state;
                     self.changed.insert(0);
                     for o in outs {
@@ -97,8 +101,9 @@ impl System {
                     }
                 }
                 Task::L1(m) => {
+                    if self.w2_issued.is_none() { self.w2_issued = Some(c_counter::issued(&self.s2)); }
                     let state = std::mem::take(&mut self.s1);
-                    let (state, outs): (c_orders::State, Vec<c_orders::Out>) = c_orders::step(state, m, &*self.r_letterhead);
+                    let (state, outs): (c_orders::State, Vec<c_orders::Out>) = c_orders::step(state, m, &*self.r_letterhead, self.w2_issued.as_ref().expect("kept just above"));
                     self.s1 = state;
                     self.changed.insert(1);
                     for o in outs {
@@ -119,6 +124,7 @@ impl System {
                     }
                 }
                 Task::L2(m) => {
+                    if self.w2_issued.is_none() { self.w2_issued = Some(c_counter::issued(&self.s2)); }
                     let state = std::mem::take(&mut self.s2);
                     let (state, outs): (c_counter::State, Vec<c_counter::Out>) = c_counter::step(state, m);
                     self.s2 = state;
@@ -140,6 +146,7 @@ impl System {
                 }
             }
         }
+        self.w2_issued = None;
         out
     }
 

@@ -7,12 +7,16 @@ use std::collections::VecDeque;
 pub enum RootIn {
     PlaceOrder(shared::Order),
     Restock(shared::Restock),
+    Count(shared::StockQuestion),
+    StockCheck,
 }
 
 #[derive(Debug, Clone)]
 pub enum RootOut {
     Receipt(shared::Receipt),
     Rejected(shared::Rejection),
+    CountReply(shared::StockLevels),
+    Reorder(shared::ReorderList),
 }
 
 enum Task {
@@ -20,6 +24,7 @@ enum Task {
     L1(c_inventory::In),
     L2(c_pricing__line_totals::In),
     L3(c_pricing__tax::In),
+    L4(c_reordering::In),
 }
 
 /// Holds every component's state value between messages.
@@ -29,6 +34,9 @@ pub struct System {
     s1: c_inventory::State, // inventory
     s2: c_pricing__line_totals::State, // pricing/line_totals
     s3: c_pricing__tax::State, // pricing/tax
+    s4: c_reordering::State, // reordering
+    /// What inventory publishes as `stock_levels`, as it stood when the current outside message arrived. Empty between messages.
+    w1_stock_levels: Option<shared::StockLevels>,
     /// Every message delivered so far, in order.
     pub trace: Vec<String>,
 }
@@ -40,6 +48,7 @@ impl System {
         let mut q: VecDeque<Task> = VecDeque::new();
         let mut out: Vec<RootOut> = Vec::new();
         let mut budget: u32 = 100000;
+        self.w1_stock_levels = None;
         match msg {
             RootIn::PlaceOrder(v) => {
                 self.trace.push(format!("(outside).place_order -> coordinator.place_order: {:?}", v));
@@ -48,6 +57,14 @@ impl System {
             RootIn::Restock(v) => {
                 self.trace.push(format!("(outside).restock -> inventory.restock: {:?}", v));
                 q.push_back(Task::L1(c_inventory::In::Restock(v.clone())));
+            }
+            RootIn::Count(v) => {
+                self.trace.push(format!("(outside).count -> inventory.count: {:?}", v));
+                q.push_back(Task::L1(c_inventory::In::Count(v.clone())));
+            }
+            RootIn::StockCheck => {
+                self.trace.push(String::from("(outside).stock_check -> reordering.check"));
+                q.push_back(Task::L4(c_reordering::In::Check));
             }
         }
         while let Some(task) = q.pop_front() {
@@ -79,6 +96,7 @@ impl System {
                     }
                 }
                 Task::L1(m) => {
+                    if self.w1_stock_levels.is_none() { self.w1_stock_levels = Some(c_inventory::stock_levels(&self.s1)); }
                     let state = std::mem::take(&mut self.s1);
                     let (state, outs): (c_inventory::State, Vec<c_inventory::Out>) = c_inventory::step(state, m);
                     self.s1 = state;
@@ -88,12 +106,17 @@ impl System {
                                 self.trace.push(format!("inventory.reserve_reply -> coordinator.stock_reply: {:?}", v));
                                 q.push_back(Task::L0(c_coordinator::In::StockReply(v.clone())));
                             }
+                            c_inventory::Out::CountReply(v) => {
+                                self.trace.push(format!("inventory.count_reply -> (outside).count_reply: {:?}", v));
+                                out.push(RootOut::CountReply(v.clone()));
+                            }
                         }
                     }
                 }
                 Task::L2(m) => {
+                    if self.w1_stock_levels.is_none() { self.w1_stock_levels = Some(c_inventory::stock_levels(&self.s1)); }
                     let state = std::mem::take(&mut self.s2);
-                    let (state, outs): (c_pricing__line_totals::State, Vec<c_pricing__line_totals::Out>) = c_pricing__line_totals::step(state, m);
+                    let (state, outs): (c_pricing__line_totals::State, Vec<c_pricing__line_totals::Out>) = c_pricing__line_totals::step(state, m, self.w1_stock_levels.as_ref().expect("kept just above"));
                     self.s2 = state;
                     for o in outs {
                         match o {
@@ -117,8 +140,29 @@ impl System {
                         }
                     }
                 }
+                Task::L4(m) => {
+                    if self.w1_stock_levels.is_none() { self.w1_stock_levels = Some(c_inventory::stock_levels(&self.s1)); }
+                    let state = std::mem::take(&mut self.s4);
+                    let (state, outs): (c_reordering::State, Vec<c_reordering::Out>) = c_reordering::step(state, m, self.w1_stock_levels.as_ref().expect("kept just above"));
+                    self.s4 = state;
+                    for o in outs {
+                        match o {
+                            c_reordering::Out::Low(v) => {
+                                self.trace.push(format!("reordering.low -> (outside).reorder: {:?}", v));
+                                out.push(RootOut::Reorder(v.clone()));
+                            }
+                        }
+                    }
+                }
             }
         }
+        self.w1_stock_levels = None;
         out
+    }
+
+    /// How many of each item are on hand, for whatever runs the system to look at without asking
+    /// Published by inventory, as it stands now: that is, after the last outside message was handled to the end.
+    pub fn stock_levels(&self) -> shared::StockLevels {
+        c_inventory::stock_levels(&self.s1)
     }
 }

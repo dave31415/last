@@ -10,7 +10,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::{Rejection, Reservation, StockAnswer};
+use shared::{Rejection, Reservation, StockAnswer, StockLevels};
 
 /// Units on hand for each item.
 #[derive(Default)]
@@ -24,8 +24,17 @@ impl State {
     }
 }
 
+/// What inventory publishes: how many of each item are on hand. Worked out from the state alone.
+pub fn stock_levels(state: &State) -> StockLevels {
+    StockLevels { on_hand: state.stock.clone() }
+}
+
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     match msg {
+        In::Count(_) => {
+            let answer = stock_levels(&state);
+            (state, vec![Out::CountReply(answer)])
+        }
         In::Restock(r) => {
             let count = state.stock.entry(r.item).or_insert(0);
             *count = count.saturating_add(r.quantity);

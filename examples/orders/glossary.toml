@@ -6,6 +6,10 @@ Rejection = "Notice that an order was refused, with the reason."
 StockAnswer = "The reply to a request to set stock aside: either it was reserved, or it was not and why."
 Priced = "An order's final price: subtotal, tax and total."
 Subtotal = "An order's total before tax."
+StockLevels = "How many of each item are on hand."
+StockQuestion = "A request to be told how many of each item are on hand."
+ReorderList = "The items that are running low and should be ordered again."
 
 [terms]
+plentiful = "An item is plentiful when ten or more are on hand. A plentiful item is sold a tenth cheaper."
 reserve = "To set stock aside for one order so that no other order can take it."

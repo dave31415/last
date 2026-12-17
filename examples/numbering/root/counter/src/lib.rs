@@ -7,13 +7,18 @@ pub use ports::{Caller, In, Out};
 
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::Number;
+use shared::{Issued, Number};
 
 #[derive(Default)]
 pub struct State {
     last: u32,
 }
 shared::stored!(struct State { last });
+
+/// What the counter publishes: how many numbers it has given out.
+pub fn issued(state: &State) -> Issued {
+    Issued(state.last)
+}
 
 pub fn step(mut state: State, msg: In) -> (State, Vec<Out>) {
     match msg {

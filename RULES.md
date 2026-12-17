@@ -8,7 +8,8 @@ A system is a tree of components. A person reads it as a diagram and never reads
 
 - **A parent** is a directory containing only `component.toml` and one sub-directory per child. It has no code. It names its children and declares the wires between them.
 - **A leaf** is a small Rust crate with one pure function, `step`. All computation lives in leaves.
-- **A wire** carries typed messages. Wires are the only way components affect each other. A wire is either one-way, or request-reply: a request one way and its reply back.
+- **A wire** carries typed messages. Wires are the only way one component changes another. A wire is either one-way, or request-reply: a request one way and its reply back.
+- **A read** lets one component look at a view that another publishes. Nothing can be changed through it. It is the only other kind of connection, and a parent must grant it (see "Seeing what another part publishes").
 - **The shared crate** (`shared/`) holds message types and pure helper functions. Any leaf may use it.
 - **Effects** (database, network, clock, randomness, files) live outside the root. The system asks for them through the root's `out` ports and receives the answers on its `in` ports.
 
@@ -80,13 +81,14 @@ hasher   = { dir = "requires", request = "HasherRequest",  reply = "HasherAnswer
 - A parent may split its own provided port between children: wire `self.p` to the child that receives the request and wire another child's out port to `self.p_reply`.
 - Put an id in the request and repeat it in the reply, because replies can arrive later and in any order.
 
-### Aim for a tree
+### Aim for a tree of messages
 
-In every view, the parts and ports should form a tree when arrow direction is ignored: no loops. The viewer reports the loop count. Ways to get there:
+In every view, the parts and ports, joined by the wires, should form a tree when arrow direction is ignored: no loops. The tree is of messages, because a message is how one part changes another, and the tree is what lets a reader answer "who can change this?". The viewer reports the loop count. Reads are left out of it: a part that only looks at what another publishes is granted a read, which is drawn as a second, lighter layer and counted against a budget of its own (see "Seeing what another part publishes"). Ways to get to a tree:
 
 - Use request-reply ports, so that a request and its reply are one connection and parts do not share a reply port.
 - Give each piece of state to the one part that uses it, so nothing has to be announced to several parts.
-- When several parts need the same facts, have them all connect to the one part that owns those facts, and not to each other.
+- When several parts need the same facts and only look at them, have the part that owns the facts publish a view and have the parent grant it to each. Do not wire a part by message to something it only reads: that is what closes loops.
+- When a part must change facts another part owns, it sends the owner a message, along the tree.
 
 ### The Copy Principle
 
@@ -119,7 +121,7 @@ pub fn step(state: State, msg: In) -> (State, Vec<Out>) { /* ... */ }
 - `State::default()` is the starting state. Use `pub struct State;` when the leaf remembers nothing.
 - `step` must be a pure function of its two arguments. It should not panic; turn bad input into an `out` message.
 
-Not allowed in leaves or the shared crate: `unsafe`, `static` items, atomics, `std`, any `extern` other than `extern crate alloc;`, `include!`/`env!` macros, linker or `#[path]` attributes, extra crate-level attributes, build scripts, and dependencies other than `shared`.
+Not allowed in leaves or the shared crate: `unsafe`, `static` items, atomics, cells (`Cell`, `RefCell` and the like: a value that can be changed through a read-only reference), `std`, any `extern` other than `extern crate alloc;`, `include!`/`env!` macros, linker or `#[path]` attributes, extra crate-level attributes, build scripts, and dependencies other than `shared`.
 
 ## Contracts
 
@@ -129,7 +131,7 @@ Not allowed in leaves or the shared crate: `unsafe`, `static` items, atomics, `s
 
 ## Size budgets
 
-Aim for at most 6 children and 8 ports per component. The checker warns beyond that. If a component is over budget, split it or group related ports; do not raise the budget.
+Aim for at most 6 children and 8 ports per component. The checker warns beyond that. If a component is over budget, split it or group related ports; do not raise the budget. What a component publishes and sees is not counted among its ports; what it sees has a budget of its own, 4 (see "Seeing what another part publishes").
 
 ## Working method
 
@@ -203,6 +205,96 @@ pub fn step(state: State, msg: In, library: &dyn shared::Library) -> (State, Vec
 Reference data is outside the diagram, so nothing a reader of the diagram needs to trust may be decided inside it. A lookup is never told who is asking. It returns what it finds, marked with whatever a part needs in order to decide (who may see it, where it may be sent), and the part that asked does the withholding. A promise such as "a reader sees nothing from a work kept from them" then belongs to a part, with a contract clause and a test, and the test can use a stand-in that hands back everything.
 
 A sign this rule is being broken: a part whose contract test can only check that it passed the right argument to a lookup.
+
+## Seeing what another part publishes
+
+There are two kinds of connection. A **wire** carries messages: it is how one part changes another, or asks it something that must be answered from now. A **read** lets one part look at facts another part owns. The owner publishes a **view**; a parent **grants** it to a reader; the reader is handed it, read-only, with every message. Nothing can be changed through a read, and nothing comes back along it.
+
+Do not confuse this with reference data. Reference data (`reads = [...]`) is fixed material from outside the system that nothing in the system changes. A view is made from the state of a part inside the system, and changes as that part's state changes.
+
+### When to use a read, and when a message
+
+- **A read**, for facts another part owns that you only look at: who a reader is, what is in stock, which orders are open.
+- **A message**, for anything that changes something, and for a question that must be answered from now. A read shows the owner as it stood when the current outside message arrived (see "One moment" below). If the answer must include what has happened since, inside the same outside message, ask by message.
+- A read is not free. It is a dependency: when a part changes what it publishes, every reader is affected. That is why each part has a budget of reads, and why every grant is drawn.
+
+### Publishing a view
+
+A leaf that owns facts may publish one or more views. For each it declares a port and writes one pure function, named after the port, from its state to a value of a shared type:
+
+```toml
+[ports]
+stock_levels = { dir = "publishes", type = "StockLevels", about = "How many of each item are on hand" }
+```
+
+```rust
+pub fn stock_levels(state: &State) -> shared::StockLevels { /* ... */ }
+```
+
+- The type lives in `shared`, like a message type, and needs a glossary entry. Give it methods for looking things up in it (`levels.of("tea")`); that is the only way a reader can ask it a question.
+- Publish a shape made for readers, not the state itself. The part can then still rearrange what it holds.
+- The function is worked out from the state alone. It is called by the generated runtime, never kept by the store, and must give the same value for the same state.
+- The value is made whole each time it is needed: at most once for each outside message, and only when the publisher or one of its readers runs. Keep it small. A view of everything a large part holds is the wrong shape.
+
+### Seeing a view
+
+A reader declares what it sees. It is handed each view with every message, read-only, after any reference data, in the order declared, each argument named after its port:
+
+```toml
+[ports]
+stock_levels = { dir = "sees", type = "StockLevels", about = "How many of each item were on hand when the order arrived, to tell which are plentiful" }
+```
+
+```rust
+pub fn step(state: State, msg: In, stock_levels: &shared::StockLevels) -> (State, Vec<Out>) { /* ... */ }
+// with reference data as well:
+pub fn step(state: State, msg: In, library: &dyn shared::Library, stock_levels: &shared::StockLevels) -> (State, Vec<Out>) { /* ... */ }
+```
+
+- `step` is still a pure function: the same state, message and views give the same result.
+- The checker refuses a `step` that takes a view the manifest does not name, one that omits a view it names, and a leaf that declares `publishes` without the function. A reader that tries to change what it sees does not compile.
+- In a contract test, make the view by hand and pass it in.
+
+### Granting
+
+A read crosses borders exactly as a message does. A parent has `publishes` and `sees` ports of its own, and grants with `[[wires]]`, written from the publishing side to the seeing side: from a child's `publishes` port or one of the parent's own `sees` ports, to a child's `sees` port or one of the parent's own `publishes` ports.
+
+```toml
+[[wires]]
+from = "inventory.stock_levels"
+to = "pricing.stock_levels"
+why = "Pricing sells plentiful items cheaper, so it has to know how many of each are on hand. It only looks."
+```
+
+- The types must match. Every grant needs `why`; every `publishes` and `sees` port needs `about`.
+- One published view may be granted to several readers. A `sees` port takes exactly one grant.
+- A parent cannot grant what was not published, and a view cannot be wired to a message port.
+- Every `publishes` and `sees` port must be connected, on both sides, as for message ports.
+- In messages from the checker a wire between message ports is called a wire and one between views is called a grant. The summary line counts them apart.
+
+### One moment
+
+A reader sees the publisher as it stood when the current outside message arrived, whatever has run since inside `deliver`. If, within one outside message, the publisher runs and changes and a reader runs afterwards, the reader is still shown the earlier value; in the next outside message it is shown the new one. This is what makes a read safe to leave out of the loop rule: nothing can travel round a loop of reads within one message.
+
+So a part must not use a read to learn what another part has just done for the same outside message. That is a message's job.
+
+### The standing test
+
+Asking the owner by message is what a view means; the read is the same answer, handed over without the asking. Wherever the owner also answers the question by message, its contract must hold a clause that the two agree, with a test that compares them after several changes (`examples/orders`, `inventory`: "What it publishes about stock is exactly what it answers when asked by message."). Where there is no such message, a contract clause says what the view shows, with a test (`examples/numbering`, `counter`). The checker does not yet check that such a clause is there.
+
+### At the edge
+
+- A root or group whose own border has a `sees` port is given the value by whatever drives it. The generated `System` has a setter for each, `show_<port>(value)`, and uses the default value of the type until it is set, so such a type needs `Default`.
+- A root or group border `publishes` port gets a getter named after the port, `System::<port>()`. It returns the view as of the last outside message handled to the end.
+- A view may not take a name the generated `System` already uses (`new`, `deliver`, `kept`, `trace` and so on). The checker says so.
+
+### What the checker does with reads
+
+- **Not in the loop rule.** The viewer's loop count ignores reads.
+- **A budget.** `max_sees` in `pow.toml`, 4 unless set. A component with more `sees` ports than that gets a warning. `publishes` and `sees` ports are not counted against `max_ports`. These numbers are provisional.
+- **Loops with a direction.** Reads and messages together can still make real feedback over several messages: A's messages change B, C sees B, and C's messages reach A. The checker looks for these among the leaves (an arrow from A to B when A can send B a message, a request and its reply being two arrows; an arrow from P to R when R sees what P publishes) and gives a warning for every loop through three or more parts that needs at least one read, naming the parts in order. It does not refuse them. For each one, be able to say why it is wanted. Loops made of messages alone are only counted, in one line of the summary. This treatment is provisional too.
+
+The viewer draws reads as dotted lines of their own colour, from publisher to reader, over a picture that was laid out without them. One switch hides them; hovering a part shows its own either way. The side panel of an opened part says what it publishes and what it sees.
 
 ## Keeping state across a stop
 
@@ -329,6 +421,8 @@ The person reading the diagram does not read code. Everything they see when they
 | Every component except the root | `role` | What it does for the parts around it: its place in the parent's picture |
 | Every port | `about` | What crosses here and what it is for |
 | Every wire | `why` | Why these two are connected: what one needs from the other |
+| Every `publishes` and `sees` port | `about` | What is published here, or what the part sees here and what for |
+| Every grant | `why` | Why this part may see that |
 | `glossary.toml`, `[types]` | one entry per message type | What this kind of message is, in plain words |
 | `glossary.toml`, `[terms]` | as needed | Any other word a reader may not know (for example "hash" or "token") |
 
@@ -353,6 +447,9 @@ These follow common usage where there is one.
 | Required port | This component sends requests; someone else replies | Required interface, import, client port, outbound port |
 | In and out ports | One-way messages with no reply | Sender and receiver ports, events |
 | Wire | A connection between two ports, declared by the parent | Connector |
+| View | A value a part publishes from its state for others to look at | Read model, projection, materialised view |
+| Read, grant | A parent's permission for one part to see a view another publishes | Snapshot read |
+| Reference data | Fixed material from outside that parts read and nothing changes | Static data, configuration |
 | Contract | The testable clauses a leaf guarantees | Postconditions and invariants |
 | Shared crate | Types and pure functions any leaf may use | Shared kernel, common schema |
 | `step` | The pure function from state and one message to new state and messages | Transition function, reducer |

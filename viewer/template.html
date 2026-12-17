@@ -76,6 +76,17 @@ aside details { margin-top: 14px; } aside summary { cursor: pointer; color: var(
 aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
 #groupbtn { margin-left: auto; } #groupbtn[hidden] + #glossbtn { margin-left: auto; } #glossbtn { color: var(--blue); cursor: pointer; font-size: 16px; }
 #treelink { color: var(--blue); font-size: 16px; text-decoration: none; } #treelink:hover { text-decoration: underline; }
+/* [sees] begin. Reads: one part sees what another publishes. A second, lighter layer drawn over the wires. */
+:root { --see: #7a4fb5; }
+@media (prefers-color-scheme: dark) { :root { --see: #b79be8; } }
+.read { fill: none; stroke: var(--see); stroke-width: 1.4; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .85; }
+.readhit { fill: none; stroke: transparent; stroke-width: 10; cursor: help; }
+svg.reads-off .read, svg.reads-off .readhit { display: none; }
+svg.reads-off .read.on { display: inline; }
+svg.dim .read { opacity: .12; }
+svg.dim .read.on { opacity: 1; stroke-width: 2; }
+#seesbtn { color: var(--blue); cursor: pointer; font-size: 16px; }
+/* [sees] end */
 /* On a phone: the diagram on top, wide enough to read and scrolled sideways; the text below it. */
 @media (max-width: 760px) {
   html, body { height: auto; }
@@ -392,6 +403,7 @@ function render() {
   }
   document.getElementById('groupbtn').hidden = ![...expanded].some(b => N.get(b).parent === cur);
   hideTip(); renderCrumbs(); showView();
+  seesAfterRender(geo); // [sees] reads are drawn last, over a picture already laid out
 }
 
 function highlight(nodeId, edge) {
@@ -399,6 +411,7 @@ function highlight(nodeId, edge) {
   svg.classList.toggle('dim', !!on);
   for (const e of view.edges) { const hit = on && (e === edge || e.from === nodeId || e.to === nodeId); e.el.classList.toggle('on', !!hit); const mk = `url(#arr-${hit ? 'hi' : e.outside ? 'out' : 'in'})`; e.el.setAttribute('marker-end', mk); if (e.twoWay) e.el.setAttribute('marker-start', mk); }
   for (const v of view.nodes) { const hit = on && (v.id === nodeId || (edge && (edge.from === v.id || edge.to === v.id)) || view.edges.some(e => (e.from === nodeId && e.to === v.id) || (e.to === nodeId && e.from === v.id))); v.el.classList.toggle('on', !!hit); }
+  seesHighlight(nodeId); // [sees]
 }
 
 function go(id) { location.hash = encodeURIComponent(id); }
@@ -496,6 +509,90 @@ if (GLOSS.size) { const b = document.getElementById('glossbtn'); b.hidden = fals
 panel.addEventListener('mouseover', ev => { const t = ev.target.closest && ev.target.closest('.term'); if (t) { const hit = lookup(t.dataset.term); if (hit) showTip(`<b class="t">${esc(hit[0])}</b><p>${esc(hit[1])}</p>`, ev); } });
 panel.addEventListener('mousemove', moveTip);
 panel.addEventListener('mouseout', ev => { if (ev.target.closest && ev.target.closest('.term')) hideTip(); });
+
+// [sees] begin. Reads: one part sees what another publishes, and cannot change it.
+// They come in DATA.sees, a kind of their own, apart from DATA.edges (the wires). So they are not in
+// view.edges: the layout does not know of them and the loop count (cyclo) does not count them.
+// Each entry is one reader and one publisher, both leaves: { from, fromPort, to, toPort, type, about, published, grants }.
+// `from` is null when the view is given from outside the system; `to` is null when the system shows it to the outside.
+const SEES = DATA.sees || [];
+let seesShown = true, readEls = [];
+const seesWho = id => id == null ? 'whatever runs the system' : N.get(id).name;
+const seesWords = r => r.from == null ? `${seesWho(r.to)} sees ${r.toPort}, which is given from outside the system.`
+  : r.to == null ? `Whatever runs the system may look at ${r.toPort}, which ${seesWho(r.from)} publishes.`
+  : `${seesWho(r.to)} sees ${r.fromPort}, which ${seesWho(r.from)} publishes.`;
+// The reads to draw when looking inside `cur`: each end lifted to the box that stands for it here, or null if it is outside this view.
+function viewReads(cur) {
+  const m = new Map();
+  for (const r of SEES) {
+    const inA = r.from != null && r.from !== cur && under(r.from, cur), inB = r.to != null && r.to !== cur && under(r.to, cur);
+    if (!inA && !inB) continue;
+    const a = inA ? rep(r.from, cur).id : null, b = inB ? rep(r.to, cur).id : null;
+    if (a === b) continue; // both ends inside one box: drawn when that box is opened
+    const k = a + '→' + b;
+    if (!m.has(k)) m.set(k, { from: a, to: b, items: [] });
+    m.get(k).items.push(r);
+  }
+  return [...m.values()];
+}
+// The path of one read, given where the boxes already are. Between two boxes in one row it arcs over the
+// top (the wires there run underneath). With one end outside this view it is a short stub at the box's corner.
+function readPath(a, b) {
+  if (a && b) {
+    if (Math.abs(a.y - b.y) < 1) { const s = b.x > a.x ? 1 : -1, y = a.y - a.h / 2, k = Math.min(56, 34 + Math.abs(a.x - b.x) * .12), ax = a.x + 18 * s, bx = b.x - 8 * s; return `M${ax},${y} C${ax},${y - k} ${bx},${y - k} ${bx},${y}`; }
+    const down = b.y > a.y, y1 = a.y + (down ? a.h : -a.h) / 2, y2 = b.y + (down ? -b.h : b.h) / 2, m = Math.max(28, Math.abs(y2 - y1) * .5) * (down ? 1 : -1), ax = a.x + 18, bx = b.x + 18;
+    return `M${ax},${y1} C${ax},${y1 + m} ${bx},${y2 - m} ${bx},${y2}`;
+  }
+  const g = a || b; if (!g) return null;
+  const x = g.x + g.w / 2 - 20, y = g.y - g.h / 2;
+  return a ? `M${x},${y} l10,-20` : `M${x + 10},${y - 20} l-10,20`;
+}
+const tipRead = r => `<b class="t">${esc(seesWho(r.items[0].from))} ⇢ ${esc(seesWho(r.items[0].to))}</b> <span class="muted">· a read, not a wire</span>` + r.items.map(i => `<p>${esc(seesWords(i))}</p>` + [...new Set((i.grants || []).map(g => g.why).filter(Boolean))].map(w => `<p class="muted">${esc(w)}</p>`).join('')).join('') + `<div class="hint">The reader can look and cannot change it. It is shown as it stood when the current outside message arrived.</div>`;
+function drawReads(geo) {
+  readEls = [];
+  svg.classList.toggle('reads-off', !seesShown);
+  if (!SEES.length) return;
+  const m = S('marker', { id: 'arr-see', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, svg.querySelector('defs'));
+  S('path', { d: 'M0,1 L10,5 L0,9 z', fill: 'var(--see)' }, m);
+  const g = S('g', { id: 'reads' }); svg.insertBefore(g, svg.lastChild); // under the boxes, over the wires
+  for (const r of viewReads(cur)) {
+    const d = readPath(r.from != null ? geo.get(r.from) : null, r.to != null ? geo.get(r.to) : null);
+    if (!d) continue;
+    const p = S('path', { d, class: 'read', 'marker-end': 'url(#arr-see)' }, g), hit = S('path', { d, class: 'readhit' }, g);
+    hit.addEventListener('mouseenter', ev => showTip(tipRead(r), ev)); hit.addEventListener('mousemove', moveTip); hit.addEventListener('mouseleave', hideTip);
+    readEls.push({ el: p, from: r.from, to: r.to });
+  }
+}
+// Hovering a part lights up what it sees and who sees it, also when the layer is switched off.
+function seesHighlight(nodeId) {
+  for (const r of readEls) {
+    const hit = nodeId != null && (r.from === nodeId || r.to === nodeId);
+    r.el.classList.toggle('on', hit);
+    if (hit) for (const v of view.nodes) if (v.id === r.from || v.id === r.to) v.el.classList.add('on');
+  }
+}
+// The side panel of the opened part: what it (or a part inside it) publishes, and what it sees.
+function seesPanel(id) {
+  const inside = x => x != null && under(x, id), names = a => esc(listNames(a.map(seesWho)));
+  const pub = SEES.filter(r => inside(r.from)), see = SEES.filter(r => inside(r.to));
+  if (!pub.length && !see.length) return '';
+  const whys = r => [...new Set((r.grants || []).map(g => g.why).filter(Boolean))].map(w => `<dd>${gl(w)}</dd>`).join('');
+  const views = new Map(); for (const r of pub) { const k = r.from + '#' + r.fromPort; if (!views.has(k)) views.set(k, []); views.get(k).push(r); }
+  return (pub.length ? '<h3>What it publishes for others to see</h3><dl>' + [...views.values()].map(rs => `<dt>${esc(rs[0].fromPort)}` + (rs[0].from !== id ? ` <span class="muted" style="font-weight:400">· published by ${esc(seesWho(rs[0].from))}</span>` : '') + `</dt><dd>${gl(rs[0].published || '')}</dd><dd class="muted">What is seen: ${typeDef(rs[0].type)}</dd><dd class="muted">Seen by ${names(rs.map(r => r.to))}. They can look and cannot change it. Changing what is published here affects each of them.</dd>`).join('') + '</dl>' : '') +
+    (see.length ? '<h3>What it sees of other parts</h3><dl>' + see.map(r => `<dt>${esc(r.toPort)}` + (r.to !== id ? ` <span class="muted" style="font-weight:400">· seen by ${esc(seesWho(r.to))}</span>` : '') + `</dt><dd>${gl(r.about || '')}</dd>${whys(r)}<dd class="muted">${r.from == null ? 'Given from outside the system.' : 'Published by ' + esc(seesWho(r.from)) + '.'} Shown as it stood when the current outside message arrived. It can be looked at and not changed.</dd>`).join('') + '</dl>' : '');
+}
+function seesAfterRender(geo) {
+  drawReads(geo);
+  const btn = document.getElementById('seesbtn'); btn.hidden = !SEES.length; btn.textContent = seesShown ? 'Hide what parts see' : 'Show what parts see';
+  if (!WIRES || !SEES.length) return;
+  const n = readEls.length;
+  document.getElementById('load').insertAdjacentHTML('beforeend', `. Reads: <b>${n}</b> (not counted as loops)`);
+  const d = panel.querySelector('details'); if (!d) return;
+  d.insertAdjacentHTML('beforebegin', seesPanel(cur));
+  d.insertAdjacentHTML('beforeend', '<div class="legend"><span><i style="border-color:var(--see);border-top-style:dotted"></i>one part sees what another publishes (a read): it can look and cannot change it. Reads are not wires and are not counted as loops.</span></div>');
+}
+{ const b = document.createElement('a'); b.id = 'seesbtn'; b.hidden = true; document.querySelector('header').insertBefore(b, document.getElementById('treelink')); b.addEventListener('click', () => { seesShown = !seesShown; render(); }); }
+// [sees] end
 
 // ==== BLANKET (begin) ====================================================================================
 // The blanket: every part a message can reach from a starting place (forward), or every part that can lead

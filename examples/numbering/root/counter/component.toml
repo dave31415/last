@@ -4,6 +4,7 @@ leaf = true
 
 [ports]
 next = { dir = "provides", request = "NumberRequest", reply = "Number", many = true, about = "Gives the next unused number to whoever asks" }
+issued = { dir = "publishes", type = "Issued", about = "How many numbers have been given out so far" }
 
 [[contract]]
 text = "No number is given out twice."
@@ -12,3 +13,7 @@ test = "numbers_are_never_repeated"
 [[contract]]
 text = "Each reply goes back to the one who asked."
 test = "the_reply_names_its_caller"
+
+[[contract]]
+text = "What it publishes is how many numbers it has given out, which is also the last number it gave."
+test = "publishes_how_many_were_given_out"

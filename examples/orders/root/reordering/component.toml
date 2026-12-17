@@ -1,0 +1,12 @@
+purpose = "Says which items are running low, so that more can be ordered."
+role = "Looks at the stock counts when asked and lists what is nearly gone. It changes nothing."
+leaf = true
+
+[ports]
+check = { dir = "in", about = "Asks which items are running low" }
+low = { dir = "out", type = "ReorderList", about = "The items that are running low" }
+stock_levels = { dir = "sees", type = "StockLevels", about = "How many of each item are on hand, to find the ones that are nearly gone" }
+
+[[contract]]
+text = "It lists every item that inventory has counted and of which fewer than three are on hand, and no others."
+test = "lists_what_is_low_and_nothing_else"

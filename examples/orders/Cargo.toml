@@ -4,9 +4,11 @@ resolver = "3"
 members = [
     "shared",
     "generated/system",
+    "generated/groups/pricing",
     "root/coordinator",
     "root/inventory",
     "root/pricing/line_totals",
     "root/pricing/tax",
+    "root/reordering",
     "acceptance",
 ]
