@@ -84,6 +84,27 @@ aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px
   aside { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
   #tip { max-width: calc(100vw - 24px); }
 }
+/* ==== BLANKET (begin): everything an event can reach, lit at once. Kept together so that it merges cleanly. ==== */
+:root { --bl:#b45309; --blfill:#fdf1e3; }
+@media (prefers-color-scheme: dark) { :root { --bl:#f2a541; --blfill:#33270f; } }
+#blanketbar { padding: 10px 16px; border-bottom: 2px solid var(--bl); background: var(--blfill); font-size: 17px; line-height: 1.45; }
+#blanketbar[hidden] { display: none; }
+#blanketbar p { margin: 0 0 4px; }
+#blanketbar .bk-note { color: var(--muted); font-size: 15px; }
+.bk-btn { font: inherit; font-size: 16px; padding: 6px 12px; margin: 6px 8px 0 0; border: 1.5px solid var(--bl); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.bk-btn[aria-pressed="true"] { background: var(--bl); border-color: var(--bl); color: #fff; }
+.bk-pick { margin: 8px 0 6px; padding: 8px 10px; border-left: 3px solid var(--bl); background: var(--blfill); }
+.bk-pick p { margin: 0; }
+svg.blanket .edge { opacity: .08; }
+svg.blanket .node { opacity: .25; }
+svg.blanket .edge.bl { opacity: 1; stroke: var(--bl); }
+svg.blanket .node.bl { opacity: 1; }
+svg.blanket .node.bl rect.main { stroke: var(--bl); stroke-width: 2.6; }
+svg.blanket .node.bk-here rect.main { stroke: var(--hi); stroke-width: 3.2; }
+.node text.bk-count { display: none; fill: var(--bl); font-size: 12px; font-weight: 600; text-anchor: middle; }
+svg.blanket .node.bl text.bk-count { display: block; }
+tr.bk-row { cursor: pointer; } tr.bk-row:hover td { color: var(--bl); }
+/* ==== BLANKET (end) ==== */
 </style>
 </head>
 <body>
@@ -475,6 +496,168 @@ if (GLOSS.size) { const b = document.getElementById('glossbtn'); b.hidden = fals
 panel.addEventListener('mouseover', ev => { const t = ev.target.closest && ev.target.closest('.term'); if (t) { const hit = lookup(t.dataset.term); if (hit) showTip(`<b class="t">${esc(hit[0])}</b><p>${esc(hit[1])}</p>`, ev); } });
 panel.addEventListener('mousemove', moveTip);
 panel.addEventListener('mouseout', ev => { if (ev.target.closest && ev.target.closest('.term')) hideTip(); });
+
+// ==== BLANKET (begin) ====================================================================================
+// The blanket: every part a message can reach from a starting place (forward), or every part that can lead
+// to it (backward), lit at once. This is the loose blanket: it is worked out from the wires alone and assumes
+// that a part may send on any of its out ports after receiving anything, so it can be too wide, never too
+// narrow. The outside is not followed round: a message that leaves the system is not taken to cause what
+// the outside sends back in. Everything here is kept in this block so that it merges cleanly.
+// BLANKET-CORE-BEGIN (plain functions of the data, with no page in them, so that they can be checked outside a browser)
+function blanketCore(D) {
+  const NN = new Map(D.nodes.map(n => [n.id, n]));
+  const root = D.nodes.find(n => n.parent === null && n.kind !== 'port').id;
+  const pidOf = (c, p) => (c ? c + '.' : '') + '#' + p;
+  const K = (c, f) => c + '|' + f;
+  // A request-reply port is two one-way ports underneath: the request, and `<name>_reply` going back.
+  const dirOf = (c, p) => { const n = NN.get(pidOf(c, p)); return n ? n.dir : null; };
+  const flat = (c, p, need) => { const d = dirOf(c, p); return d === 'provides' ? (need === 'in' ? p : p + '_reply') : d === 'requires' ? (need === 'out' ? p : p + '_reply') : p; };
+  // The one-way hops a drawn wire stands for: one, or two for a request-reply wire (the request, and the reply back).
+  function hopsOf(e) {
+    const a = NN.get(e.from), b = NN.get(e.to), aSelf = a.kind === 'port', bSelf = b.kind === 'port';
+    const A = aSelf ? a.parent : e.from, B = bSelf ? b.parent : e.to;
+    const hs = [[K(A, flat(A, e.fromPort, aSelf ? 'in' : 'out')), K(B, flat(B, e.toPort, bSelf ? 'out' : 'in'))]];
+    if (e.twoWay) hs.push([K(B, flat(B, e.toPort, bSelf ? 'in' : 'out')), K(A, flat(A, e.fromPort, aSelf ? 'out' : 'in'))]);
+    return hs;
+  }
+  // What can arrive at a component, and what can leave it.
+  const sides = c => {
+    const ins = [], outs = [];
+    for (const p of (NN.get(c).ports || [])) {
+      const n = p.name;
+      if (p.dir === 'in') ins.push(n); else if (p.dir === 'out') outs.push(n);
+      else if (p.dir === 'provides') { ins.push(n); outs.push(n + '_reply'); }
+      else if (p.dir === 'requires') { outs.push(n); ins.push(n + '_reply'); }
+    }
+    return { ins: ins.map(f => K(c, f)), outs: outs.map(f => K(c, f)) };
+  };
+  const fwd = new Map(), back = new Map(), add = (m, a, b) => { if (!m.has(a)) m.set(a, []); m.get(a).push(b); };
+  const leaves = D.nodes.filter(n => n.kind === 'leaf').map(n => n.id), inOf = new Map(), outOf = new Map();
+  for (const L of leaves) {
+    const s = sides(L); s.ins.forEach(k => inOf.set(k, L)); s.outs.forEach(k => outOf.set(k, L));
+    for (const a of s.ins) for (const b of s.outs) { add(fwd, a, b); add(back, b, a); }   // the looseness: anything in may lead to anything out
+  }
+  for (const e of D.edges) for (const [a, b] of hopsOf(e)) { add(fwd, a, b); add(back, b, a); }
+  const R = sides(root);
+  function reach(start, dir) {
+    const m = dir === 'back' ? back : fwd, seen = new Set(start), todo = [...start];
+    while (todo.length) { const k = todo.pop(); for (const x of m.get(k) || []) if (!seen.has(x)) { seen.add(x); todo.push(x); } }
+    return seen;
+  }
+  // Forward, a leaf is in the blanket if a message can arrive at it; backward, if it can send something that leads here.
+  function blanket(start, dir) {
+    const visited = reach(start, dir), own = dir === 'back' ? outOf : inOf, got = new Set(), st = new Set(start);
+    for (const k of visited) if (own.has(k)) got.add(own.get(k));
+    const border = (dir === 'back' ? R.ins : R.outs).filter(k => visited.has(k) && !st.has(k));
+    return { visited, leaves: got, border, dir };
+  }
+  const portKeys = id => { const n = NN.get(id); if (!n || n.kind !== 'port') return []; if (n.isBundle) return n.members.flatMap(portKeys); return n.dir === 'provides' || n.dir === 'requires' ? [K(n.parent, n.name), K(n.parent, n.name + '_reply')] : [K(n.parent, n.name)]; };
+  const partKeys = id => sides(id).ins;
+  const leavesUnder = id => leaves.filter(x => id === '' || x === id || x.startsWith(id + '.'));
+  // A port on the root's edge, in words.
+  const keyName = k => { const f = k.slice(k.indexOf('|') + 1), base = f.replace(/_reply$/, ''); return f !== base && dirOf(root, base) === 'requires' ? `the reply from ${base}` : f !== base && dirOf(root, base) === 'provides' ? `the reply to ${base}` : f; };
+  const waysIn = R.ins.map(k => ({ key: k, name: keyName(k), size: blanket([k], 'fwd').leaves.size })).sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
+  return { root, leaves, hopsOf, portKeys, partKeys, blanket, leavesUnder, keyName, waysIn, rootIns: R.ins, rootOuts: R.outs };
+}
+// BLANKET-CORE-END
+if (WIRES) {
+  const BKC = blanketCore(DATA), BK = { start: null, dir: 'fwd', res: null }, NL = BKC.leaves.length;
+  const bar = document.createElement('div'); bar.id = 'blanketbar'; bar.hidden = true;
+  document.body.insertBefore(bar, document.querySelector('main'));
+  const bkResult = () => BK.res || (BK.res = BKC.blanket(BK.start.keys, BK.dir));
+  const bkSet = (start, dir) => { BK.start = start; BK.dir = dir; BK.res = null; hideTip(); bkPaint(); bar.scrollIntoView && bar.scrollIntoView({ block: 'nearest' }); };
+  const startPart = (id, dir) => bkSet({ kind: 'part', id, keys: BKC.partKeys(id) }, dir);
+  const startPort = (id, dir) => bkSet({ kind: 'port', id, keys: BKC.portKeys(id) }, dir);
+  const startWayIn = key => bkSet({ kind: 'wayin', id: key, keys: [key] }, 'fwd');
+  const bkClear = () => { BK.start = null; BK.res = null; svg.classList.remove('blanket'); _bkHighlight(); bar.hidden = true; };
+  const names = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : (a[0] || '');
+  function bkEvent() {
+    const s = BK.start, n = N.get(s.id);
+    if (s.kind === 'wayin') return `a message arriving from outside at <b>${esc(BKC.keyName(s.id))}</b>`;
+    if (s.kind === 'part') return s.id === BKC.root ? `a message arriving at any way into <b>${esc(n.name)}</b>` : `a message arriving at <b>${esc(n.name)}</b>`;
+    const two = n.dir === 'provides' || n.dir === 'requires';
+    return `a message through the port <b>${esc(n.name)}</b> of <b>${esc(N.get(n.parent).name)}</b>` + (two ? ' (the request or its reply)' : '');
+  }
+  function bkPaint() {
+    if (!BK.start) { bar.hidden = true; return; }
+    const r = bkResult(), fwd = r.dir === 'fwd', rootName = N.get(BKC.root).name;
+    // The view: lit parts and wires, everything else dimmed.
+    svg.classList.add('blanket');
+    const defs = svg.querySelector('defs');
+    if (defs && !defs.querySelector('#arr-bl')) { const m = S('marker', { id: 'arr-bl', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs); S('path', { d: 'M0,1 L10,5 L0,9 z', fill: 'var(--bl)' }, m); }
+    for (const e of view.edges) {
+      const lit = e.items.some(i => BKC.hopsOf(i).some(([a, b]) => r.visited.has(a) && r.visited.has(b)));
+      e.el.classList.toggle('bl', lit);
+      if (lit) { e.el.setAttribute('marker-end', 'url(#arr-bl)'); if (e.twoWay) e.el.setAttribute('marker-start', 'url(#arr-bl)'); }
+    }
+    for (const v of view.nodes) {
+      const n = N.get(v.id); let lit;
+      v.el.querySelectorAll('.bk-count').forEach(x => x.remove());
+      if (n.kind === 'port') lit = BKC.portKeys(v.id).some(k => r.visited.has(k));
+      else if (n.kind === 'leaf') lit = r.leaves.has(v.id);
+      else {
+        const all = BKC.leavesUnder(v.id), k = all.filter(x => r.leaves.has(x)).length; lit = k > 0;
+        const w = +v.el.querySelector('rect.main').getAttribute('width');
+        S('text', { class: 'bk-count', x: w / 2, y: -9 }, v.el).textContent = `${k} of its ${all.length} parts`;
+      }
+      v.el.classList.toggle('bl', !!lit);
+      v.el.classList.toggle('bk-here', v.id === BK.start.id);
+    }
+    // The line of text: what is shown, and its size.
+    const k = r.leaves.size, ev = bkEvent();
+    let html = `<p>${fwd ? `Everything ${ev} can reach` : `Everything that can lead to ${ev}`}: <b>${k}</b> of ${NL} parts.`;
+    if (cur !== BKC.root && N.get(cur).kind === 'group') { const all = BKC.leavesUnder(cur); html += ` Inside ${esc(N.get(cur).name)}: <b>${all.filter(x => r.leaves.has(x)).length}</b> of its ${all.length}.`; }
+    html += '</p>';
+    // The ports on the root's edge, with the replies gathered: "a and b; the replies to c, d and e".
+    const ns = r.border.map(x => BKC.keyName(x)), rx = /^the reply (to|from) /, gather = (w, s) => { const a = ns.filter(x => x.startsWith(`the reply ${w} `)).map(x => esc(x.slice(11 + w.length))); return a.length ? [`the ${a.length > 1 ? 'replies' : 'reply'} ${w} ${names(a)}`] : []; };
+    const words = [...(ns.some(x => !rx.test(x)) ? [names(ns.filter(x => !rx.test(x)).map(esc))] : []), ...gather('to'), ...gather('from')].join('; ');
+    if (fwd) html += ns.length ? `<p>It can leave the system by ${ns.length} of the ports on the edge of ${esc(rootName)}: ${words}. Whatever leaves can make the outside send something back in, such as a reply; that round is not followed here.</p>`
+                                   : `<p>It does not leave the system: no port on the edge of ${esc(rootName)} is reached.</p>`;
+    else html += (ns.length ? `<p>From outside, it can be started at ${ns.length} of the ways in: ${words}.</p>` : `<p>No way in from outside leads here.</p>`) + (k === 0 ? '<p>Nothing inside the system can lead to it: it comes only from outside.</p>' : '') +
+                 `<p class="bk-note">What the system sends out is not taken to cause what the outside sends back in; that round is not followed.</p>`;
+    html += `<p class="bk-note">This is the loose blanket, worked out from the wires alone. It assumes a part may send anything after receiving anything, so it can be too wide, never too narrow. Lit: the parts in it; a box that opens says how many of its parts are in it.</p>`;
+    html += `<button class="bk-btn" data-bk="fwd" aria-pressed="${fwd}">What can it affect?</button><button class="bk-btn" data-bk="back" aria-pressed="${!fwd}">What can affect it?</button><button class="bk-btn" data-bk="clear">Clear</button>`;
+    bar.innerHTML = html; bar.hidden = false;
+  }
+  bar.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-bk]'); if (!b || !BK.start) return;
+    if (b.dataset.bk === 'clear') bkClear(); else { BK.dir = b.dataset.bk; BK.res = null; bkPaint(); }
+  });
+  // Choosing where to start: from the part whose inside is open, or from a port's explanation, or from the table of ways in.
+  const pickHtml = (what, kind, id) => `<div class="bk-pick"><p><b>The blanket</b>: light up everything ${what} can reach, or everything that can lead to it, in every view until cleared.</p><button class="bk-btn" data-bk-${kind}="${esc(id)}" data-dir="fwd">What can it affect?</button><button class="bk-btn" data-bk-${kind}="${esc(id)}" data-dir="back">What can affect it?</button></div>`;
+  const afterTitle = html => { const h = panel.querySelector('h2'); if (h) h.insertAdjacentHTML('afterend', html); };
+  const _bkShowView = showView;
+  showView = function () {
+    _bkShowView();
+    if (cur === BKC.root) afterTitle(`<div class="bk-pick"><p><b>The blanket</b>: to light up everything a way in can reach, click one of the ports on the top edge, or pick one under “Measurements and key”.</p></div>`);
+    else afterTitle(pickHtml('a message arriving here', 'part', cur));
+    const d = panel.querySelector('details');
+    if (d) d.insertAdjacentHTML('beforeend', `<h3>Whole system: the blanket of each way in</h3><p class="muted">How many of the ${NL} parts a message arriving from outside can reach (the loose blanket). A way in whose blanket covers most of the system is a warning. Click a row to light it up.</p><table class="kv">` +
+      BKC.waysIn.map(w => `<tr class="bk-row" data-bk-wayin="${esc(w.key)}"><td>${esc(w.name)}</td><td>${w.size} of ${NL}</td></tr>`).join('') + '</table>');
+  };
+  const _bkShowNode = showNode;
+  showNode = function (id) {
+    _bkShowNode(id);
+    const n = N.get(id);
+    if (n.kind === 'port' && !n.isBundle) afterTitle(pickHtml('a message through this port', 'port', id));
+  };
+  panel.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-bk-part],[data-bk-port],[data-bk-wayin]'); if (!t) return;
+    if (t.dataset.bkWayin) startWayIn(t.dataset.bkWayin);
+    else if (t.dataset.bkPart !== undefined) startPart(t.dataset.bkPart, t.dataset.dir);
+    else startPort(t.dataset.bkPort, t.dataset.dir);
+  });
+  // Keep the blanket through moving down or up the tree, and through hovering.
+  const _bkRender = render;
+  render = function () { _bkRender(); bkPaint(); };
+  const _bkHighlight = highlight;
+  highlight = function (nodeId, edge) {
+    if (!BK.start) return _bkHighlight(nodeId, edge);
+    if (nodeId != null || edge) { svg.classList.remove('blanket'); _bkHighlight(nodeId, edge); }
+    else { _bkHighlight(); bkPaint(); }
+  };
+}
+// ==== BLANKET (end) ======================================================================================
 
 { const id = decodeURIComponent(location.hash.slice(1)); if (canOpen(id)) cur = id; }
 render();
