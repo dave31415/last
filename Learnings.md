@@ -170,6 +170,15 @@ What it shows:
 - Ports mix asking and changing. `usage.requests` counts a question, sets limits and lists people
   through one port. The tool cannot tell a read from a change until such ports are split.
 
+**A second count that differs (2026-12-17).** The tool now counts loops with a direction itself,
+and for Theo it prints 9 through three or more parts, made of messages alone, where the sorting
+above found one. The two counts are of different things. The tool takes an arrow wherever one
+part can send another a message, a reply included, and does not know whether a reply to one part
+has anything to do with a request from another; so its 9 is an upper limit. The sorting above
+judged, from the ports' descriptions, what each part does with what it receives; so its one is a
+judgement, not a measurement. The true number lies between, and cannot be had until each part
+declares what it may send for what it receives.
+
 ## The door, counted (2026-12-17)
 
 The baseline for stage 0 of [Plan.md](Plan.md). An agent read every door file in full, at commit
