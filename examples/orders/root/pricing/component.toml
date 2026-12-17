@@ -4,6 +4,7 @@ children = ["line_totals", "tax"]
 
 [ports]
 price = { dir = "provides", request = "Order", reply = "Priced", about = "Prices an order" }
+stock_levels = { dir = "sees", type = "StockLevels", about = "How many of each item were on hand when the order arrived, to tell which are plentiful" }
 
 [[wires]]
 from = "self.price"
@@ -17,3 +18,8 @@ why = "Tax is worked out on the subtotal."
 from = "tax.priced"
 to = "self.price_reply"
 why = "The total with tax is the reply to whoever requested the price."
+
+[[wires]]
+from = "self.stock_levels"
+to = "line_totals.stock_levels"
+why = "Adding up the lines is where a plentiful item is made cheaper."

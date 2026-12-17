@@ -44,3 +44,25 @@ fn a_clock_reply_reaches_only_the_part_that_asked() {
     let out = sys.deliver(RootIn::ClockReply(*who_a, Time(9)));
     assert!(matches!(out.as_slice(), [RootOut::Documents(d)] if d.kind == "invoice" && d.time == 9), "{out:?}");
 }
+
+/// One moment. A maker asks the counter for a number and gets the reply inside one outside message.
+/// The counter has moved on by the time the maker runs again, but the maker is still shown the
+/// count as it stood when that outside message arrived. In the next outside message it is shown the new count.
+/// `check` runs this a second time with every state kept as bytes and brought back before every message.
+#[test]
+fn a_maker_sees_the_count_as_it_stood_when_the_request_arrived() {
+    let mut sys = System::new(Box::new(Paper));
+    let a = run(&mut sys, RootIn::MakeInvoice(Label("first".into())), 100);
+    assert!(matches!(a.as_slice(), [RootOut::Documents(d)] if d.number == 1 && d.earlier == 0), "{a:?}");
+    assert!(sys.trace.iter().any(|t| t.contains(".next_reply -> ") && t.contains(".numbers_reply")), "the counter ran before the maker ran again: {:#?}", sys.trace);
+    let b = run(&mut sys, RootIn::MakeOrder(Label("second".into())), 200);
+    assert!(matches!(b.as_slice(), [RootOut::Documents(d)] if d.number == 2 && d.earlier == 1), "{b:?}");
+    // Two begun before either is finished: each still sees the count from its own outside message.
+    let i = sys.deliver(RootIn::MakeInvoice(Label("third".into())));
+    let o = sys.deliver(RootIn::MakeOrder(Label("fourth".into())));
+    let (RootOut::Clock(who_i, _), RootOut::Clock(who_o, _)) = (&i[0], &o[0]) else { panic!("{i:?} {o:?}") };
+    let o = sys.deliver(RootIn::ClockReply(*who_o, Time(7)));
+    let i = sys.deliver(RootIn::ClockReply(*who_i, Time(9)));
+    assert!(matches!(i.as_slice(), [RootOut::Documents(d)] if d.number == 3 && d.earlier == 2), "{i:?}");
+    assert!(matches!(o.as_slice(), [RootOut::Documents(d)] if d.number == 4 && d.earlier == 3), "{o:?}");
+}

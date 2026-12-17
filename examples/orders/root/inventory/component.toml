@@ -5,6 +5,8 @@ leaf = true
 [ports]
 restock = { dir = "in", type = "Restock", about = "New stock arriving" }
 reserve = { dir = "provides", request = "Order", reply = "StockAnswer", about = "Sets stock aside for an order, or says what is missing" }
+count = { dir = "provides", request = "StockQuestion", reply = "StockLevels", about = "Says how many of each item are on hand" }
+stock_levels = { dir = "publishes", type = "StockLevels", about = "How many of each item are on hand" }
 
 [[contract]]
 text = "Stock is taken for a whole order or not at all."
@@ -15,3 +17,6 @@ test = "never_negative"
 [[contract]]
 text = "Every reserve request gets exactly one answer."
 test = "one_answer_per_request"
+[[contract]]
+text = "What it publishes about stock is exactly what it answers when asked by message."
+test = "the_view_and_the_answer_by_message_agree"

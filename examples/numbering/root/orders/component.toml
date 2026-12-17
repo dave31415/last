@@ -8,7 +8,12 @@ make = { dir = "in", type = "Label", about = "Make a document with this name" }
 numbers = { dir = "requires", request = "NumberRequest", reply = "Number", about = "Requires the counter to give the next number" }
 clock = { dir = "requires", request = "TimeRequest", reply = "Time", about = "Requires the clock to say what time it is" }
 made = { dir = "out", type = "Document", about = "The finished document" }
+issued = { dir = "sees", type = "Issued", about = "How many numbers had been given out when the request for this document arrived" }
 
 [[contract]]
 text = "A document is sent out only once it has both a number and a time."
 test = "needs_number_and_time"
+
+[[contract]]
+text = "A document records how many numbers it was shown as given out at the moment it received its own number."
+test = "records_how_many_came_before"

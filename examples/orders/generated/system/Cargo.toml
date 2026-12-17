@@ -11,3 +11,4 @@ c_coordinator = { path = "../../root/coordinator" }
 c_inventory = { path = "../../root/inventory" }
 c_pricing__line_totals = { path = "../../root/pricing/line_totals" }
 c_pricing__tax = { path = "../../root/pricing/tax" }
+c_reordering = { path = "../../root/reordering" }

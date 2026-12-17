@@ -1,14 +1,18 @@
-purpose = "Adds up price times quantity over the lines of an order."
+purpose = "Adds up price times quantity over the lines of an order, with a tenth off each line of an item that is plentiful."
 role = "The first step of pricing: the total before tax."
 leaf = true
 
 [ports]
 order = { dir = "in", type = "Order", about = "The order to add up" }
 subtotal = { dir = "out", type = "Subtotal", about = "The total before tax" }
+stock_levels = { dir = "sees", type = "StockLevels", about = "How many of each item were on hand when the order arrived, to tell which are plentiful" }
 
 [[contract]]
 text = "The subtotal is the sum of unit price times quantity for every line."
 test = "sums_every_line"
+[[contract]]
+text = "A line of an item that is plentiful costs a tenth less, rounded in the customer's favour. Other lines cost the full price."
+test = "plentiful_items_cost_a_tenth_less"
 [[contract]]
 text = "It keeps nothing between orders."
 test = "same_order_same_answer"

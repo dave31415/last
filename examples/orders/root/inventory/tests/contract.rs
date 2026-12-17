@@ -1,5 +1,5 @@
-use c_inventory::{step, In, Out, State};
-use shared::{Line, Order, Restock, StockAnswer};
+use c_inventory::{step, stock_levels, In, Out, State};
+use shared::{Line, Order, Restock, StockAnswer, StockQuestion};
 
 fn stocked(items: &[(&str, u32)]) -> State {
     items.iter().fold(State::default(), |s, (item, quantity)| step(s, In::Restock(Restock { item: (*item).into(), quantity: *quantity })).0)
@@ -38,4 +38,26 @@ fn one_answer_per_request() {
     assert_eq!(out.len(), 1);
     let (_, out) = step(s, In::Reserve(order(&[("coffee", 1)])));
     assert_eq!(out.len(), 1);
+}
+
+/// The standing test for a published view: asking by message is what the view means, so after every
+/// change the two must say the same.
+#[test]
+fn the_view_and_the_answer_by_message_agree() {
+    let agree = |s: State| -> State {
+        let seen = stock_levels(&s);
+        let (s, out) = step(s, In::Count(StockQuestion));
+        assert!(matches!(out.as_slice(), [Out::CountReply(told)] if *told == seen), "seen {seen:?}, told {out:?}");
+        assert_eq!(stock_levels(&s), seen, "asking changes nothing");
+        s
+    };
+    agree(State::default());
+    let s = agree(stocked(&[("tea", 5), ("cup", 1)]));
+    let (s, _) = step(s, In::Reserve(order(&[("tea", 2), ("cup", 1)])));
+    let s = agree(s);
+    assert_eq!((stock_levels(&s).of("tea"), stock_levels(&s).of("cup")), (3, 0));
+    let (s, _) = step(s, In::Reserve(order(&[("tea", 9)])));
+    let s = agree(s);
+    let (s, _) = step(s, In::Restock(Restock { item: "cup".into(), quantity: 4 }));
+    agree(s);
 }

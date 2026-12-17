@@ -26,6 +26,8 @@ pub struct Document {
     pub label: String,
     pub number: u32,
     pub time: u64,
+    /// How many documents had been numbered when this one was asked for.
+    pub earlier: u32,
 }
 
 /// What a document maker remembers while it waits for its number and the time.
@@ -33,11 +35,17 @@ pub struct Document {
 pub struct Draft {
     pub label: Option<String>,
     pub number: Option<u32>,
+    pub earlier: Option<u32>,
 }
-stored!(struct Draft { label, number });
+stored!(struct Draft { label, number, earlier });
 
 /// Reference data: the fixed wording printed at the top of every document. A part that says it
 /// reads the letterhead is handed one of these with each message. It can only be looked at.
 pub trait Letterhead {
     fn heading(&self) -> &str;
 }
+
+/// A view: how many numbers the counter has given out. The counter publishes it; a part that is
+/// granted it is handed it with each message, as it stood when the current outside message arrived.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Issued(pub u32);

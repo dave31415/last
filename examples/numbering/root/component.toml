@@ -42,3 +42,13 @@ why = "Finished invoices leave the system here."
 from = "orders.made"
 to = "self.documents"
 why = "Finished orders leave the system here."
+
+# Grants: both makers may see how many numbers the counter has given out. They cannot change it this way.
+[[wires]]
+from = "counter.issued"
+to = "invoices.issued"
+why = "An invoice records how many documents had been numbered before it was asked for."
+[[wires]]
+from = "counter.issued"
+to = "orders.issued"
+why = "An order records how many documents had been numbered before it was asked for."

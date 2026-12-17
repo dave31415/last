@@ -7,6 +7,8 @@ pub enum In {
     Restock(shared::Restock),
     /// Sets stock aside for an order, or says what is missing
     Reserve(shared::Order),
+    /// Says how many of each item are on hand
+    Count(shared::StockQuestion),
 }
 
 /// Messages this component can send.
@@ -14,4 +16,6 @@ pub enum In {
 pub enum Out {
     /// The reply to reserve
     ReserveReply(shared::StockAnswer),
+    /// The reply to count
+    CountReply(shared::StockLevels),
 }

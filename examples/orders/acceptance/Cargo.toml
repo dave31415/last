@@ -7,3 +7,4 @@ publish = false
 [dependencies]
 system = { path = "../generated/system" }
 shared = { path = "../shared" }
+g_pricing = { path = "../generated/groups/pricing" }

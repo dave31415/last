@@ -1,11 +1,15 @@
-purpose = "Takes customer orders and answers each with a receipt or a rejection. Also accepts stock deliveries."
-children = ["coordinator", "inventory", "pricing"]
+purpose = "Takes customer orders and answers each with a receipt or a rejection. Also accepts stock deliveries, and says what is in stock and what is running low."
+children = ["coordinator", "inventory", "pricing", "reordering"]
 
 [ports]
 place_order = { dir = "in", type = "Order", about = "A customer order to fulfil" }
 restock = { dir = "in", type = "Restock", about = "New stock arriving" }
 receipt = { dir = "out", type = "Receipt", about = "The order succeeded" }
 rejected = { dir = "out", type = "Rejection", about = "The order was refused, with the reason" }
+count = { dir = "provides", request = "StockQuestion", reply = "StockLevels", about = "Asks how many of each item are on hand, and is answered" }
+stock_check = { dir = "in", about = "Asks which items are running low" }
+reorder = { dir = "out", type = "ReorderList", about = "The items that are running low" }
+stock_levels = { dir = "publishes", type = "StockLevels", about = "How many of each item are on hand, for whatever runs the system to look at without asking" }
 
 [[wires]]
 from = "self.place_order"
@@ -31,3 +35,29 @@ why = "The coordinator knows when an order has succeeded, so it sends the receip
 from = "coordinator.rejected"
 to = "self.rejected"
 why = "The coordinator knows when an order has failed, so it sends the rejection."
+[[wires]]
+from = "self.count"
+to = "inventory.count"
+why = "Inventory keeps the stock counts, so it answers the question of what is on hand."
+[[wires]]
+from = "self.stock_check"
+to = "reordering.check"
+why = "Reordering is the part that says what is running low."
+[[wires]]
+from = "reordering.low"
+to = "self.reorder"
+why = "The list of what is running low leaves the system here."
+
+# Grants: who may see what inventory publishes. Nothing can be changed through these.
+[[wires]]
+from = "inventory.stock_levels"
+to = "pricing.stock_levels"
+why = "Pricing sells plentiful items cheaper, so it has to know how many of each are on hand. It only looks: stock is changed by the coordinator's requests and by deliveries."
+[[wires]]
+from = "inventory.stock_levels"
+to = "reordering.stock_levels"
+why = "Reordering can only say what is running low by looking at the counts."
+[[wires]]
+from = "inventory.stock_levels"
+to = "self.stock_levels"
+why = "Whatever runs the system may show the counts, for example on a page, without sending a question."

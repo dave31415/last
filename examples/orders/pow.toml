@@ -1,4 +1,8 @@
 name = "Orders demo"
 max_children = 6
 max_ports = 8
+# How many views that other parts publish one part may see, before the checker warns.
+max_sees = 4
+# Pricing can be run on its own, as if it were the whole system: a test then plays everything around it.
+groups = ["pricing"]
 extra_members = ["acceptance"]

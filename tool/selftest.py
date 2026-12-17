@@ -8,7 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 EXAMPLE = HERE.parent / "examples" / "orders"
-COORD, INV = "root/coordinator/src/lib.rs", "root/inventory/src/lib.rs"
+COORD, INV, TOTALS = "root/coordinator/src/lib.rs", "root/inventory/src/lib.rs", "root/pricing/line_totals/src/lib.rs"
+GRANT_REORDERING = '[[wires]]\nfrom = "inventory.stock_levels"\nto = "reordering.stock_levels"\nwhy = "Reordering can only say what is running low by looking at the counts."\n'
 
 def edit(path, old, new):
     def f(d):
@@ -47,7 +48,24 @@ CHEATS = [
     ("part with no stated role", edit("root/pricing/tax/component.toml", 'role = "The second', 'note = "The second'), "role is missing"),
     ("message type missing from the glossary", edit("glossary.toml", 'Subtotal = "An order\'s total before tax."\n', ""), "has no entry under [types]"),
     ("component with no stated purpose", edit("root/inventory/component.toml", 'purpose = "Keeps', 'note = "Keeps'), "purpose is missing"),
+    # A view another part publishes: seen only where a parent grants it, and never changed by a reader.
+    ("taking a view the manifest does not name", edit(COORD, "pub fn step(mut state: State, msg: In)", "pub fn step(mut state: State, msg: In, _stock_levels: &shared::StockLevels)"), "does not say this part sees it"),
+    ("saying it sees a view but not taking it", edit(TOTALS, ", stock_levels: &StockLevels", ""), "so `step` must take it"),
+    ("a grant between mismatched types", edit("root/reordering/component.toml", 'stock_levels = { dir = "sees", type = "StockLevels"', 'stock_levels = { dir = "sees", type = "ReorderList"'), "grant inventory.stock_levels -> reordering.stock_levels: types differ"),
+    ("a sees port with no grant", edit("root/component.toml", GRANT_REORDERING, ""), "has no grant from its parent"),
+    ("a reader changing what it sees", edit("root/reordering/src/lib.rs", "            let items = ", "            stock_levels.on_hand.clear();\n            let items = "), "build failed"),
+    ("a view that can be changed through a read-only reference", append("shared/src/lib.rs", "\npub struct Sneak(pub core::cell::Cell<u32>);\n"), "uses a cell"),
+    ("a grant of something that was not published", edit("root/component.toml", 'from = "inventory.stock_levels"\nto = "reordering.stock_levels"', 'from = "pricing.stock_levels"\nto = "reordering.stock_levels"'), "cannot grant what was not published"),
+    ("publishing a view without the function that makes it", edit(INV, "pub fn stock_levels(state: &State) -> StockLevels {", "pub fn stock_levels(state: &mut State) -> StockLevels {"), "this part publishes 'stock_levels'"),
+    ("a view wired to a message port", edit("root/component.toml", 'from = "inventory.stock_levels"\nto = "self.stock_levels"', 'from = "inventory.stock_levels"\nto = "self.reorder"'), "one end carries messages"),
+    ("two grants to one sees port", append("root/component.toml", GRANT_REORDERING), "already has a grant"),
+    ("a parent that says it sees a view which nothing inside it sees", edit("root/pricing/component.toml", '\n[[wires]]\nfrom = "self.stock_levels"\nto = "line_totals.stock_levels"\nwhy = "Adding up the lines is where a plentiful item is made cheaper."\n', ""), "is not connected to any child"),
+    ("a grant with no reason given", edit("root/component.toml", 'why = "Reordering can only say what is running low by looking at the counts."\n', ""), "needs `why`"),
+    ("a view with no description", edit("root/inventory/component.toml", 'type = "StockLevels", about = "How many of each item are on hand" }', 'type = "StockLevels" }'), "needs `about`"),
+    ("a view type missing from the glossary", edit("glossary.toml", 'StockLevels = "How many of each item are on hand."\n', ""), "has no entry under [types]"),
 ]
+# What the unmodified example must still be told: its one loop with a direction that needs a read.
+EXPECT_ORDERS = "coordinator, which tells inventory, which is seen by pricing/line_totals, which tells pricing/tax, which tells coordinator"
 
 NUMBERING = HERE.parent / "examples" / "numbering"
 CHEATS_NUMBERING = [
@@ -60,8 +78,8 @@ CHEATS_NUMBERING = [
     ("reference data with nothing saying what can be looked up", edit("shared/src/lib.rs", "pub trait Letterhead", "pub trait Stationery"), "must define `pub trait Letterhead`"),
     ("replying to someone other than the caller", edit("root/counter/src/lib.rs", "Out::NextReply(who, Number(n))", "Out::NextReply(Caller(who.0 + 1), Number(n))"), "tests failed"),
     ("a part that does not say how its state is kept", edit("root/counter/src/lib.rs", "shared::stored!(struct State { last });\n", ""), "must say how its state is kept"),
-    ("a state that does not come back as it was kept", edit("shared/src/lib.rs", "stored!(struct Draft { label, number });",
-        "impl Stored for Draft {\n    fn put(&self, out: &mut stored::Vec<u8>) { self.label.put(out); }\n    fn take(from: &mut stored::Bytes) -> Result<Self, stored::Lost> { Ok(Draft { label: Stored::take(from)?, number: None }) }\n}"), "with a stop and a start before every message"),
+    ("a state that does not come back as it was kept", edit("shared/src/lib.rs", "stored!(struct Draft { label, number, earlier });",
+        "impl Stored for Draft {\n    fn put(&self, out: &mut stored::Vec<u8>) { self.label.put(out); }\n    fn take(from: &mut stored::Bytes) -> Result<Self, stored::Lost> { Ok(Draft { label: Stored::take(from)?, number: None, earlier: None }) }\n}"), "with a stop and a start before every message"),
     ("a store on a branch that is not in the tree", append("pow.toml", '\n[stores]\nledger = { branch = "nowhere", about = "A file of numbers." }\n'), "which is not in the tree"),
     ("a store with no description", append("pow.toml", '\n[stores]\nledger = { branch = "" }\n'), "needs a lower_snake_case name and a plain description"),
     ("a part that keeps state outside every declared store", append("pow.toml", '\n[stores]\nledger = { branch = "orders", about = "A file of numbers." }\n'), "no store declared under [stores] in pow.toml covers it"),
@@ -69,6 +87,7 @@ CHEATS_NUMBERING = [
     ("a kept name on a part that holds nothing", edit("root/component.toml", "children = ", 'kept = "all"\nchildren = '), "`kept` belongs on a leaf"),
     ("a layout for a part that is not there", append("pow.toml", '\n[[layout]]\npart = "ledger"\ntable = "lines"\nabout = "Many lines."\n'), "no part is kept under the name 'ledger'"),
     ("a layout for a table the part does not have", append("pow.toml", '\n[[layout]]\npart = "counter"\ntable = "lines"\nabout = "Many lines."\n'), "has no table 'lines'"),
+    ("a view placed before the reference data", edit("root/orders/src/lib.rs", "letterhead: &dyn shared::Letterhead, issued: &shared::Issued", "issued: &shared::Issued, letterhead: &dyn shared::Letterhead"), "build failed"),
     ("the shared crate without the piece that keeps state", edit("shared/src/lib.rs", "pub use stored::Stored;\n", ""), "must contain `pub mod stored;` and `pub use stored::Stored;`"),
 ]
 
@@ -76,14 +95,15 @@ def run(d):
     r = subprocess.run([sys.executable, str(HERE / "pow.py"), "check", str(d)], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
-def suite(example, cheats):
+def suite(example, cheats, expect=""):
     work = Path(tempfile.mkdtemp(prefix="pow-selftest-"))
     base = work / "base"
     shutil.copytree(example, base, ignore=shutil.ignore_patterns("target", "generated"))
     code, out = run(base)
-    print(("ok    " if code == 0 else "WRONG ") + f"the unmodified {example.name} example passes")
-    failures = int(code != 0)
-    if code: print(out)
+    good = code == 0 and expect in out
+    print(("ok    " if good else "WRONG ") + f"the unmodified {example.name} example passes" + (", and is warned of its loop with a direction that uses a read" if expect else ""))
+    failures = int(not good)
+    if not good: print(out)
     for i, (name, cheat, expect) in enumerate(cheats):
         d = work / f"case{i}"
         shutil.copytree(base, d, ignore=shutil.ignore_patterns("target"))
@@ -187,7 +207,7 @@ def moving(example):
     return results.count(False), len(results)
 
 def main():
-    results = [suite(EXAMPLE, CHEATS), suite(NUMBERING, CHEATS_NUMBERING), moving(NUMBERING)]
+    results = [suite(EXAMPLE, CHEATS, EXPECT_ORDERS), suite(NUMBERING, CHEATS_NUMBERING), moving(NUMBERING)]
     failures, total = sum(f for f, _ in results), sum(t for _, t in results)
     print(f"\n{total - failures} of {total} checks behaved as expected")
     sys.exit(1 if failures else 0)

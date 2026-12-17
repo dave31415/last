@@ -6,6 +6,7 @@ version = 4
 name = "acceptance"
 version = "0.0.0"
 dependencies = [
+ "g_pricing",
  "shared",
  "system",
 ]
@@ -39,6 +40,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "c_reordering"
+version = "0.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "g_pricing"
+version = "0.0.0"
+dependencies = [
+ "c_pricing__line_totals",
+ "c_pricing__tax",
+ "shared",
+]
+
+[[package]]
 name = "shared"
 version = "0.0.0"
 
@@ -50,5 +67,6 @@ dependencies = [
  "c_inventory",
  "c_pricing__line_totals",
  "c_pricing__tax",
+ "c_reordering",
  "shared",
 ]

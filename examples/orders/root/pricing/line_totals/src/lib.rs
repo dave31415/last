@@ -7,18 +7,19 @@ pub use ports::{In, Out};
 
 use alloc::vec;
 use alloc::vec::Vec;
-use shared::Subtotal;
+use shared::{StockLevels, Subtotal};
 
 #[derive(Default)]
 pub struct State;
 
-pub fn step(state: State, msg: In) -> (State, Vec<Out>) {
+pub fn step(state: State, msg: In, stock_levels: &StockLevels) -> (State, Vec<Out>) {
     match msg {
         In::Order(order) => {
-            let cents = order
-                .lines
-                .iter()
-                .fold(0u64, |sum, line| sum.saturating_add(line.unit_price_cents.saturating_mul(u64::from(line.quantity))));
+            let cents = order.lines.iter().fold(0u64, |sum, line| {
+                let full = line.unit_price_cents.saturating_mul(u64::from(line.quantity));
+                let off = if stock_levels.plentiful(&line.item) { full.div_ceil(10) } else { 0 };
+                sum.saturating_add(full - off)
+            });
             (state, vec![Out::Subtotal(Subtotal { order_id: order.id, cents })])
         }
     }
