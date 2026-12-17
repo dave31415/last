@@ -1,8 +1,8 @@
 # Ideas the concept of Last may be missing
 
 Written 2026-12-16. These follow from what building Theo showed
-([Learnings.md](Learnings.md)). They are proposals, in the order Claude would rank them; none is
-agreed or built. The first two would change the concept most. David's question was: "Are we missing
+([Learnings.md](Learnings.md)). They are proposals, in the order Claude would rank them. Idea 1 was
+agreed in principle on 2026-12-17 (see below); the others are not agreed, and none is built. The first two would change the concept most. David's question was: "Are we missing
 any key ideas in the concept of Last?"
 
 ## 1. Asking is different from changing
@@ -21,6 +21,25 @@ message arrived; the writer publishes, parents grant). The run suggests it is a 
 not a detail of persistence.
 
 Evidence: findings 1 and 3 in Learnings.md.
+
+**Agreed (David, 2026-12-17).** A granted read ("sees") is drawn on the graph and counted against
+a budget for each part, and is left out of the loop rule. The tree of changes ("tells") keeps the
+rule: loop-free in every view. This reverses one sentence of PersistenceIdea.md, corrected there.
+The count behind it is in Learnings.md, "The four loops, sorted": Theo would go from 4 loops to 2,
+and has one real feedback loop through three or more parts, contained in one parent.
+
+Discussed with it, proposed by Claude and not yet agreed:
+
+- The tool finds every loop with a direction across "sees" and "tells" together (real feedback),
+  marks it on the picture, and asks for a one-line reason, as a contract clause is asked for.
+- Such a loop should fit inside one view (one parent's children). One that crosses branches is
+  refused unless it is on a short list with its reason.
+- The size of the budget of reads for a part.
+
+Known before building: ports mix asking and changing today (`usage.requests`), so they must be
+split before the tool can tell a read from a change. Two of the door's four cases in finding 1
+(the sign-in log, `feedback.md`) are writes, which this idea does not fix. Several parts reporting
+to one ledger (`costs`) makes loops in shape that are changes, not reads.
 
 ## 2. The edge of the system is part of the system
 

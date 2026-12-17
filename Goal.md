@@ -78,8 +78,9 @@ How the visualization would show it:
 Not sure to fit the five: work that spans several messages (idea 4 in MissingIdeas.md), and the
 library's heavy computation, which today sits in an adapter. Either might need a sixth kind.
 
-This proposal assumes the answer to the open decision on idea 1: that a read is drawn and budgeted
-but does not count in the loop rule. That is not yet agreed either.
+This proposal rests on one thing that is agreed (David, 2026-12-17): a read ("sees") is drawn and
+budgeted but does not count in the loop rule. See idea 1 in MissingIdeas.md. The vocabulary as a
+whole is still a proposal.
 
 ## What this asks of the ideas under discussion (Claude)
 
