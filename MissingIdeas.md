@@ -55,6 +55,40 @@ to go.
 
 Evidence: findings 1, 2, 4 and 8.
 
+**Accepted provisionally (David, 2026-12-17): the door as a declared table.** One line for each
+way in: the address and method, who may use it, which root port and message it becomes, and how
+each reply becomes a web answer. The tool writes the door's code from the table and the viewer
+shows it on the root's border. A line can only translate; it has no way to join, keep or decide.
+Not built.
+
+A first check against Theo's door (`adapters/host/src/door*.rs`, 11 files, about 2,250 lines;
+`door.rs` read in full, the others sampled, so this is not a count of all 91 addresses). What the
+door does today, and whether a table line could say it:
+
+- **One address, one message, one reply.** Fits. In `door.rs` about 9 of 23 addresses are this
+  and nothing more (the saved conversations, the settings a reader keeps, stopping an answer).
+- **Before every message: the time, random bytes, and who the reader is** (a message to
+  `sessions` with the cookie's token). Fits, as work of the generic runtime and the "who may use
+  it" column.
+- **Putting the reply into the JSON the original's pages expect** (renamed fields, money and times
+  as text, a conversation as markdown). Most of the door's lines. Fits only if a line may name a
+  declared shape, or if parts answer in the pages' shape. Much of this exists because the rewrite
+  serves the original's pages unchanged.
+- **Several messages for one address.** Does not fit; needs a part. Seen: the first owner's
+  account (ask, create, sign in), signing in, `/api/me` (session, allowance, what waits for the
+  owner, settings), the owner's limits (six parts), the export's byline, asking a question (the
+  pieces so far, then the question, then the stream). The joins among these are what "sees"
+  (idea 1) is for; the sequences need a part that owns the order.
+- **Deciding.** Does not fit. Seen: "only the owner" decided in the door because some messages
+  carry no reader; refusals the door words itself; a default allowance when a part does not
+  answer.
+- **Other kinds of answer.** Each would be a named kind of line: a stream of pieces, a download, a
+  cookie set or cleared, a file of the pages, a public page built as HTML (`door_public.rs`, 390
+  lines).
+- **Files and state the host keeps.** Outside the table altogether: the developer's `feedback.md`,
+  the table of countries, the AI program's `sessions.json`, the tables of lookups waiting. These
+  belong to the "outside" kind in Goal.md, not to the door.
+
 ## 3. A system changes over time
 
 Last describes a system at one instant. It has no idea of a version: of a message type, of a
