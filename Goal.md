@@ -44,6 +44,43 @@ And around that:
 We want this to work for all software. Where it cannot be fully simple, it should at least minimize
 the difficulty of understanding how the software works.
 
+## A closed vocabulary (proposed 2026-12-17, not yet agreed)
+
+Claude's proposal; David asked for it to be written here. Nothing in it is built.
+
+Last needs several mechanisms underneath (a generic runtime at the edge, snapshots for reads,
+grants passed down by parents). The developer should not have to learn them. They learn a small,
+closed set of kinds of thing the graph can show:
+
+1. **A part:** a box with a name and a description.
+2. **Tells:** one part can change another. These are today's wires, and they form the tree.
+3. **Sees:** one part can read what another publishes. It cannot change anything.
+4. **Keeps:** what a part stores.
+5. **Outside:** a way in or out of the system: a web address, the AI, the library, the clock.
+
+The principle:
+
+- **The list is closed.** In an ordinary codebase the kinds of connection are open-ended (a call,
+  a global, a shared table, a file, a cache, a setting), and one never knows all have been found.
+  Here the tool refuses code that connects in any other way. That is what makes the graph accurate.
+- **Every kind costs learning.** A new idea for Last must fit one of the five or justify a sixth.
+
+How the visualization would show it:
+
+- The tree of "tells" stays the main picture, drawn solid. It is the "at a glance" view.
+- "Sees" is a second layer: select a part and its read lines light up in a lighter style, with a
+  switch to show them all. They never disturb the tree's layout.
+- The outside is drawn at the border: the ways in are listed on the root's edge, and outside
+  things have a shape of their own.
+- Every part answers the same four questions in its panel: what it keeps, who can change it, what
+  it sees, and what it reaches outside.
+
+Not sure to fit the five: work that spans several messages (idea 4 in MissingIdeas.md), and the
+library's heavy computation, which today sits in an adapter. Either might need a sixth kind.
+
+This proposal assumes the answer to the open decision on idea 1: that a read is drawn and budgeted
+but does not count in the loop rule. That is not yet agreed either.
+
 ## What this asks of the ideas under discussion (Claude)
 
 Not agreed; written to connect this page to the discussion it interrupted.
