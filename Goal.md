@@ -35,6 +35,9 @@ they can be listed and each one shown.
 The paths are not all shown at once. The developer goes through them one at a time, starting at
 any place. In theory there could be thousands; often there will be only a few.
 
+There is also value in showing them all at once: it shows the blanket of things affected by an
+event.
+
 The visualization for this is not yet in place. This is the experience we are aiming for.
 
 Two words in the first sentence carry the weight:
@@ -110,6 +113,13 @@ whole is still a proposal.
   choices there, each with its clause, and picks one. So they never face more than one fork at a
   time, however many whole paths there are. Where the paths from a place are few, they are also
   offered as a short list.
+- **The blanket: all at once, without order.** Every part and wire that any path from an event
+  can touch, lit together. It does not multiply as paths do: it is the set of things reached, so
+  it stays readable however many paths there are. Backward, it is everything that can affect a
+  part. This is the yardstick made visible: how far an effect can reach. It is the per-event form
+  of "the reach of a change" in MissingIdeas.md. Reads ("sees") belong in it too. The tool can
+  draw a loose blanket today from the wires alone; with each part declaring what it may send for
+  what it receives, the blanket becomes tight.
 - **Feedback** makes a path that can go round any number of times. Walking it, the developer
   simply arrives back at a part already visited, and the viewer says so.
 - **The outside must say its part too.** What the AI agent may send back after an order is not in
