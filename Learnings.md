@@ -133,6 +133,43 @@ The original ran such work in a pool of threads.
 library adapter (the lookup tool alone is about 2,300 lines; matching the original's search
 needed its exact arithmetic). A fair comparison with the original must count adapters.
 
+## The four loops, sorted (2026-12-17)
+
+Counted to test an idea from the discussion of [Goal.md](Goal.md): that a read ("sees") can be
+left out of the loop rule, and that loops with a direction (real feedback) are rare. Method: the
+tool's own resolved wires (`load`, `check_wires`, `resolve` in `tool/pow.py`), flattened to the 31
+leaves, ignoring direction for the count. Reads were told from changes by the ports' own
+descriptions, not by reading each part's code. Only what the diagram draws is counted; the door's
+joins are not, and would add loops if drawn.
+
+The flattened system has 30 connected pairs among 31 leaves and 4 loops. All four are in one ring
+of nine parts across `conversations` and `readers`: `answering/chats`, `answering/directing`,
+`answering/questions`, `saved/record`, `public_links/pages`, `short_versions`, `readers/usage`,
+`readers/costs`, `readers/overview`.
+
+- **Two loops come only from reads.** `readers/overview` (the owner's pages) asks `chats`,
+  `public_links/pages` and `usage` for facts and changes nothing in them; nothing flows back out
+  of it. If reads were a separate layer, both would leave the tree. These are the two loops the
+  owner's pages added.
+- **One is a fan-out of reports.** `short_versions` tells `saved/record` to keep a short version
+  and tells `costs` what it cost. Nothing comes back round, so it has no direction; but it is made
+  of changes, not reads, so "sees" does not explain it. The pattern is several parts reporting to
+  one ledger (`bible_reader/writing` reports to `costs` too).
+- **One is a real directed loop.** Continuing a saved conversation: `record` asks `chats` to open
+  it, `chats` orders `directing`, `directing` sends the finished answer to `record`. It is
+  inherent (it is the life of a conversation) and fits inside the one parent `conversations`.
+
+Feedback also sits inside single two-way wires, where Last does not count it: `questions` and
+`usage` (the question limit, which crosses the root), `chats` and `directing`, `questions` and
+`chats`, `usage` and `costs`.
+
+What it shows:
+
+- Directed loops through three or more parts are rare here: one, contained and easy to explain.
+- Treating reads apart would take Theo from 4 loops to 2.
+- Ports mix asking and changing. `usage.requests` counts a question, sets limits and lists people
+  through one port. The tool cannot tell a read from a change until such ports are split.
+
 ## Smaller things worth keeping
 
 - Jev answers the same question slightly differently each time, so "identical output" cannot be
