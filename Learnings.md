@@ -197,6 +197,32 @@ by this count it is 7.
   refused there. The code does both.
 - An unknown `/api/` address with no cookie gets 401, not the 404 or 405 `ADDRESSES.md` gives.
 
+## The loose blanket of each way in (2026-12-17)
+
+Also for stage 0. The loose blanket of a way in is every part a message arriving there can reach,
+taking a part as able to send anything after receiving anything; so it can be too wide and never
+too narrow. The outside is not followed round. Worked out by the viewer's own code and, apart
+from it, from the tool's resolved wires; the two agree for all 31 ways in and all 31 parts.
+
+Out of 31 parts:
+
+- **21:** the requests for accounts, sign-ins, joining and the site's settings; the four study
+  aids of the Bible reader; and what comes back from the hasher and the small model's writer.
+- **17:** short versions, and what comes back from the summarizer.
+- **16:** chats, asking, saved conversations, their search and export, public links, feedback,
+  usage, the log, costs, the owner's overview, and what the AI agent reports.
+- **1:** missed pieces, a reader's settings, and the four parts of browsing.
+
+What it shows:
+
+- One knot of 16 parts: `usage`, `log`, `costs` and `overview` in `readers`, and 12 of the 13
+  parts of `conversations` (all but `short_versions`). Loosely, each can reach every other, and
+  each can be affected by 25 of the 31 parts. Asking a question lights half the system.
+- No way in reaches nearly everything; the widest is 21 of 31.
+- Six ways in reach one part only.
+- How much of the knot is real and how much comes from the looseness is not known. The tight
+  blanket (each part declaring what it may send for what it receives) would tell.
+
 ## Smaller things worth keeping
 
 - Jev answers the same question slightly differently each time, so "identical output" cannot be
