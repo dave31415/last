@@ -170,6 +170,33 @@ What it shows:
 - Ports mix asking and changing. `usage.requests` counts a question, sets limits and lists people
   through one port. The tool cannot tell a read from a change until such ports are split.
 
+## The door, counted (2026-12-17)
+
+The baseline for stage 0 of [Plan.md](Plan.md). An agent read every door file in full, at commit
+`32cd470`, and classified each address by what the code does. Nothing was built or run. The whole
+table is in [systems/theo/DOOR_BASELINE.md](systems/theo/DOOR_BASELINE.md). It replaces the sample
+under idea 2 in MissingIdeas.md, which said about 9 of 23 addresses in `door.rs` only translate;
+by this count it is 7.
+
+- The door answers 93 addresses: 90 of the original's 91 (not the `/llm` proxy) and three of its
+  own (`health`, and `setup` twice).
+- **37 of 93 (40%) only translate:** one message, one reply, put into JSON.
+- Of the rest (an address can be in several): the door decides something itself on 43; gives an
+  answer that is not plain JSON on 18; computes on 17; orders a sequence that changes something
+  on 16; joins several answers on 14; keeps or touches the host's own state or files on 11; sends
+  no message on 7.
+- One request to each address sends 135 to 160 messages, beside one more for each of the 73
+  signed-in addresses to find who the reader is. The most: saving the owner's settings (7 to 21),
+  signing up (7 to 8), signing in (6 to 8). The six streaming addresses ask Theo for what is new
+  at least every 120 ms while an answer is written: hundreds of messages for one answer.
+- The 11 files hold 2,250 lines, about 1,680 of code: about a third routing and sending, under a
+  third putting replies into JSON, two fifths everything else (good to about 15%).
+- Status numbers are chosen from the words of a part's refusal in seven places beside
+  `status.rs`. Finding 4 above said this class was removed; it was narrowed in one place.
+- The headers of `door_owner.rs`, `door_books.rs` and `door_names.rs` say nothing is decided or
+  refused there. The code does both.
+- An unknown `/api/` address with no cookie gets 401, not the 404 or 405 `ADDRESSES.md` gives.
+
 ## Smaller things worth keeping
 
 - Jev answers the same question slightly differently each time, so "identical output" cannot be
