@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · the tree of connections</title>
+<style>
+:root { --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2933; --muted:#66727f; --line:#d5dbe1; --faint:#e8ecf0;
+  --blue:#2f6fb3; --bluefill:#e6f0fb; --out:#c2571a; --hi:#111827; --state:#c2571a; --ref:#2c7a62; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181d; --panel:#1b2128; --ink:#e6eaee; --muted:#98a4b0; --line:#343d47; --faint:#252c35;
+  --blue:#6aa9e8; --bluefill:#1d2f44; --out:#e39a63; --hi:#ffffff; --state:#e39a63; --ref:#63c2a3; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 17px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+header h1 { font-size: 20px; margin: 0; }
+header a { color: var(--blue); cursor: pointer; text-decoration: none; font-size: 16px; } header a:hover { text-decoration: underline; }
+header .muted { color: var(--muted); font-size: 16px; }
+main { flex: 1; display: flex; min-height: 0; }
+#canvas { flex: 1; min-width: 0; overflow: auto; padding: 10px 6px; }
+aside { width: 420px; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 16px; overflow: auto; font-size: 16px; }
+aside h2 { font-size: 19px; margin: 0 0 6px; }
+aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 4px; }
+aside dl { margin: 0; } aside dt { font-weight: 600; margin-top: 7px; } aside dd { margin: 0; }
+aside p.role { border-left: 3px solid var(--out); padding-left: 9px; margin: 8px 0; }
+.muted { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.legend b.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--state); margin-right: 5px; }
+.legend b.dia { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); background: var(--ref); margin: 0 7px 0 2px; }
+.legend b.bar { display: inline-block; width: 22px; height: 4px; background: var(--state); vertical-align: middle; margin-right: 5px; }
+svg text { fill: var(--ink); font-size: 17px; }
+svg .sub { fill: var(--muted); font-size: 14px; font-weight: 400; }
+svg text.group { font-weight: 600; }
+svg text.outside { fill: var(--out); font-size: 14px; }
+.branch { fill: none; stroke: var(--muted); stroke-width: 2; }
+.branch-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+.band { fill: var(--faint); }
+.dotnode { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.dotnode.group { fill: var(--blue); stroke: var(--blue); }
+.arc { fill: none; stroke-width: 1.6; opacity: .75; }
+.arc.inside { stroke: var(--blue); }
+.arc.across { stroke: var(--out); stroke-dasharray: 6 4; }
+.arc-hit { fill: none; stroke: transparent; stroke-width: 9; cursor: pointer; }
+.state { fill: var(--state); } .reads { fill: var(--ref); } .storebar { fill: var(--state); }
+.row { cursor: pointer; }
+svg.focus .arc { opacity: .08; } svg.focus .arc.on { opacity: 1; stroke-width: 2.4; }
+svg.focus .row { opacity: .3; } svg.focus .row.on { opacity: 1; }
+svg.focus .branch { opacity: .25; } svg.focus .branch.on { opacity: 1; stroke: var(--out); stroke-width: 3.5; }
+svg.focus .row.me text:first-of-type, svg.focus .row.partner text:first-of-type { font-weight: 700; }
+svg.focus .row.partner .dotnode { fill: var(--out); stroke: var(--out); }
+svg.focus .dotnode { opacity: .35; } svg.focus .dotnode.on { opacity: 1; }
+svg.focus text.group { opacity: .35; } svg.focus text.group.on { opacity: 1; }
+#tip { position: fixed; z-index: 10; max-width: 480px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
+  box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 16px; pointer-events: none; display: none; }
+#tip p { margin: 5px 0 0; } #tip b.t { font-size: 17px; }
+@media (max-width: 760px) { main { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><h1>__TITLE__ · the tree of connections</h1><span class="muted" id="count"></span><a href="tree.html">The whole tree, with arcs</a><a href="view.html">The step-by-step viewer</a></header>
+<main><div id="canvas"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div><aside id="panel"></aside></main>
+<div id="tip"></div>
+<script>const DATA = /*DATA*/null;</script>
+<script>
+const N = new Map(DATA.nodes.map(n => [n.id, n]));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = n => n.toLocaleString('en-US');
+const parts = id => N.get(id).children.filter(c => N.get(c).kind !== 'port');
+const parentOf = id => N.get(id).parent;
+const ancestors = id => { const a = []; let x = id; while (x !== null && x !== undefined) { a.push(x); x = parentOf(x); } return a; };
+const fromPath = p => p.replace(/\//g, '.');
+const STORES = DATA.stores || {};
+const storeAt = id => Object.keys(STORES).find(k => STORES[k].branch === id) || null;
+
+// Lines, leaves, state and reads for a branch and everything below it.
+const agg = id => { const n = N.get(id); if (n.kind === 'leaf') return { lines: n.lines || 0, leaves: 1, state: (n.state || []).length > 0, reads: n.reads || [] };
+  const a = { lines: 0, leaves: 0, state: false, reads: [] }; for (const c of parts(id)) { const b = agg(c); a.lines += b.lines; a.leaves += b.leaves; a.state ||= b.state; a.reads.push(...b.reads); } a.reads = [...new Set(a.reads)]; return a; };
+
+// The tree in order: every part gets one row; a branch sits at the middle of the rows of its parts.
+const leaves = [], depth = new Map();
+(function walk(id, d) { depth.set(id, d); const n = N.get(id); if (n.kind === 'leaf') leaves.push(id); else parts(id).forEach(c => walk(c, d + 1)); })('', 0);
+const row = new Map(leaves.map((l, i) => [l, i]));
+const maxDepth = Math.max(...[...depth.values()]);
+
+// Every message path between two parts, end to end. Wires are drawn one level at a time in the
+// step-by-step viewer; here each path is followed through the ports to the parts at its two ends.
+const links = new Map(), outside = new Map(leaves.map(l => [l, { from: [], to: [] }]));
+for (const p of DATA.nodes) {
+  if (p.kind !== 'port' || p.isBundle || N.get(p.parent).kind !== 'leaf') continue;
+  const me = p.parent;
+  if (p.dir === 'in' || p.dir === 'provides') {
+    for (const s of p.senders || []) {
+      if (s === 'outside') { outside.get(me).from.push(p); continue; }
+      const from = fromPath(s); if (!N.has(from) || from === me) continue;
+      const [a, b] = row.get(from) < row.get(me) ? [from, me] : [me, from], k = a + '|' + b;
+      if (!links.has(k)) links.set(k, { a, b, items: [] });
+      links.get(k).items.push({ from, to: me, port: p, twoWay: p.dir === 'provides' });
+    }
+  } else if ((p.receivers || []).includes('outside')) outside.get(me).to.push(p);
+}
+const lca = (a, b) => { const s = new Set(ancestors(a)); return ancestors(b).find(x => s.has(x)); };
+
+// ---------------------------------------------------------------- drawing
+const svg = document.getElementById('svg'), NS = 'http://www.w3.org/2000/svg';
+const S = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+const ROW = 46, TOP = 40, COL = 210, X0 = 16;
+const LABELW = 300;
+const y = id => { const n = N.get(id); if (n.kind === 'leaf') return TOP + row.get(id) * ROW; const ys = parts(id).map(y); return (Math.min(...ys) + Math.max(...ys)) / 2; };
+const x = id => X0 + depth.get(id) * COL;
+const els = { rows: new Map(), arcs: [], branches: new Map(), groupDots: new Map(), groupText: new Map() };
+// The lines of the tree between two parts: from each up to the branch where they meet.
+const route = (a, b) => { const m = lca(a, b), r = []; for (const s of [a, b]) for (let k = s; k !== m; k = parentOf(k)) r.push(k); return r; };
+
+function draw() {
+  svg.innerHTML = '';
+  const defs = S('defs', {});
+  for (const [k, c] of [['in', 'var(--blue)'], ['out', 'var(--out)']]) {
+    const m = S('marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+    S('path', { d: 'M0,1 L10,5 L0,9 z', style: `fill:${c}` }, m);
+  }
+  // Tree lines.
+  for (const n of DATA.nodes) {
+    if (n.kind === 'port' || n.parent === null) continue;
+    const p = n.parent, x1 = x(p), y1 = y(p), x2 = x(n.id), y2 = y(n.id), mx = x1 + COL - 24;
+    const path = `M${x1},${y1} H${mx} V${y2} H${x2}`;
+    els.branches.set(n.id, S('path', { class: 'branch', d: path }));
+    const hit = S('path', { class: 'branch-hit', d: path });
+    hit.addEventListener('mouseenter', ev => { focusLine(n.id); tip(tipLine(n.id), ev); }); hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { focus(); hideTip(); }); hit.addEventListener('click', () => showLine(n.id));
+  }
+  // Branches: a dot with the name above it.
+  for (const n of DATA.nodes) {
+    if (n.kind !== 'group') continue;
+    const a = agg(n.id), cx = x(n.id), cy = y(n.id);
+    els.groupDots.set(n.id, S('circle', { class: 'dotnode group', cx, cy, r: 6 }));
+    const t = S('text', { class: 'group', x: cx + 2, y: cy - 11 }); t.textContent = n.id === '' ? n.name : n.name;
+    const sub = S('tspan', { class: 'sub', x: cx + 2, dy: 31 }, t); sub.textContent = `${a.leaves} parts · ${num(a.lines)} lines`;
+    els.groupText.set(n.id, t);
+    if (storeAt(n.id)) { const b = S('rect', { class: 'storebar', x: cx - 3, y: cy + 24, width: 90, height: 5 }); S('title', {}, b).textContent = `The store ${storeAt(n.id)} belongs to this branch`; }
+    const hit = S('circle', { cx, cy, r: 12, style: 'fill:transparent;cursor:pointer' });
+    hit.addEventListener('mouseenter', ev => { focus(n.id); tip(tipNode(n.id), ev); }); hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { focus(); hideTip(); }); hit.addEventListener('click', () => showNode(n.id));
+  }
+  // Parts: one row each.
+  for (const l of leaves) {
+    const n = N.get(l), cy = y(l), g = S('g', { class: 'row', transform: `translate(${x(l)},${cy})` });
+    S('rect', { x: -6, y: -ROW / 2 + 2, width: LABELW - 4, height: ROW - 4, style: 'fill:transparent' }, g);
+    S('circle', { class: 'dotnode', cx: 0, cy: 0, r: 4 }, g);
+    let tx = 10;
+    const t = S('text', { x: tx, y: -3 }, g); t.textContent = n.name;
+    const o = outside.get(l), bits = [`${num(n.lines || 0)} lines`];
+    const sub = S('text', { class: 'sub', x: tx, y: 15 }, g); sub.textContent = bits.join(' · ');
+    if (o.from.length || o.to.length) { const s = S('tspan', { class: 'outside' }, sub); s.textContent = '  · ' + [o.from.length ? `${o.from.length} from outside` : '', o.to.length ? `${o.to.length} to outside` : ''].filter(Boolean).join(', '); }
+    const w = n.name.length * 9.6 + tx + 10;
+    if ((n.state || []).length) { const c = S('circle', { class: 'state', cx: w, cy: -6, r: 4 }, g); S('title', {}, c).textContent = 'Keeps state between calls'; }
+    if ((n.reads || []).length) { const d = S('path', { class: 'reads', d: `M${w + 14},-11 L${w + 19},-6 L${w + 14},-1 L${w + 9},-6 z` }, g); S('title', {}, d).textContent = 'Reads the ' + n.reads.join(', '); }
+    g.addEventListener('mouseenter', ev => { focus(l); tip(tipNode(l), ev); }); g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', () => { focus(); hideTip(); }); g.addEventListener('click', () => showNode(l));
+    els.rows.set(l, g);
+  }
+  const W = X0 + maxDepth * COL + LABELW + 20, H = TOP + leaves.length * ROW;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+// ---------------------------------------------------------------- highlighting
+function clearOn() { [...els.rows.values(), ...els.branches.values(), ...els.groupDots.values(), ...els.groupText.values()].forEach(e => e.classList.remove('on', 'me', 'partner')); }
+function on(id, extra) { for (const m of [els.rows, els.groupDots, els.groupText]) { const e = m.get(id); if (e) { e.classList.add('on'); if (extra) e.classList.add(extra); } } }
+// Light the lines that the messages of a part (or of every part in a branch) travel along, to each part it talks to.
+function lightLinks(ls) { for (const l of ls) { for (const k of route(l.a, l.b)) { els.branches.get(k)?.classList.add('on'); on(k); } on(lca(l.a, l.b)); } }
+function focus(id) {
+  svg.classList.toggle('focus', id !== undefined); clearOn(); if (id === undefined) return;
+  const inside = l => ancestors(l).includes(id), ls = [...links.values()].filter(l => inside(l.a) !== inside(l.b));
+  lightLinks(ls);
+  for (const l of ls) on(inside(l.a) ? l.b : l.a, 'partner');
+  leaves.filter(inside).forEach(l => on(l, 'me')); on(id, 'me');
+}
+// A line of the tree joins a part or branch to the branch it is in. What travels along it: every pair with one end below the line and one above.
+const crossing = id => { const ins = l => ancestors(l).includes(id); return [...links.values()].filter(l => ins(l.a) !== ins(l.b)); };
+function focusLine(id) { svg.classList.add('focus'); clearOn(); lightLinks(crossing(id)); els.branches.get(id).classList.add('on'); on(id, 'me'); on(parentOf(id)); }
+
+// ---------------------------------------------------------------- words
+const tipEl = document.getElementById('tip');
+function tip(html, ev) { tipEl.innerHTML = html; tipEl.style.display = 'block'; moveTip(ev); }
+function moveTip(ev) { const r = tipEl.getBoundingClientRect(); let tx = ev.clientX + 16, ty = ev.clientY + 14;
+  if (tx + r.width > innerWidth - 8) tx = ev.clientX - r.width - 16; if (ty + r.height > innerHeight - 8) ty = innerHeight - r.height - 8; tipEl.style.left = tx + 'px'; tipEl.style.top = ty + 'px'; }
+function hideTip() { tipEl.style.display = 'none'; }
+const name = id => N.get(id).name;
+const pathName = id => ancestors(id).reverse().slice(1).map(name).join(' / ') || name(id);
+const kindOf = id => N.get(id).kind === 'leaf' ? 'part' : 'branch';
+function tipNode(id) { const n = N.get(id); return `<b class="t">${esc(n.name)}</b> <span class="muted">· ${kindOf(id)}</span>` + (n.role ? `<p>${esc(n.role)}</p>` : '') + (n.purpose ? `<p class="muted">${esc(n.purpose)}</p>` : ''); }
+const itemWords = i => `${esc(name(i.from))} ${i.twoWay ? 'asks' : 'tells'} ${esc(name(i.to))}: <span class="muted">${esc(i.port.purpose || i.port.name)}</span>`;
+const outsideOf = id => { const o = { from: [], to: [] }; leaves.filter(l => ancestors(l).includes(id)).forEach(l => { o.from.push(...outside.get(l).from); o.to.push(...outside.get(l).to); }); return o; };
+const travels = (id, ls) => ls.length ? '<dl>' + ls.map(l => { const mineA = ancestors(l.a).includes(id), mine = mineA ? l.a : l.b, other = mineA ? l.b : l.a;
+  return `<dt>${esc(name(mine))} and ${esc(pathName(other))}</dt>` + l.items.map(i => `<dd>${itemWords(i)}</dd>`).join(''); }).join('') + '</dl>' : '';
+function tipLine(id) { const c = crossing(id), o = outsideOf(id), k = c.reduce((s, l) => s + l.items.length, 0);
+  return `<b class="t">${esc(name(id))} — ${esc(name(parentOf(id)))}</b><p>${k ? `${k} kind${k === 1 ? '' : 's'} of message travel${k === 1 ? 's' : ''} along this line, between ${esc(name(id))} and ${c.length} other part${c.length === 1 ? '' : 's'}.` : 'No message between parts travels along this line.'}` +
+    (o.from.length + o.to.length ? ` ${o.from.length + o.to.length} more go to or from outside.` : '') + '</p><p class="muted">Click for the list.</p>'; }
+
+const panel = document.getElementById('panel');
+function linksOf(id) { const ins = l => ancestors(l).includes(id); return [...links.values()].filter(l => ins(l.a) !== ins(l.b)); }
+function showNode(id) {
+  const n = N.get(id), a = agg(id), crossing = linksOf(id), o = { from: [], to: [] };
+  leaves.filter(l => ancestors(l).includes(id)).forEach(l => { o.from.push(...outside.get(l).from); o.to.push(...outside.get(l).to); });
+  panel.innerHTML = `<h2>${esc(n.name)}</h2><div class="muted">${esc(pathName(id))} · ${kindOf(id)} · ${n.kind === 'group' ? a.leaves + ' parts · ' : ''}${num(a.lines)} lines</div>` +
+    (n.role ? `<p class="role">${esc(n.role)}</p>` : '') + (n.purpose ? `<p>${esc(n.purpose)}</p>` : '') +
+    ((n.promises || []).length ? '<h3>What it promises</h3><ul>' + n.promises.map(p => `<li>${esc(p)}</li>`).join('') + '</ul>' : '') +
+    (crossing.length ? `<h3>Talks to, elsewhere in the tree</h3><dl>` + crossing.map(l => { const other = ancestors(l.a).includes(id) ? l.b : l.a;
+      return `<dt>${esc(pathName(other))}</dt>` + l.items.map(i => `<dd>${itemWords(i)}</dd>`).join(''); }).join('') + '</dl>' : `<h3>Talks to, elsewhere in the tree</h3><p class="muted">Nothing: ${n.kind === 'leaf' ? 'it' : 'its parts'} talk only to each other and to outside.</p>`) +
+    (o.from.length ? '<h3>Asked from outside</h3><dl>' + o.from.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${esc(name(p.parent))}</span></dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    (o.to.length ? '<h3>Reaches outside</h3><dl>' + o.to.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${esc(name(p.parent))}</span></dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    `<p class="muted"><a href="#" onclick="showKey();return false">Back to the key</a></p>`;
+}
+function showLine(id) {
+  const c = crossing(id), o = outsideOf(id);
+  panel.innerHTML = `<h2>${esc(name(id))} — ${esc(name(parentOf(id)))}</h2><div class="muted">The line from ${esc(pathName(id))} to the branch it is in</div>` +
+    `<p>Everything that passes between ${esc(name(id))} and the rest of the system travels along this line.</p>` +
+    '<h3>Between parts</h3>' + (travels(id, c) || '<p class="muted">Nothing.</p>') +
+    (o.from.length ? '<h3>From outside</h3><dl>' + o.from.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${esc(name(p.parent))}</span></dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    (o.to.length ? '<h3>To outside</h3><dl>' + o.to.map(p => `<dt>${esc(p.name)} <span class="muted" style="font-weight:400">· ${esc(name(p.parent))}</span></dt><dd>${esc(p.purpose)}</dd>`).join('') + '</dl>' : '') +
+    `<p class="muted"><a href="#" onclick="showKey();return false">Back to the key</a></p>`;
+}
+function showKey() {
+  const all = [...links.values()], root = N.get('');
+  panel.innerHTML = `<h2>${esc(root.name)}</h2>` + (root.purpose ? `<p>${esc(root.purpose)}</p>` : '') +
+    `<h3>What this page shows</h3>
+     <p>The whole system as one tree. On the right are the parts, which hold the code. To their left are the branches they are grouped in, back to ${esc(root.name)} itself.</p>
+     <p>The lines are the connections. A part has one line, to its branch, and everything that reaches it or leaves it travels along that line. Two parts talk by way of the branch where their lines meet: that branch joins them.</p>
+     <p>Hover a part to light the lines its messages travel along and the parts at the other end. Hover a line to see what travels along it. Click either for the list.</p>
+     <h3>Key</h3><div class="legend"><span><b class="dot"></b>keeps state between calls</span><span><b class="bar"></b>a store belongs to this branch</span><span><b class="dia"></b>reads fixed reference material</span></div>
+     <h3>Counts</h3><p>${leaves.length} parts in ${DATA.nodes.filter(n => n.kind === 'group').length} branches. ${all.length} pairs of parts talk to each other.</p>`;
+}
+document.getElementById('count').textContent = `${leaves.length} parts · ${DATA.nodes.filter(n => n.kind === 'group').length} branches`;
+draw(); showKey();
+</script>
+</body>
+</html>

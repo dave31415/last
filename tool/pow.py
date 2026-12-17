@@ -858,8 +858,8 @@ def export_view(system: Path, root: Comp, name, info, glossary, reference=None, 
     write(out, tpl.replace("/*DATA*/null", payload).replace("__TITLE__", name))
     tree = (Path(__file__).resolve().parent.parent / "viewer" / "tree.html").read_text()
     write(system / "generated" / "tree.html", tree.replace("/*DATA*/null", payload).replace("__TITLE__", name))
-    graph = (Path(__file__).resolve().parent.parent / "viewer" / "graph.html").read_text()
-    write(system / "generated" / "graph.html", graph.replace("/*DATA*/null", payload).replace("__TITLE__", name))
+    conn = (Path(__file__).resolve().parent.parent / "viewer" / "connections.html").read_text()
+    write(system / "generated" / "connections.html", conn.replace("/*DATA*/null", payload).replace("__TITLE__", name))
     return out
 
 
