@@ -23,6 +23,15 @@ deep as they need:
    well enough, they can ask what it means.
 4. **The actual code files**, with the chat able to explain the code or walk them through it.
 
+**And follow what happens, in order** (David, 2026-12-17). The graph so far shows what connects to
+what, and nothing about time or order. The developer should be able to ask: "show me what happens
+when I ask Theo a question." The visualization shows where the action enters and the path the
+signal takes through the graph.
+
+The graph and the code should be enough to show the paths: they should be known when the system is
+compiled, without running it. The one difficulty is branching. There can be several paths, but
+they can be listed and each one shown.
+
 The visualization for this is not yet in place. This is the experience we are aiming for.
 
 Two words in the first sentence carry the weight:
@@ -81,6 +90,27 @@ library's heavy computation, which today sits in an adapter. Either might need a
 This proposal rests on one thing that is agreed (David, 2026-12-17): a read ("sees") is drawn and
 budgeted but does not count in the loop rule. See idea 1 in MissingIdeas.md. The vocabulary as a
 whole is still a proposal.
+
+## Paths, known at compile time (Claude's notes on David's point, 2026-12-17; not agreed)
+
+- **What the graph gives today.** From a way in, every part and port a message could reach. The
+  tool already works this out (`routes` in `tool/pow.py`). It does not know which message a part
+  sends on after it receives one, because a part is one function from any message to any messages.
+- **What the code can add.** For each part: "when this arrives, it may send these". The surest way
+  is to declare it for each in port and have the generated types allow only the declared out
+  ports, so that the Rust compiler refuses a part that sends anything else. The tool then joins
+  these from each way in. The result is exact about what may happen, and needs no run.
+- **Branches.** Listed, as David says: each place a part may send one thing or another is a fork,
+  and each fork should carry a plain clause saying when ("if the reader has none left: refuse").
+- **Where listing every path stops working.** Feedback makes a path that can go round any number
+  of times, so it is shown as a loop on the path picture, not as a list. Forks multiply, so the
+  picture should be the graph of forks, with single paths picked out on request.
+- **The outside must say its part too.** What the AI agent may send back after an order is not in
+  any part's code. It has to be declared for each outside thing.
+- **Runs still have a use.** A recorded run (the runtime keeps a trace) is one path through the
+  picture. Every recorded run must lie inside it, and a fork no test ever takes is a finding.
+- **What it does not show:** which branch is taken for given data. That is in the part's code, one
+  level down.
 
 ## What this asks of the ideas under discussion (Claude)
 
