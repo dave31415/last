@@ -32,6 +32,9 @@ The graph and the code should be enough to show the paths: they should be known 
 compiled, without running it. The one difficulty is branching. There can be several paths, but
 they can be listed and each one shown.
 
+The paths are not all shown at once. The developer goes through them one at a time, starting at
+any place. In theory there could be thousands; often there will be only a few.
+
 The visualization for this is not yet in place. This is the experience we are aiming for.
 
 Two words in the first sentence carry the weight:
@@ -102,9 +105,13 @@ whole is still a proposal.
   these from each way in. The result is exact about what may happen, and needs no run.
 - **Branches.** Listed, as David says: each place a part may send one thing or another is a fork,
   and each fork should carry a plain clause saying when ("if the reader has none left: refuse").
-- **Where listing every path stops working.** Feedback makes a path that can go round any number
-  of times, so it is shown as a loop on the path picture, not as a list. Forks multiply, so the
-  picture should be the graph of forks, with single paths picked out on request.
+- **One at a time, from any place.** Pick any way in, part or port and step forward ("what happens
+  next") or backward ("what could have led here"). At a fork the developer is shown the few
+  choices there, each with its clause, and picks one. So they never face more than one fork at a
+  time, however many whole paths there are. Where the paths from a place are few, they are also
+  offered as a short list.
+- **Feedback** makes a path that can go round any number of times. Walking it, the developer
+  simply arrives back at a part already visited, and the viewer says so.
 - **The outside must say its part too.** What the AI agent may send back after an order is not in
   any part's code. It has to be declared for each outside thing.
 - **Runs still have a use.** A recorded run (the runtime keeps a trace) is one path through the
